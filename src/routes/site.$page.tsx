@@ -52,8 +52,6 @@ function SamplePage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
-      <StampRail section="home" />
-      <SpotlightJourney section="home" />
       <section className="food-container py-14 text-center">
         <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-primary">
           Ad placement preview
@@ -71,7 +69,8 @@ function SamplePage() {
           Open the real {p.title} page
         </a>
       </section>
-      <SpotlightJourney section="home" index={1} />
+      <SpotlightJourney section="home" />
+      <StampRail section="home" />
       <SiteFooter />
     </div>
   );

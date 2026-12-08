@@ -121,8 +121,6 @@ function SubscriptionPage() {
           </p>
         </div>
       </section>
-      <StampRail section="subscription" />
-      <SpotlightJourney section="subscription" />
 
       <div className="mx-auto max-w-3xl px-5 pb-16">
         <div role="tablist" className="grid grid-cols-3 gap-1 rounded-md bg-secondary p-1 text-sm">
@@ -296,7 +294,8 @@ function SubscriptionPage() {
           </ul>
         </article>
       </div>
-      <SpotlightJourney section="subscription" index={1} />
+      <SpotlightJourney section="subscription" />
+      <StampRail section="subscription" />
       <SiteFooter />
     </div>
   );

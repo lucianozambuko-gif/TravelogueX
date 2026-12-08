@@ -1,6 +1,5 @@
-import { Link } from "@tanstack/react-router";
 import { Compass, Utensils, CookingPot, Store, PanelRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { SectionNav } from "@/components/site/SectionNav";
 
 export const foodLinks = [
   { to: "/food-tourism", label: "Food Tourism", icon: Compass },
@@ -11,18 +10,5 @@ export const foodLinks = [
 ] as const;
 
 export function FoodNav() {
-  return (
-    <nav aria-label="Food tourism" className="border-b border-border bg-card">
-      <div className="food-container flex items-center gap-1 overflow-x-auto py-2">
-        {foodLinks.map(({ to, label, icon: Icon }) => (
-          <Button key={to} variant="ghost" size="sm" asChild className="shrink-0">
-            <Link to={to} activeProps={{ className: "bg-primary/10 text-primary" }}>
-              <Icon />
-              {label}
-            </Link>
-          </Button>
-        ))}
-      </div>
-    </nav>
-  );
+  return <SectionNav label="Food tourism" links={foodLinks} />;
 }

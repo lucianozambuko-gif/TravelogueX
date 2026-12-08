@@ -21,10 +21,9 @@ export function FoodShell({ children, panel = true }: { children: ReactNode; pan
       </div>
       <div className={panel ? "grid lg:grid-cols-[minmax(0,1fr)_200px]" : ""}>
         <main className="min-w-0">
-          <StampRail section="food" />
-          <SpotlightJourney section="food" />
           {children}
-          <SpotlightJourney section="food" index={1} />
+          <SpotlightJourney section="food" />
+          <StampRail section="food" />
         </main>
         {panel && <PartnerPanel />}
       </div>

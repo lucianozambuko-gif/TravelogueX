@@ -30,12 +30,11 @@ function PartnershipsLayout() {
   return (
     <AuthSessionContext.Provider value={user}>
       <SiteHeader />
+      <PlatformHeader />
       <div className="cbt">
-        <PlatformHeader />
-        <StampRail section="home" title="Travel partners supporting the network" />
-        <SpotlightJourney section="home" />
         <Outlet />
-        <SpotlightJourney section="home" index={1} />
+        <SpotlightJourney section="home" />
+        <StampRail section="home" title="Travel partners supporting the network" />
         <PlatformFooter />
       </div>
     </AuthSessionContext.Provider>

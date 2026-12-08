@@ -4,25 +4,25 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { clearSessionAndSignOut, useSessionUser } from "@/lib/partnerships/auth-session";
 import { useState } from "react";
-import { Globe2, Menu, X, ArrowUpRight, Compass } from "lucide-react";
+import { ArrowUpRight, Compass } from "lucide-react";
+import { SectionNav } from "@/components/site/SectionNav";
 import { Button } from "@/components/ui/button";
 
 const links = [
-  { to: "/partnerships/explore", label: "CBT enterprises directory" },
-  { to: "/partnerships/companies", label: "Tourism companies directory" },
-  { to: "/partnerships/individuals", label: "Individual members directory" },
-  { to: "/partnerships/opportunities", label: "Partnership exchange" },
-  { to: "/partnerships/certification", label: "GCBTAS certification" },
-  { to: "/partnerships/community", label: "Global community" },
-  { to: "/partnerships/learning", label: "Learning hub" },
-  { to: "/partnerships/events", label: "Events & activities" },
-  { to: "/partnerships/stories", label: "Stories & knowledge" },
-  { to: "/partnerships/membership", label: "Membership & pricing" },
-  { to: "/partnerships/about", label: "About TravelogueX Partnerships" },
+  { to: "/partnerships/explore", label: "CBT enterprises" },
+  { to: "/partnerships/companies", label: "Companies" },
+  { to: "/partnerships/individuals", label: "Members" },
+  { to: "/partnerships/opportunities", label: "Exchange" },
+  { to: "/partnerships/certification", label: "Certification" },
+  { to: "/partnerships/community", label: "Community" },
+  { to: "/partnerships/learning", label: "Learning" },
+  { to: "/partnerships/events", label: "Events" },
+  { to: "/partnerships/stories", label: "Stories" },
+  { to: "/partnerships/membership", label: "Membership" },
+  { to: "/partnerships/about", label: "About" },
 ] as const;
 
 export function PlatformHeader() {
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const user = useSessionUser();
   const queryClient = useQueryClient();
@@ -35,7 +35,6 @@ export function PlatformHeader() {
         () => supabase.auth.signOut(),
         () => navigate({ to: "/partnerships/auth", replace: true }),
       );
-      setOpen(false);
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Unable to sign out. Please try again.");
     } finally {
@@ -43,83 +42,35 @@ export function PlatformHeader() {
     }
   }
   return (
-    <header className="site-header">
-      <div className="header-inner">
-        <Link to="/partnerships" className="brand">
-          <span className="brand-symbol">
-            <Globe2 size={25} />
-          </span>
-          <span>
-            TravelogueX <span className="text-primary">Partnerships</span>
-            <small>THE COMMUNITY TOURISM NETWORK</small>
-          </span>
-        </Link>
-        <div className="header-actions">
-          {user ? (
-            <>
-              <Button variant="ghost" className="desktop-signin" disabled={busy} onClick={signOut}>
-                Sign out
-              </Button>
-              <Button asChild>
-                <Link to="/partnerships/dashboard">
-                  My dashboard <ArrowUpRight />
-                </Link>
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button variant="ghost" asChild className="desktop-signin">
-                <Link to="/partnerships/auth">Sign in</Link>
-              </Button>
-              <Button asChild>
-                <Link to="/partnerships/auth" search={{ mode: "register" }}>
-                  Join the network <ArrowUpRight />
-                </Link>
-              </Button>
-            </>
-          )}
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={open ? "Close menu" : "Open menu"}
-            onClick={() => setOpen(!open)}
-            className="mobile-menu"
-          >
-            {open ? <X /> : <Menu />}
-          </Button>
-        </div>
-      </div>
-      <nav className="desktop-nav" aria-label="Main menu">
-        {links.map((link) => (
-          <Link key={link.to} to={link.to} activeProps={{ className: "nav-active" }}>
-            {link.label}
-          </Link>
-        ))}
-      </nav>
-      {open && (
-        <nav className="mobile-nav" aria-label="Main menu">
-          {links.map((link) => (
-            <Link key={link.to} to={link.to} onClick={() => setOpen(false)}>
-              {link.label}
-            </Link>
-          ))}
-          {user ? (
-            <>
-              <Link to="/partnerships/dashboard" onClick={() => setOpen(false)}>
-                My dashboard
+    <SectionNav
+      label="Partnerships"
+      links={[{ to: "/partnerships", label: "Overview", exact: true }, ...links]}
+      actions={
+        user ? (
+          <>
+            <Button variant="ghost" size="sm" disabled={busy} onClick={signOut}>
+              Sign out
+            </Button>
+            <Button size="sm" asChild>
+              <Link to="/partnerships/dashboard">
+                My dashboard <ArrowUpRight />
               </Link>
-              <Button variant="ghost" disabled={busy} onClick={signOut}>
-                Sign out
-              </Button>
-            </>
-          ) : (
-            <Link to="/partnerships/auth" onClick={() => setOpen(false)}>
-              Sign in
-            </Link>
-          )}
-        </nav>
-      )}
-    </header>
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
+              <Link to="/partnerships/auth">Sign in</Link>
+            </Button>
+            <Button size="sm" asChild>
+              <Link to="/partnerships/auth" search={{ mode: "register" }}>
+                Join <ArrowUpRight />
+              </Link>
+            </Button>
+          </>
+        )
+      }
+    />
   );
 }
 

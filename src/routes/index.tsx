@@ -27,7 +27,6 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { live } from "@/components/site/links";
 import { HomeFood } from "@/components/food/HomeFood";
-import { PartnerPanel } from "@/components/food/PartnerPanel";
 import { SpotlightJourney, StampRail } from "@/components/ads/LiveAds";
 
 export const Route = createFileRoute("/")({
@@ -85,7 +84,7 @@ function Index() {
     <div className="min-h-screen bg-background">
       <SiteHeader />
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_200px]">
+      <div>
         <main className="min-w-0">
           {/* HERO — same content, photo added on the right */}
           <section className="relative isolate overflow-hidden">
@@ -188,8 +187,6 @@ function Index() {
               </div>
             </div>
           </section>
-          <StampRail section="home" />
-          <SpotlightJourney section="home" />
 
           {/* FEATURED TRIPS */}
           <section className="mx-auto max-w-7xl px-5 py-16 md:px-8">
@@ -535,9 +532,9 @@ function Index() {
               </a>
             </div>
           </section>
-          <SpotlightJourney section="home" index={1} />
+          <SpotlightJourney section="home" />
+          <StampRail section="home" />
         </main>
-        <PartnerPanel />
       </div>
       <SiteFooter />
     </div>
