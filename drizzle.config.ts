@@ -5,6 +5,7 @@ export default defineConfig({
   schema: "./drizzle/schema.ts",
   out: "./drizzle/migrations",
   dbCredentials: {
-    url: process.env["LOVABLE_DB_MIGRATION_URL"] ?? "",
+    // Direct Postgres connection string of your Supabase project (Settings > Database).
+    url: process.env["DATABASE_URL"] ?? "",
   },
 });

@@ -1,11 +1,6 @@
 {
   "version": 1,
-  "asset_id": "80a85c98-5602-466f-8e97-5722acdb8036",
-  "project_id": "c52986c1-a76b-41f6-9a6c-42a6bf91a18e",
-  "url": "/__l5e/assets-v1/80a85c98-5602-466f-8e97-5722acdb8036/forest-lodge.jpg",
-  "r2_key": "a/v1/c52986c1-a76b-41f6-9a6c-42a6bf91a18e/80a85c98-5602-466f-8e97-5722acdb8036/forest-lodge.jpg",
+  "url": "/images/forest-lodge.jpg",
   "original_filename": "forest-lodge.jpg",
-  "size": 211967,
-  "content_type": "image/jpeg",
-  "created_at": "2026-12-02T11:59:27Z"
+  "content_type": "image/jpeg"
 }

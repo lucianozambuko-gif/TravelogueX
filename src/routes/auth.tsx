@@ -1,8 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,11 +37,10 @@ function AuthPage() {
     }
     setBusy(false);
   }
-  async function social(p: "google" | "lovable") {
-    const r = await lovable.auth.signInWithOAuth(p, { redirect_uri: window.location.origin + "/auth" });
-    if (r.error) { setMsg(r.error.message); return; }
-    if (r.redirected) return;
-    navigate({ to: "/partner-portal" });
+  async function google() {
+    // Google must be enabled in Supabase (Authentication > Providers) with your own OAuth client.
+    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/partner-portal` } });
+    if (error) setMsg(error.message);
   }
 
   return (
@@ -58,8 +55,7 @@ function AuthPage() {
         <div className="rounded-lg border border-border bg-card p-6">
           <h2 className="text-2xl">{mode === "up" ? "Create advertiser account" : "Sign in"}</h2>
           <div className="mt-5 grid gap-2">
-            <Button type="button" variant="outline" onClick={() => social("google")} className="border-[#747775] bg-[#FFFFFF] text-[#1F1F1F] hover:bg-[#FFFFFF]/90 hover:text-[#1F1F1F]"><GoogleG /> Continue with Google</Button>
-            <Button type="button" variant="outline" onClick={() => social("lovable")}><LovableMark /> Continue with Lovable</Button>
+            <Button type="button" variant="outline" onClick={google} className="border-[#747775] bg-[#FFFFFF] text-[#1F1F1F] hover:bg-[#FFFFFF]/90 hover:text-[#1F1F1F]"><GoogleG /> Continue with Google</Button>
           </div>
           <p className="my-4 text-center text-xs text-muted-foreground">or with email</p>
           <form onSubmit={submit} className="grid gap-3">

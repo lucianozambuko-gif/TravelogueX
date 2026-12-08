@@ -31,5 +31,5 @@ dist-ssr
 *.sln
 *.sw?
 
-# Local environment (Supabase keys are set in Lovable/hosting, not in git)
+# Local environment (copy .env.example to .env; never commit real keys)
 .env

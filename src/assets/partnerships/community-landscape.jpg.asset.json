@@ -1,11 +1,6 @@
 {
   "version": 1,
-  "asset_id": "236dc29d-4e2d-4732-ad55-4318ea59804c",
-  "project_id": "c52986c1-a76b-41f6-9a6c-42a6bf91a18e",
-  "url": "/__l5e/assets-v1/236dc29d-4e2d-4732-ad55-4318ea59804c/community-landscape.jpg",
-  "r2_key": "a/v1/c52986c1-a76b-41f6-9a6c-42a6bf91a18e/236dc29d-4e2d-4732-ad55-4318ea59804c/community-landscape.jpg",
+  "url": "/images/community-landscape.jpg",
   "original_filename": "community-landscape.jpg",
-  "size": 455720,
-  "content_type": "image/jpeg",
-  "created_at": "2026-12-02T11:59:24Z"
+  "content_type": "image/jpeg"
 }

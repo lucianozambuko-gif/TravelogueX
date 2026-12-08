@@ -53,7 +53,7 @@ function Privacy() {
           <p>We send newsletters only if you opt in, at sign-up or by choosing Monthly or Weekly in your passport settings. You can stop at any time there or by sending a privacy request, and every email will include a way to unsubscribe. We never sell or share contact lists for others' marketing. No newsletter is sent until an email service is connected.</p>
         </Fold>
         <Fold title="6. Who receives your information">
-          <p>We use service providers (operators under POPIA) bound to protect your information and use it only on our instructions: Lovable Cloud for hosting, sign-in and the database; Lovable for visitor analytics; and Google Fonts, which receives the technical request needed to deliver the site's fonts.</p>
+          <p>We use service providers (operators under POPIA) bound to protect your information and use it only on our instructions: Supabase for sign-in and the database; our website hosting provider, which serves the site; and Google Fonts, which receives the technical request needed to deliver the site's fonts.</p>
           <p>We may disclose information where the law requires it or to protect people's safety and rights. We do not sell personal information, and paid membership never buys access to it.</p>
         </Fold>
         <Fold title="7. Transfers outside South Africa">
@@ -63,8 +63,7 @@ function Privacy() {
           <p>Certification percentages and partnership fairness scores are calculated automatically from the answers given. No decision is made by calculation alone: a person reviews every certification application before any result is approved. You may ask for a review or explain your position through a privacy request.</p>
         </Fold>
         <Fold title="9. Visitor analytics and browser storage">
-          <p>Lovable's analytics uses no cookies, stores nothing on the visitor's device, does not keep IP addresses and does not identify visitors. Lovable collects this data for us. <a href="https://lovable.dev/privacy" target="_blank" rel="noopener noreferrer">Lovable's privacy policy</a> explains how it handles it.</p>
-          <p>For every visitor, it records pages visited, where visitors came from, their country, browser, operating system and device type, how long they stay, how fast pages load, errors, and buttons and links clicked. This site has no consent banner, so this happens for all visitors, without cookies and without identifying anyone. Detailed data is kept for 90 days and daily summaries for a year.</p>
+          <p>We do not currently run visitor analytics or tracking cookies on this site. If we add an analytics service, we will name it here before it starts collecting data.</p>
           <p>When you sign in, our sign-in service keeps your session in your browser's local storage so you stay signed in. It is removed when you sign out.</p>
         </Fold>
         <Fold title="10. Security and data breaches">

@@ -8,9 +8,9 @@
 - [x] Example ads on the main page of every menu item built here (home, Food Tourism pages, Partnerships, Advertise, Subscription). Live-site menu items cannot be changed.
 - [x] Food Tourism prototype: four connected discovery, restaurants, experiences and commercial-partner pages; original photographs, working search/filter/detail and unsaved partner enquiry demonstrations.
 - [x] Two interactive vertical commercial-panel alternatives; homepage and navigation integration; transparent sponsorship and proposed revenue model.
-- [x] Verify new pages and key interactions on desktop/mobile inside Lovable only; no overflow or browser errors, images loaded, filters/detail views, both panel designs and unsaved partner preview exercised. Not published; live website unchanged.
-- [x] Prototype pages must be identical to live home and subscription pages except for the added photos; share via Lovable preview link only, not published.
-- [x] Standalone TravelogueX redesign prototype: home + Subscription sample page, photos, stronger register/subscribe buttons, mobile menu; shared only inside Lovable, not published.
+- [x] Verify new pages and key interactions on desktop/mobile in preview only; no overflow or browser errors, images loaded, filters/detail views, both panel designs and unsaved partner preview exercised. Not published; live website unchanged.
+- [x] Prototype pages must be identical to live home and subscription pages except for the added photos; share via preview link only, not published.
+- [x] Standalone TravelogueX redesign prototype: home + Subscription sample page, photos, stronger register/subscribe buttons, mobile menu; shared only as a preview, not published.
 - [x] Detailed Word strategy document (315 pages, reference document fully merged): income streams, registration/subscription features, marketing. In progress: sub_kky9b5am.
 - [x] Remake all 65 images with the official logo as part of the main design, not a separate badge. In progress: sub_kaea0vqe.
 - [x] Create 50 more TravelogueX images (formal / semi-fun / fun), each with the official home-page logo placed unchanged. In progress: sub_2rt1w7rx.
