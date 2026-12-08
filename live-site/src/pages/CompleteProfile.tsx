@@ -16,6 +16,7 @@ import ClassificationPicker from "@/components/ClassificationPicker";
 import CountryPicker from "@/components/CountryPicker";
 import ProfileCategoryFields from "@/components/ProfileCategoryFields";
 import { useCurrency } from "@/contexts/CurrencyContext";
+import { readPendingProfile, clearPendingProfile } from "@/lib/pendingProfile";
 
 
 const CompleteProfile = () => {
@@ -43,6 +44,23 @@ const CompleteProfile = () => {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Prefill from the registration form saved before email confirmation.
+  useEffect(() => {
+    if (!user) return;
+    const p = readPendingProfile(user.id);
+    if (!p) return;
+    const [first, ...rest] = (p.full_name || "").split(" ");
+    setFirstName(first || "");
+    setLastName(rest.join(" "));
+    setDescription(p.description || "");
+    setSelectedClassifications(p.classifications || []);
+    setSelectedCountries(p.countries_visited || []);
+    if (p.profile_category) setProfileCategory(p.profile_category);
+    setCurrentCountry(p.current_country || "");
+    setLanguages(p.languages || []);
+    setCategoryConsent(!!p.category_consent);
+  }, [user]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -128,6 +146,7 @@ const CompleteProfile = () => {
       return;
     }
 
+    clearPendingProfile();
     toast({ title: "Profile completed!", description: "Welcome to your dashboard." });
     navigate("/dashboard");
   };
