@@ -5,7 +5,10 @@ export { countries };
 const cityCache = new Map<string, Promise<string[]>>();
 
 export function countryCodeForName(name: string) {
-  return countries.find((country) => country.name.toLowerCase() === name.trim().toLowerCase())?.code ?? "";
+  return (
+    countries.find((country) => country.name.toLowerCase() === name.trim().toLowerCase())?.code ??
+    ""
+  );
 }
 
 export function isKnownCountry(name: string) {

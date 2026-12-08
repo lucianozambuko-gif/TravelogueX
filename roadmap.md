@@ -1,4 +1,5 @@
 # Roadmap
+
 - [x] Automated advertising system (TravelogueX Stamps): advertiser sign-up, packages, ad builder with upload/resize, checkout, auto start/expiry/renewal, advertiser + admin dashboards, contextual live ads. Billing: monthly, annual, one-off campaigns and prepaid pay-per-click. Real card payments wait on connecting a payment provider.
 - [x] Ads and portal must fit well on laptop/desktop and phones; noticeable but not intrusive for visitors, attractive for advertisers. Check both screen sizes.
 - [x] Creative freedom granted: invent attractive, beautiful ad formats (Passport Stamps, Postcards, Spotlight Journey, Destination Takeover).

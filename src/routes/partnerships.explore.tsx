@@ -3,10 +3,11 @@ import { DirectoryBrowser, directoryOptions } from "@/components/partnerships/di
 import { pageHead } from "@/lib/partnerships/platform";
 
 export const Route = createFileRoute("/partnerships/explore")({
-  head: () => pageHead(
-    "CBT enterprise directory",
-    "Search community-based tourism enterprises by country, city or town, category, ownership and services, and discover fair partnership opportunities.",
-  ),
+  head: () =>
+    pageHead(
+      "CBT enterprise directory",
+      "Search community-based tourism enterprises by country, city or town, category, ownership and services, and discover fair partnership opportunities.",
+    ),
   loader: ({ context }) => context.queryClient.ensureQueryData(directoryOptions),
   component: Explore,
 });

@@ -61,13 +61,31 @@ function Opportunities() {
   }
   const rows = data.opportunities.filter(
     (o) =>
-      (!mechanism || (mechanism === "__other" ? splitChoice(o.mechanism).some((name) => !mechanisms.includes(name)) : splitChoice(o.mechanism).includes(mechanism))) &&
+      (!mechanism ||
+        (mechanism === "__other"
+          ? splitChoice(o.mechanism).some((name) => !mechanisms.includes(name))
+          : splitChoice(o.mechanism).includes(mechanism))) &&
       matchesLocation(o.country, o.location, country, city) &&
-      `${o.title} ${o.description} ${o.country} ${o.location} ${o.mechanism} ${parseStoredMechanisms(o.custom_mechanisms).map((m) => m.explanation).join(" ")}`.toLowerCase().includes(search.toLowerCase()),
+      `${o.title} ${o.description} ${o.country} ${o.location} ${o.mechanism} ${parseStoredMechanisms(
+        o.custom_mechanisms,
+      )
+        .map((m) => m.explanation)
+        .join(" ")}`
+        .toLowerCase()
+        .includes(search.toLowerCase()),
   );
   // Paid "Featured" offers are labelled and listed first; the rest keep their normal order.
-  rows.sort((a, b) => Number(isCurrentPlacement(b.featured_until)) - Number(isCurrentPlacement(a.featured_until)));
-  const ownMechanisms = [...new Set(data.opportunities.flatMap((o) => splitChoice(o.mechanism)).filter((name) => !mechanisms.includes(name)))].sort();
+  rows.sort(
+    (a, b) =>
+      Number(isCurrentPlacement(b.featured_until)) - Number(isCurrentPlacement(a.featured_until)),
+  );
+  const ownMechanisms = [
+    ...new Set(
+      data.opportunities
+        .flatMap((o) => splitChoice(o.mechanism))
+        .filter((name) => !mechanisms.includes(name)),
+    ),
+  ].sort();
   return (
     <main className="container section">
       <div className="page-intro">
@@ -99,10 +117,29 @@ function Opportunities() {
             <option key={m}>{m}</option>
           ))}
           <option value="__other">Any member-defined (Other) mechanism</option>
-          {ownMechanisms.map((m) => <option key={m} value={m}>Other: {m}</option>)}
+          {ownMechanisms.map((m) => (
+            <option key={m} value={m}>
+              Other: {m}
+            </option>
+          ))}
         </select>
-        <LocationFilterFields country={country} location={city} onCountryChange={setCountry} onLocationChange={setCity} />
-        {(country || city) && <Button variant="ghost" onClick={() => { setCountry(""); setCity(""); }}>Clear place filters</Button>}
+        <LocationFilterFields
+          country={country}
+          location={city}
+          onCountryChange={setCountry}
+          onLocationChange={setCity}
+        />
+        {(country || city) && (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setCountry("");
+              setCity("");
+            }}
+          >
+            Clear place filters
+          </Button>
+        )}
         <Button asChild>
           <Link to="/partnerships/dashboard">Publish an opportunity</Link>
         </Button>
@@ -112,14 +149,20 @@ function Opportunities() {
           {rows.map((o) => (
             <article className="opportunity-card" key={o.id}>
               <div className="tag-list">
-                {isCurrentPlacement(o.featured_until) && <span className="pill premium-pill">Featured · paid</span>}
+                {isCurrentPlacement(o.featured_until) && (
+                  <span className="pill premium-pill">Featured · paid</span>
+                )}
                 <span className="pill">
-                  {o.location ? `${o.location}, ` : ""}{o.country}
+                  {o.location ? `${o.location}, ` : ""}
+                  {o.country}
                 </span>
               </div>
               <h3>{o.title}</h3>
               <p>{o.description}</p>
-              <MechanismSummary mechanism={o.mechanism} custom={parseStoredMechanisms(o.custom_mechanisms)} />
+              <MechanismSummary
+                mechanism={o.mechanism}
+                custom={parseStoredMechanisms(o.custom_mechanisms)}
+              />
               <Button onClick={() => express(o.id)}>Express interest</Button>
               {selected === o.id &&
                 (signedIn ? (
@@ -163,12 +206,22 @@ function Opportunities() {
         </div>
       )}
       <section className="content-section">
-        <div className="section-heading"><h2>Partnership mechanisms explained</h2></div>
+        <div className="section-heading">
+          <h2>Partnership mechanisms explained</h2>
+        </div>
         <MechanismGuide />
       </section>
       <p className="section-subtitle mt-8">
         Opportunities are member-published, not independently verified. Negotiate transparent terms;
-        no automatic exclusivity applies. Active agreements include a <Link to="/partnerships/agreements" className="text-primary">fairness and CBT-goal fit score with reasons</Link>, separate from <Link to="/partnerships/certification" className="text-primary">certification</Link>.
+        no automatic exclusivity applies. Active agreements include a{" "}
+        <Link to="/partnerships/agreements" className="text-primary">
+          fairness and CBT-goal fit score with reasons
+        </Link>
+        , separate from{" "}
+        <Link to="/partnerships/certification" className="text-primary">
+          certification
+        </Link>
+        .
       </p>
     </main>
   );

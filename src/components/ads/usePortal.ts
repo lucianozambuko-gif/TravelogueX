@@ -7,8 +7,15 @@ export function useSessionUser() {
     queryFn: async () => {
       const { data } = await supabase.auth.getUser();
       if (!data.user) return null;
-      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
-      return { id: data.user.id, email: data.user.email ?? "", isAdmin: (roles ?? []).some((r) => r.role === "admin") };
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", data.user.id);
+      return {
+        id: data.user.id,
+        email: data.user.email ?? "",
+        isAdmin: (roles ?? []).some((r) => r.role === "admin"),
+      };
     },
   });
 }
@@ -18,7 +25,11 @@ export function useMyAdvertiser(userId: string | undefined) {
     queryKey: ["my-advertiser", userId],
     enabled: Boolean(userId),
     queryFn: async () => {
-      const { data, error } = await supabase.from("advertisers").select("*").eq("user_id", userId!).maybeSingle();
+      const { data, error } = await supabase
+        .from("advertisers")
+        .select("*")
+        .eq("user_id", userId!)
+        .maybeSingle();
       if (error) throw error;
       return data;
     },

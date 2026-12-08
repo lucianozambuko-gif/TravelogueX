@@ -10,19 +10,25 @@ import {
   registrationDetailsFromForm,
   type MembershipType,
 } from "@/lib/partnerships/platform";
-import { saveIndividualProfile, saveOrganisationProfile } from "@/lib/partnerships/platform.functions";
+import {
+  saveIndividualProfile,
+  saveOrganisationProfile,
+} from "@/lib/partnerships/platform.functions";
 import { ConsentFields } from "@/components/partnerships/privacy-centre";
 import { PRIVACY_VERSION, consentFromForm } from "@/lib/partnerships/privacy";
 
 export const Route = createFileRoute("/partnerships/auth")({
-  validateSearch: (s: Record<string, unknown>): { mode?: string | undefined; type?: string | undefined } => ({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { mode?: string | undefined; type?: string | undefined } => ({
     mode: typeof s["mode"] === "string" ? s["mode"] : undefined,
     type: typeof s["type"] === "string" ? s["type"] : undefined,
   }),
-  head: () => pageHead(
-    "Join or sign in",
-    "Complete a tailored TravelogueX Partnerships registration as a CBT enterprise, tourism company or individual member.",
-  ),
+  head: () =>
+    pageHead(
+      "Join or sign in",
+      "Complete a tailored TravelogueX Partnerships registration as a CBT enterprise, tourism company or individual member.",
+    ),
   component: Auth,
 });
 
@@ -36,7 +42,9 @@ function Auth() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [register, setRegister] = useState(search.mode === "register");
-  const [type, setType] = useState<MembershipType>(search.type && isMembershipType(search.type) ? search.type : "individual");
+  const [type, setType] = useState<MembershipType>(
+    search.type && isMembershipType(search.type) ? search.type : "individual",
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,9 +68,12 @@ function Auth() {
     setNotice("");
     setBusy(true);
     try {
-      if (!z.string().email().safeParse(email).success) throw new Error("Enter a valid account email address.");
+      if (!z.string().email().safeParse(email).success)
+        throw new Error("Enter a valid account email address.");
       if (forgot) {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/partnerships/reset-password" });
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + "/partnerships/reset-password",
+        });
         if (error) throw error;
         setNotice("Check your email for a password reset link.");
       } else if (register) {
@@ -70,13 +81,19 @@ function Auth() {
         const fields = new FormData(event.currentTarget);
         const details = registrationDetailsFromForm(type, fields);
         const consent = consentFromForm(fields);
-        const displayName = details.kind === "individual" ? details.display_name : details.contact_name;
+        const displayName =
+          details.kind === "individual" ? details.display_name : details.contact_name;
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
             emailRedirectTo: window.location.origin + "/partnerships/auth",
-            data: { display_name: displayName, requested_membership: type, registration_details: details, popia_consent: { ...consent, version: PRIVACY_VERSION } },
+            data: {
+              display_name: displayName,
+              requested_membership: type,
+              registration_details: details,
+              popia_consent: { ...consent, version: PRIVACY_VERSION },
+            },
           },
         });
         if (error) throw error;
@@ -89,7 +106,9 @@ function Auth() {
           if (cleared.error) throw cleared.error;
           await navigate({ to: "/partnerships/dashboard" });
         } else {
-          setNotice("Check your email to confirm your account. Your registration details will be completed when you sign in.");
+          setNotice(
+            "Check your email to confirm your account. Your registration details will be completed when you sign in.",
+          );
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -102,8 +121,10 @@ function Auth() {
         await navigate({ to: "/partnerships/dashboard" });
       }
     } catch (cause) {
-      if (cause instanceof z.ZodError) setError(cause.issues[0]?.message ?? "Check the required registration details.");
-      else setError(cause instanceof Error ? cause.message : "Unable to continue. Please try again.");
+      if (cause instanceof z.ZodError)
+        setError(cause.issues[0]?.message ?? "Check the required registration details.");
+      else
+        setError(cause instanceof Error ? cause.message : "Unable to continue. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -113,19 +134,50 @@ function Auth() {
     <main className="container">
       <section className={register && !forgot ? "form-panel registration-panel" : "form-panel"}>
         <div className="eyebrow">WELCOME TO COMMONGROUND</div>
-        <h1>{forgot ? "Reset your password" : register ? "Find your common ground." : "Welcome back."}</h1>
-        <p>{forgot ? "We’ll send you a secure link to choose a new password." : register ? "Choose your membership and complete its tailored registration. Fields marked * are required." : "Sign in to your community tourism network."}</p>
+        <h1>
+          {forgot ? "Reset your password" : register ? "Find your common ground." : "Welcome back."}
+        </h1>
+        <p>
+          {forgot
+            ? "We’ll send you a secure link to choose a new password."
+            : register
+              ? "Choose your membership and complete its tailored registration. Fields marked * are required."
+              : "Sign in to your community tourism network."}
+        </p>
+        {!register && !forgot && (
+          <p className="text-sm">
+            Already advertise with TravelogueX? Use the same account here; there is no separate
+            sign-up.
+          </p>
+        )}
         {register && !forgot && (
           <>
             <div className="role-picker" aria-label="Membership type">
               {(["cbt", "company", "individual"] as const).map((value) => (
-                <Button type="button" key={value} variant={type === value ? "default" : "outline"} onClick={() => { setType(value); setError(""); }}>
-                  {value === "cbt" ? "CBT enterprise" : value === "company" ? "Tourism company" : "Individual"}
+                <Button
+                  type="button"
+                  key={value}
+                  variant={type === value ? "default" : "outline"}
+                  onClick={() => {
+                    setType(value);
+                    setError("");
+                  }}
+                >
+                  {value === "cbt"
+                    ? "CBT enterprise"
+                    : value === "company"
+                      ? "Tourism company"
+                      : "Individual"}
                 </Button>
               ))}
             </div>
             <h2 className="registration-title">{registrationLabels[type]}</h2>
-            {type !== "individual" && <p className="privacy-note">GCBTAS alignment details are self-declared at registration. Certification requires a separate assessment and independent evidence review.</p>}
+            {type !== "individual" && (
+              <p className="privacy-note">
+                GCBTAS alignment details are self-declared at registration. Certification requires a
+                separate assessment and independent evidence review.
+              </p>
+            )}
           </>
         )}
         <form onSubmit={submit} className="form-stack">
@@ -134,30 +186,90 @@ function Auth() {
             <div className={register && !forgot ? "form-grid" : "form-stack"}>
               <label>
                 Account email address <span aria-hidden="true">*</span>
-                <input className="field" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" maxLength={255} />
+                <input
+                  className="field"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  autoComplete="email"
+                  maxLength={255}
+                />
               </label>
               {!forgot && (
                 <label>
                   Password <span aria-hidden="true">*</span>
-                  <input className="field" type="password" required minLength={register ? 8 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={register ? "new-password" : "current-password"} />
+                  <input
+                    className="field"
+                    type="password"
+                    required
+                    minLength={register ? 8 : undefined}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete={register ? "new-password" : "current-password"}
+                  />
                 </label>
               )}
             </div>
           </fieldset>
-          {register && !forgot && <RegistrationFields key={type} type={type} values={{ contact_email: email }} />}
+          {register && !forgot && (
+            <RegistrationFields key={type} type={type} values={{ contact_email: email }} />
+          )}
           {register && !forgot && <ConsentFields />}
-          {error && <div className="form-error" role="alert">{error}</div>}
-          {notice && <div className="form-notice" role="status">{notice}</div>}
-          <Button type="submit" disabled={busy}>{busy ? "Please wait…" : forgot ? "Send reset link" : register ? "Create account and register" : "Sign in"}</Button>
+          {error && (
+            <div className="form-error" role="alert">
+              {error}
+            </div>
+          )}
+          {notice && (
+            <div className="form-notice" role="status">
+              {notice}
+            </div>
+          )}
+          <Button type="submit" disabled={busy}>
+            {busy
+              ? "Please wait…"
+              : forgot
+                ? "Send reset link"
+                : register
+                  ? "Create account and register"
+                  : "Sign in"}
+          </Button>
         </form>
         <div className="form-switch">
-          <Button variant="link" onClick={() => { setForgot(false); setRegister(!register); setNotice(""); setError(""); }}>
+          <Button
+            variant="link"
+            onClick={() => {
+              setForgot(false);
+              setRegister(!register);
+              setNotice("");
+              setError("");
+            }}
+          >
             {register ? "Already a member? Sign in" : "New to the network? Join for free"}
           </Button>
-          {!register && !forgot && <Button variant="link" onClick={() => setForgot(true)}>Forgot password?</Button>}
-          {forgot && <Button variant="link" onClick={() => setForgot(false)}>Back to sign in</Button>}
+          {!register && !forgot && (
+            <Button variant="link" onClick={() => setForgot(true)}>
+              Forgot password?
+            </Button>
+          )}
+          {forgot && (
+            <Button variant="link" onClick={() => setForgot(false)}>
+              Back to sign in
+            </Button>
+          )}
         </div>
-        <p className="mt-4">By joining, you agree to the <Link to="/partnerships/terms" className="text-primary">terms</Link>, respectful participation, transparent partnerships and community autonomy. <Link to="/partnerships/about" className="text-primary">About our principles</Link>.</p>
+        <p className="mt-4">
+          By joining, you agree to the{" "}
+          <Link to="/partnerships/terms" className="text-primary">
+            terms
+          </Link>
+          , respectful participation, transparent partnerships and community autonomy.{" "}
+          <Link to="/partnerships/about" className="text-primary">
+            About our principles
+          </Link>
+          .
+        </p>
       </section>
     </main>
   );

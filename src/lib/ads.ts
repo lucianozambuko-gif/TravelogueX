@@ -7,7 +7,10 @@ export type AdPlacement = Database["public"]["Tables"]["ad_placements"]["Row"];
 export type Campaign = Database["public"]["Tables"]["campaigns"]["Row"];
 export type Advertiser = Database["public"]["Tables"]["advertisers"]["Row"];
 export type Payment = Database["public"]["Tables"]["ad_payments"]["Row"];
-export type LiveAd = Omit<Database["public"]["Functions"]["get_live_ads"]["Returns"][number], "image_url" | "logo_url"> & {
+export type LiveAd = Omit<
+  Database["public"]["Functions"]["get_live_ads"]["Returns"][number],
+  "image_url" | "logo_url"
+> & {
   image_url: string | null;
   logo_url: string | null;
 };
@@ -74,13 +77,28 @@ export const formatSizes: Record<string, { w: number; h: number; label: string }
 };
 
 export const advertiserCategories = [
-  "Hotels & stays", "Airlines & transport", "Travel agencies & tour operators", "Restaurants & food tourism",
-  "Travel insurance", "Car rental", "Attractions & activities", "Travel gear", "Travel technology",
-  "Destinations & tourism boards", "Local businesses", "International brands", "Other",
+  "Hotels & stays",
+  "Airlines & transport",
+  "Travel agencies & tour operators",
+  "Restaurants & food tourism",
+  "Travel insurance",
+  "Car rental",
+  "Attractions & activities",
+  "Travel gear",
+  "Travel technology",
+  "Destinations & tourism boards",
+  "Local businesses",
+  "International brands",
+  "Other",
 ];
 
 /** Resize/crop an image file to the target format in the browser, returning a compressed JPEG data URL. */
-export async function resizeImage(file: File, w: number, h: number, quality = 0.82): Promise<string> {
+export async function resizeImage(
+  file: File,
+  w: number,
+  h: number,
+  quality = 0.82,
+): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((res, rej) => {
@@ -90,7 +108,8 @@ export async function resizeImage(file: File, w: number, h: number, quality = 0.
       i.src = url;
     });
     const scale = Math.max(w / img.width, h / img.height);
-    const sw = w / scale, sh = h / scale;
+    const sw = w / scale,
+      sh = h / scale;
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;

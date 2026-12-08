@@ -47,9 +47,11 @@ export const saveIndividualProfile = createServerFn({ method: "POST" })
     const { data: role, error: roleError } = await context.supabase
       .from("user_roles")
       .select("role")
-      .eq("user_id", context.userId).in("role", ["individual", "cbt", "company"])
+      .eq("user_id", context.userId)
+      .in("role", ["individual", "cbt", "company"])
       .single();
-    if (roleError || role?.role !== "individual") throw new Error("This form is for individual members.");
+    if (roleError || role?.role !== "individual")
+      throw new Error("This form is for individual members.");
     const { kind: _kind, ...profile } = data;
     const { data: saved, error } = await context.supabase
       .from("profiles")
@@ -68,9 +70,11 @@ export const saveOrganisationProfile = createServerFn({ method: "POST" })
     const { data: role, error: roleError } = await context.supabase
       .from("user_roles")
       .select("role")
-      .eq("user_id", context.userId).in("role", ["individual", "cbt", "company"])
+      .eq("user_id", context.userId)
+      .in("role", ["individual", "cbt", "company"])
       .single();
-    if (roleError || role?.role !== data.kind) throw new Error("Your membership type does not match this form.");
+    if (roleError || role?.role !== data.kind)
+      throw new Error("Your membership type does not match this form.");
     if (data.id) {
       const { id, ...profile } = data;
       const { data: saved, error } = await context.supabase

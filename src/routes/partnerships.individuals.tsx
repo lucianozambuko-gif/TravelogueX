@@ -3,10 +3,11 @@ import { DirectoryBrowser, directoryOptions } from "@/components/partnerships/di
 import { pageHead } from "@/lib/partnerships/platform";
 
 export const Route = createFileRoute("/partnerships/individuals")({
-  head: () => pageHead(
-    "Individual member directory",
-    "Search opted-in individual TravelogueX Partnerships members by country, city or town, interests, languages and travel or participation style.",
-  ),
+  head: () =>
+    pageHead(
+      "Individual member directory",
+      "Search opted-in individual TravelogueX Partnerships members by country, city or town, interests, languages and travel or participation style.",
+    ),
   loader: ({ context }) => context.queryClient.ensureQueryData(directoryOptions),
   component: Individuals,
 });

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { consentFromForm, deleteAccountSchema, privacyRequestOverdue, privacyRequestSchema } from "@/lib/partnerships/privacy";
+import {
+  consentFromForm,
+  deleteAccountSchema,
+  privacyRequestOverdue,
+  privacyRequestSchema,
+} from "@/lib/partnerships/privacy";
 
 function form(values: Record<string, string>) {
   const data = new FormData();
@@ -15,12 +20,19 @@ describe("POPIA consent and privacy requests", () => {
     expect(() => consentFromForm(form({ consent_adult: "on" }))).toThrow();
   });
   it("keeps newsletter consent off unless the member ticks it", () => {
-    expect(consentFromForm(form({ consent_adult: "on", consent_privacy: "on" })).marketing).toBe(false);
-    expect(consentFromForm(form({ consent_adult: "on", consent_privacy: "on", consent_marketing: "on" })).marketing).toBe(true);
+    expect(consentFromForm(form({ consent_adult: "on", consent_privacy: "on" })).marketing).toBe(
+      false,
+    );
+    expect(
+      consentFromForm(form({ consent_adult: "on", consent_privacy: "on", consent_marketing: "on" }))
+        .marketing,
+    ).toBe(true);
   });
   it("accepts access, correction, deletion and objection requests", () => {
     for (const kind of ["access", "correction", "deletion", "objection"]) {
-      expect(privacyRequestSchema.safeParse({ kind, details: "Please handle my information." }).success).toBe(true);
+      expect(
+        privacyRequestSchema.safeParse({ kind, details: "Please handle my information." }).success,
+      ).toBe(true);
     }
   });
   it("marks open requests overdue after 30 days", () => {

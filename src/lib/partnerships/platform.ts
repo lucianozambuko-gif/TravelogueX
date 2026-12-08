@@ -231,12 +231,85 @@ export const languageOptions = [
   "Sign language (other)",
 ];
 export const travelStyleGroups = [
-  { group: "Who you travel with", styles: ["Independent / solo travel", "Couples travel", "Family travel", "Multigenerational travel", "Small group travel", "Friends & reunion travel", "Educational / school groups", "Corporate & team travel"] },
-  { group: "Pace and approach", styles: ["Slow travel", "Immersive long stays", "Weekend & short breaks", "Road trips & overland", "Rail & slow transport", "Backpacking", "Digital nomad / remote work", "Low-carbon travel"] },
-  { group: "Nature and outdoors", styles: ["Nature & wildlife", "Hiking & trekking", "Birdwatching", "Marine & coastal", "Mountain & highland", "Desert & dryland", "Rainforest & jungle", "Cycling & bikepacking", "Adventure & outdoor sport", "Agritourism & farm stays"] },
-  { group: "Culture and community", styles: ["Cultural learning", "Indigenous-led experiences", "Heritage & history", "Food & culinary", "Arts, crafts & music", "Festivals & ceremonies (with consent)", "Spiritual & pilgrimage", "Language learning", "Village & rural life", "Urban community tourism"] },
-  { group: "Wellbeing and values", styles: ["Wellness & retreat", "Accessible travel", "Responsible & regenerative travel", "Faith-based travel", "Photography & storytelling (no faces without consent)"] },
-  { group: "Learning and professional", styles: ["Research & education", "Student / study abroad", "Skills-based volunteering", "Professional interest", "Tourism industry / trade", "Conference & events", "Policy & development work", "Media & journalism"] },
+  {
+    group: "Who you travel with",
+    styles: [
+      "Independent / solo travel",
+      "Couples travel",
+      "Family travel",
+      "Multigenerational travel",
+      "Small group travel",
+      "Friends & reunion travel",
+      "Educational / school groups",
+      "Corporate & team travel",
+    ],
+  },
+  {
+    group: "Pace and approach",
+    styles: [
+      "Slow travel",
+      "Immersive long stays",
+      "Weekend & short breaks",
+      "Road trips & overland",
+      "Rail & slow transport",
+      "Backpacking",
+      "Digital nomad / remote work",
+      "Low-carbon travel",
+    ],
+  },
+  {
+    group: "Nature and outdoors",
+    styles: [
+      "Nature & wildlife",
+      "Hiking & trekking",
+      "Birdwatching",
+      "Marine & coastal",
+      "Mountain & highland",
+      "Desert & dryland",
+      "Rainforest & jungle",
+      "Cycling & bikepacking",
+      "Adventure & outdoor sport",
+      "Agritourism & farm stays",
+    ],
+  },
+  {
+    group: "Culture and community",
+    styles: [
+      "Cultural learning",
+      "Indigenous-led experiences",
+      "Heritage & history",
+      "Food & culinary",
+      "Arts, crafts & music",
+      "Festivals & ceremonies (with consent)",
+      "Spiritual & pilgrimage",
+      "Language learning",
+      "Village & rural life",
+      "Urban community tourism",
+    ],
+  },
+  {
+    group: "Wellbeing and values",
+    styles: [
+      "Wellness & retreat",
+      "Accessible travel",
+      "Responsible & regenerative travel",
+      "Faith-based travel",
+      "Photography & storytelling (no faces without consent)",
+    ],
+  },
+  {
+    group: "Learning and professional",
+    styles: [
+      "Research & education",
+      "Student / study abroad",
+      "Skills-based volunteering",
+      "Professional interest",
+      "Tourism industry / trade",
+      "Conference & events",
+      "Policy & development work",
+      "Media & journalism",
+    ],
+  },
 ] as const;
 export const travelStyles: string[] = travelStyleGroups.flatMap((item) => [...item.styles]);
 export const cbtServiceOptions = [
@@ -347,13 +420,23 @@ export const marketOptions = [
   "Budget & backpacker market",
   "Diaspora & heritage travellers",
 ];
-export const companySizes = ["Sole trader / freelancer", "1–10", "11–50", "51–250", "251–1000", "1000+"];
+export const companySizes = [
+  "Sole trader / freelancer",
+  "1–10",
+  "11–50",
+  "51–250",
+  "251–1000",
+  "1000+",
+];
 
 const requiredText = (label: string, max: number) =>
   z.string().trim().min(1, `${label} is required`).max(max, `${label} is too long`);
 const optionalText = (max: number) => z.string().trim().max(max);
 const requiredList = (label: string) =>
-  z.array(z.string().trim().min(1).max(100)).min(1, `Select at least one ${label.toLowerCase()}`).max(60);
+  z
+    .array(z.string().trim().min(1).max(100))
+    .min(1, `Select at least one ${label.toLowerCase()}`)
+    .max(60);
 const website = z
   .string()
   .trim()
@@ -368,7 +451,11 @@ const website = z
     }
   }, "Enter a complete http:// or https:// website address");
 const contactEmail = z.string().trim().email("Enter a valid contact email").max(255);
-const evidenceLinks = z.array(website).min(1, "Add at least one evidence or document link").max(20).refine((links) => links.every(Boolean), "Evidence links cannot be empty");
+const evidenceLinks = z
+  .array(website)
+  .min(1, "Add at least one evidence or document link")
+  .max(20)
+  .refine((links) => links.every(Boolean), "Evidence links cannot be empty");
 const alignmentFields = {
   benefit_sharing: requiredText("Benefit sharing", 1600),
   consent_process: requiredText("Community consent process", 1600),
@@ -381,7 +468,10 @@ const organisationBase = {
   name: requiredText("Organisation name", 160),
   legal_name: requiredText("Legal or registered name", 180),
   registration_number: requiredText("Registration or community ID", 120),
-  founded_year: requiredText("Year established", 4).regex(/^(18|19|20)\d{2}$/, "Enter a four-digit year"),
+  founded_year: requiredText("Year established", 4).regex(
+    /^(18|19|20)\d{2}$/,
+    "Enter a four-digit year",
+  ),
   contact_name: requiredText("Contact person", 140),
   contact_email: contactEmail,
   phone: requiredText("Telephone", 60),
@@ -448,7 +538,11 @@ export type OrganisationRegistration = z.infer<typeof organisationRegistrationSc
 export type RegistrationDetails = z.infer<typeof registrationDetailsSchema>;
 export function validateOrganisationRegistration(input: unknown): OrganisationRegistration {
   const parsed = organisationRegistrationSchema.parse(input);
-  if (parsed.kind === "cbt" && parsed.gcbtas_tier === "B" && parsed.community_ownership_percent < 51) {
+  if (
+    parsed.kind === "cbt" &&
+    parsed.gcbtas_tier === "B" &&
+    parsed.community_ownership_percent < 51
+  ) {
     throw new Error("Tier B (CBT-P) requires at least 51% community ownership");
   }
   return parsed;
@@ -460,17 +554,31 @@ export const maxOtherInterests = maxOtherChoices;
 const choiceSeparator = "; ";
 /** Split a single-answer field that may hold several of the member's own "Other" entries. */
 export function splitChoice(value: string | null | undefined): string[] {
-  return (value ?? "").split(";").map((item) => item.trim()).filter(Boolean);
+  return (value ?? "")
+    .split(";")
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 function cleanOthers(others: string[], label: string) {
-  const custom = [...new Set(others.map((value) => value.trim().replace(/\s+/g, " ").replace(/;/g, ",")).filter(Boolean))];
-  if (custom.length > maxOtherChoices) throw new Error(`Add up to ${maxOtherChoices} other ${label}`);
-  if (custom.some((value) => value.length > 60)) throw new Error(`Keep each other ${label} entry under 60 characters`);
+  const custom = [
+    ...new Set(
+      others.map((value) => value.trim().replace(/\s+/g, " ").replace(/;/g, ",")).filter(Boolean),
+    ),
+  ];
+  if (custom.length > maxOtherChoices)
+    throw new Error(`Add up to ${maxOtherChoices} other ${label}`);
+  if (custom.some((value) => value.length > 60))
+    throw new Error(`Keep each other ${label} entry under 60 characters`);
   return custom;
 }
 /** Combine ticked choices with the member's own "Other" entries (max 10, de-duplicated). */
 export function mergeChoices(selected: string[], others: string[], label = "choices"): string[] {
-  return [...new Set([...selected.filter((value) => value !== otherChoice), ...cleanOthers(others, label)])];
+  return [
+    ...new Set([
+      ...selected.filter((value) => value !== otherChoice),
+      ...cleanOthers(others, label),
+    ]),
+  ];
 }
 export function mergeInterests(selected: string[], others: string[]): string[] {
   return mergeChoices(selected, others, "interests");
@@ -483,21 +591,43 @@ export function resolveSingleChoice(value: string, others: string[], label: stri
   return custom.join(choiceSeparator);
 }
 
-export const multiChoiceFields = { interests: "interests", languages: "languages", services: "services", markets: "markets" } as const;
-export const singleChoiceFields = { travel_style: "travel or participation style", category: "category", ownership_model: "ownership model", company_size: "company size" } as const;
+export const multiChoiceFields = {
+  interests: "interests",
+  languages: "languages",
+  services: "services",
+  markets: "markets",
+} as const;
+export const singleChoiceFields = {
+  travel_style: "travel or participation style",
+  category: "category",
+  ownership_model: "ownership model",
+  company_size: "company size",
+} as const;
 const arrayFields = ["interests", "languages", "services", "markets", "evidence_links"] as const;
-export function registrationDetailsFromForm(type: MembershipType, form: FormData): RegistrationDetails {
+export function registrationDetailsFromForm(
+  type: MembershipType,
+  form: FormData,
+): RegistrationDetails {
   const values: Record<string, unknown> = { kind: type };
   for (const [key, value] of form.entries()) {
-    if (typeof value === "string" && !key.endsWith("_other") && !arrayFields.includes(key as (typeof arrayFields)[number]))
+    if (
+      typeof value === "string" &&
+      !key.endsWith("_other") &&
+      !arrayFields.includes(key as (typeof arrayFields)[number])
+    )
       values[key] = value;
   }
   for (const key of arrayFields) values[key] = form.getAll(key).map(String);
   const others = (key: string) => form.getAll(`${key}_other`).map(String);
-  for (const [key, label] of Object.entries(multiChoiceFields)) values[key] = mergeChoices(values[key] as string[], others(key), label);
+  for (const [key, label] of Object.entries(multiChoiceFields))
+    values[key] = mergeChoices(values[key] as string[], others(key), label);
   for (const [key, label] of Object.entries(singleChoiceFields))
-    if (typeof values[key] === "string") values[key] = resolveSingleChoice(values[key] as string, others(key), label);
-  values["evidence_links"] = String(form.get("evidence_links") || "").split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+    if (typeof values[key] === "string")
+      values[key] = resolveSingleChoice(values[key] as string, others(key), label);
+  values["evidence_links"] = String(form.get("evidence_links") || "")
+    .split(/\r?\n/)
+    .map((value) => value.trim())
+    .filter(Boolean);
   values["published"] = form.get("published") === "on";
   values["directory_published"] = form.get("directory_published") === "on";
   const parsed = registrationDetailsSchema.parse(values);

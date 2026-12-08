@@ -28,7 +28,9 @@ export const informationRegulator = {
 
 export const popiaConsentSchema = z.object({
   adult: z.literal(true, { errorMap: () => ({ message: "Please confirm you are 18 or older." }) }),
-  privacy: z.literal(true, { errorMap: () => ({ message: "Please confirm you have read the privacy notice." }) }),
+  privacy: z.literal(true, {
+    errorMap: () => ({ message: "Please confirm you have read the privacy notice." }),
+  }),
   marketing: z.boolean().default(false),
 });
 
@@ -52,7 +54,16 @@ export const privacyRequestKinds = [
 ] as const;
 
 export const privacyRequestSchema = z.object({
-  kind: z.enum(["access", "correction", "deletion", "objection", "withdraw_consent", "marketing_opt_out", "complaint", "other"]),
+  kind: z.enum([
+    "access",
+    "correction",
+    "deletion",
+    "objection",
+    "withdraw_consent",
+    "marketing_opt_out",
+    "complaint",
+    "other",
+  ]),
   details: z.string().trim().min(10, "Describe your request in at least 10 characters").max(3000),
 });
 
@@ -62,7 +73,9 @@ export const privacyResponseSchema = z.object({
   response: z.string().trim().max(3000),
 });
 
-export const deleteAccountSchema = z.object({ confirm: z.literal("DELETE", { errorMap: () => ({ message: "Type DELETE to confirm." }) }) });
+export const deleteAccountSchema = z.object({
+  confirm: z.literal("DELETE", { errorMap: () => ({ message: "Type DELETE to confirm." }) }),
+});
 
 /** Requests must be answered within 30 days (PAIA/POPIA practice). */
 export const PRIVACY_RESPONSE_DAYS = 30;

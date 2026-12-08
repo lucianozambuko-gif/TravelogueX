@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { interestOptions, maxOtherInterests, mergeInterests, travelStyles } from "@/lib/partnerships/platform";
+import {
+  interestOptions,
+  maxOtherInterests,
+  mergeInterests,
+  travelStyles,
+} from "@/lib/partnerships/platform";
 
 describe("registration choices", () => {
   it("offers at least 45 travel or participation styles", () => {
@@ -30,7 +35,9 @@ describe("Other option on every registration choice", () => {
     const own = Array.from({ length: 10 }, (_, i) => `Own style ${i + 1}`);
     const value = resolveSingleChoice("Other", own, "travel style");
     expect(splitChoice(value)).toEqual(own);
-    expect(() => resolveSingleChoice("Other", [...own, "Eleventh"], "travel style")).toThrow("Add up to 10 other travel style");
+    expect(() => resolveSingleChoice("Other", [...own, "Eleventh"], "travel style")).toThrow(
+      "Add up to 10 other travel style",
+    );
   });
 
   it("requires at least one own entry when Other is chosen", async () => {
@@ -41,14 +48,26 @@ describe("Other option on every registration choice", () => {
 
   it("merges own entries into tick-box lists such as languages and services", async () => {
     const { mergeChoices } = await import("@/lib/partnerships/platform");
-    expect(mergeChoices(["English", "Other"], ["isiXhosa", "Setswana"], "languages")).toEqual(["English", "isiXhosa", "Setswana"]);
+    expect(mergeChoices(["English", "Other"], ["isiXhosa", "Setswana"], "languages")).toEqual([
+      "English",
+      "isiXhosa",
+      "Setswana",
+    ]);
   });
 });
 
 describe("comprehensive filter lists", () => {
   it("gives every directory filter a comprehensive list even with no profiles", async () => {
     const p = await import("@/lib/partnerships/platform");
-    for (const list of [p.cbtCategories, p.companyCategories, p.interestOptions, p.languageOptions, p.cbtServiceOptions, p.companyServiceOptions, p.marketOptions]) {
+    for (const list of [
+      p.cbtCategories,
+      p.companyCategories,
+      p.interestOptions,
+      p.languageOptions,
+      p.cbtServiceOptions,
+      p.companyServiceOptions,
+      p.marketOptions,
+    ]) {
       expect(list.length).toBeGreaterThanOrEqual(30);
       expect(new Set(list).size).toBe(list.length);
     }
@@ -60,7 +79,20 @@ describe("comprehensive filter lists", () => {
   });
   it("includes all 11 South African official spoken languages and SA Sign Language", async () => {
     const { languageOptions } = await import("@/lib/partnerships/platform");
-    for (const language of ["English", "Afrikaans", "isiZulu", "isiXhosa", "isiNdebele", "Sepedi", "Sesotho", "Setswana", "siSwati", "Tshivenda", "Xitsonga", "South African Sign Language"]) {
+    for (const language of [
+      "English",
+      "Afrikaans",
+      "isiZulu",
+      "isiXhosa",
+      "isiNdebele",
+      "Sepedi",
+      "Sesotho",
+      "Setswana",
+      "siSwati",
+      "Tshivenda",
+      "Xitsonga",
+      "South African Sign Language",
+    ]) {
       expect(languageOptions).toContain(language);
     }
   });

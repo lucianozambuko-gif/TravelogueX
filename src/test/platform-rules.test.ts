@@ -62,10 +62,22 @@ describe("Platform membership rules", () => {
     };
     expect(cbtRegistrationSchema.safeParse(valid).success).toBe(true);
     expect(cbtRegistrationSchema.safeParse({ ...valid, ownership: "" }).success).toBe(false);
-    expect(cbtRegistrationSchema.safeParse({ ...valid, community_benefit: "" }).success).toBe(false);
+    expect(cbtRegistrationSchema.safeParse({ ...valid, community_benefit: "" }).success).toBe(
+      false,
+    );
     expect(cbtRegistrationSchema.safeParse({ ...valid, capacity: "" }).success).toBe(false);
-    expect(() => validateOrganisationRegistration({ ...valid, gcbtas_tier: "B", community_ownership_percent: 50 })).toThrow("at least 51%");
-    const tierB = validateOrganisationRegistration({ ...valid, gcbtas_tier: "B", community_ownership_percent: 51 });
+    expect(() =>
+      validateOrganisationRegistration({
+        ...valid,
+        gcbtas_tier: "B",
+        community_ownership_percent: 50,
+      }),
+    ).toThrow("at least 51%");
+    const tierB = validateOrganisationRegistration({
+      ...valid,
+      gcbtas_tier: "B",
+      community_ownership_percent: 51,
+    });
     expect(tierB.kind === "cbt" ? tierB.community_ownership_percent : 0).toBe(51);
   });
   it("requires tourism company size and markets instead of CBT ownership fields", () => {
@@ -82,8 +94,12 @@ describe("Platform membership rules", () => {
     expect(companyRegistrationSchema.safeParse(valid).success).toBe(true);
     expect(companyRegistrationSchema.safeParse({ ...valid, company_size: "" }).success).toBe(false);
     expect(companyRegistrationSchema.safeParse({ ...valid, markets: [] }).success).toBe(false);
-    expect(companyRegistrationSchema.safeParse({ ...valid, partner_commitment: "" }).success).toBe(false);
-    expect(companyRegistrationSchema.safeParse({ ...valid, consent_process: "" }).success).toBe(false);
+    expect(companyRegistrationSchema.safeParse({ ...valid, partner_commitment: "" }).success).toBe(
+      false,
+    );
+    expect(companyRegistrationSchema.safeParse({ ...valid, consent_process: "" }).success).toBe(
+      false,
+    );
   });
   it("requires individual biography, interests and languages while keeping directory listing optional", () => {
     const valid = {

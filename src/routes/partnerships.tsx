@@ -16,9 +16,16 @@ function PartnershipsLayout() {
   const [user, setUser] = useState<User | null>(null);
   useEffect(() => {
     let active = true;
-    const { data } = supabase.auth.onAuthStateChange((_e, session) => { if (active) setUser(session?.user ?? null); });
-    void supabase.auth.getUser().then(({ data }) => { if (active) setUser(data.user); });
-    return () => { active = false; data.subscription.unsubscribe(); };
+    const { data } = supabase.auth.onAuthStateChange((_e, session) => {
+      if (active) setUser(session?.user ?? null);
+    });
+    void supabase.auth.getUser().then(({ data }) => {
+      if (active) setUser(data.user);
+    });
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
   }, []);
   return (
     <AuthSessionContext.Provider value={user}>

@@ -3,10 +3,11 @@ import { DirectoryBrowser, directoryOptions } from "@/components/partnerships/di
 import { pageHead } from "@/lib/partnerships/platform";
 
 export const Route = createFileRoute("/partnerships/companies")({
-  head: () => pageHead(
-    "Tourism company directory",
-    "Search tourism companies by country, city or town, category, services and markets to build equitable partnerships with community-based tourism enterprises.",
-  ),
+  head: () =>
+    pageHead(
+      "Tourism company directory",
+      "Search tourism companies by country, city or town, category, services and markets to build equitable partnerships with community-based tourism enterprises.",
+    ),
   loader: ({ context }) => context.queryClient.ensureQueryData(directoryOptions),
   component: Companies,
 });

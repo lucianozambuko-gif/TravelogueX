@@ -1,5 +1,10 @@
 import { useDeferredValue, useEffect, useId, useMemo, useState } from "react";
-import { countries, countryCodeForName, loadCities, searchCities } from "@/lib/partnerships/locations";
+import {
+  countries,
+  countryCodeForName,
+  loadCities,
+  searchCities,
+} from "@/lib/partnerships/locations";
 
 type LocationInputsProps = {
   country: string;
@@ -37,14 +42,27 @@ function LocationInputs({
     setLoadError("");
     if (!countryCode) {
       setLoading(false);
-      return () => { active = false; };
+      return () => {
+        active = false;
+      };
     }
     setLoading(true);
     loadCities(countryCode)
-      .then((items) => { if (active) setCities(items); })
-      .catch((cause) => { if (active) setLoadError(cause instanceof Error ? cause.message : "The city and town list could not be loaded."); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+      .then((items) => {
+        if (active) setCities(items);
+      })
+      .catch((cause) => {
+        if (active)
+          setLoadError(
+            cause instanceof Error ? cause.message : "The city and town list could not be loaded.",
+          );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [countryCode]);
 
   const suggestions = useMemo(
@@ -69,7 +87,11 @@ function LocationInputs({
     >
       <option value="">{mode === "filter" ? "All countries" : "Select a country"}</option>
       {!knownCountry && <option value={country}>{country} (current)</option>}
-      {countries.map((item) => <option key={item.code} value={item.name}>{item.name}</option>)}
+      {countries.map((item) => (
+        <option key={item.code} value={item.name}>
+          {item.name}
+        </option>
+      ))}
     </select>
   );
 
@@ -86,27 +108,55 @@ function LocationInputs({
         list={listId}
         value={location}
         onChange={(event) => onLocationChange(event.target.value)}
-        placeholder={!country ? "Choose a country first" : loading ? "Loading places — you can still type" : mode === "filter" ? "Type a city or town" : "Start typing a city, town or local area"}
+        placeholder={
+          !country
+            ? "Choose a country first"
+            : loading
+              ? "Loading places — you can still type"
+              : mode === "filter"
+                ? "Type a city or town"
+                : "Start typing a city, town or local area"
+        }
       />
       <datalist id={listId}>
-        {suggestions.map((city) => <option key={city} value={city} />)}
+        {suggestions.map((city) => (
+          <option key={city} value={city} />
+        ))}
       </datalist>
       {mode === "form" && country && !disabled && (
         <small className="location-help">
-          {loadError || (loading ? "Loading the full place list…" : "Search the full list, or enter another village, township, rural area or local community.")}
+          {loadError ||
+            (loading
+              ? "Loading the full place list…"
+              : "Search the full list, or enter another village, township, rural area or local community.")}
         </small>
       )}
-      {mode === "filter" && loadError && <small className="location-help" role="status">{loadError}</small>}
+      {mode === "filter" && loadError && (
+        <small className="location-help" role="status">
+          {loadError}
+        </small>
+      )}
     </>
   );
 
   if (mode === "filter") {
-    return <><div className="location-filter-field">{countrySelect}</div><div className="location-filter-field">{cityInput}</div></>;
+    return (
+      <>
+        <div className="location-filter-field">{countrySelect}</div>
+        <div className="location-filter-field">{cityInput}</div>
+      </>
+    );
   }
   return (
     <>
-      <label>{countryLabel} {required && <span aria-hidden="true">*</span>}{countrySelect}</label>
-      <label>{locationLabel} {required && <span aria-hidden="true">*</span>}{cityInput}</label>
+      <label>
+        {countryLabel} {required && <span aria-hidden="true">*</span>}
+        {countrySelect}
+      </label>
+      <label>
+        {locationLabel} {required && <span aria-hidden="true">*</span>}
+        {cityInput}
+      </label>
     </>
   );
 }
@@ -143,6 +193,8 @@ export function LocationFormFields({
   );
 }
 
-export function LocationFilterFields(props: Omit<LocationInputsProps, "mode" | "required" | "disabled">) {
+export function LocationFilterFields(
+  props: Omit<LocationInputsProps, "mode" | "required" | "disabled">,
+) {
   return <LocationInputs {...props} mode="filter" />;
 }

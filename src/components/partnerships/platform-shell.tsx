@@ -30,40 +30,93 @@ export function PlatformHeader() {
   async function signOut() {
     setBusy(true);
     try {
-      await clearSessionAndSignOut(queryClient, () => supabase.auth.signOut(), () => navigate({ to: "/partnerships/auth", replace: true }));
+      await clearSessionAndSignOut(
+        queryClient,
+        () => supabase.auth.signOut(),
+        () => navigate({ to: "/partnerships/auth", replace: true }),
+      );
       setOpen(false);
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Unable to sign out. Please try again.");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <header className="site-header">
       <div className="header-inner">
         <Link to="/partnerships" className="brand">
-          <span className="brand-symbol"><Globe2 size={25} /></span>
-          <span>TravelogueX <span className="text-primary">Partnerships</span><small>THE COMMUNITY TOURISM NETWORK</small></span>
+          <span className="brand-symbol">
+            <Globe2 size={25} />
+          </span>
+          <span>
+            TravelogueX <span className="text-primary">Partnerships</span>
+            <small>THE COMMUNITY TOURISM NETWORK</small>
+          </span>
         </Link>
         <div className="header-actions">
-          {user ? <>
-            <Button variant="ghost" className="desktop-signin" disabled={busy} onClick={signOut}>Sign out</Button>
-            <Button asChild><Link to="/partnerships/dashboard">My dashboard <ArrowUpRight /></Link></Button>
-          </> : <>
-            <Button variant="ghost" asChild className="desktop-signin"><Link to="/partnerships/auth">Sign in</Link></Button>
-            <Button asChild><Link to="/partnerships/auth" search={{ mode: "register" }}>Join the network <ArrowUpRight /></Link></Button>
-          </>}
-          <Button variant="ghost" size="icon" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)} className="mobile-menu">{open ? <X /> : <Menu />}</Button>
+          {user ? (
+            <>
+              <Button variant="ghost" className="desktop-signin" disabled={busy} onClick={signOut}>
+                Sign out
+              </Button>
+              <Button asChild>
+                <Link to="/partnerships/dashboard">
+                  My dashboard <ArrowUpRight />
+                </Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" asChild className="desktop-signin">
+                <Link to="/partnerships/auth">Sign in</Link>
+              </Button>
+              <Button asChild>
+                <Link to="/partnerships/auth" search={{ mode: "register" }}>
+                  Join the network <ArrowUpRight />
+                </Link>
+              </Button>
+            </>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen(!open)}
+            className="mobile-menu"
+          >
+            {open ? <X /> : <Menu />}
+          </Button>
         </div>
       </div>
       <nav className="desktop-nav" aria-label="Main menu">
-        {links.map((link) => <Link key={link.to} to={link.to} activeProps={{ className: "nav-active" }}>{link.label}</Link>)}
+        {links.map((link) => (
+          <Link key={link.to} to={link.to} activeProps={{ className: "nav-active" }}>
+            {link.label}
+          </Link>
+        ))}
       </nav>
       {open && (
         <nav className="mobile-nav" aria-label="Main menu">
-          {links.map((link) => <Link key={link.to} to={link.to} onClick={() => setOpen(false)}>{link.label}</Link>)}
-          {user ? <>
-            <Link to="/partnerships/dashboard" onClick={() => setOpen(false)}>My dashboard</Link>
-            <Button variant="ghost" disabled={busy} onClick={signOut}>Sign out</Button>
-          </> : <Link to="/partnerships/auth" onClick={() => setOpen(false)}>Sign in</Link>}
+          {links.map((link) => (
+            <Link key={link.to} to={link.to} onClick={() => setOpen(false)}>
+              {link.label}
+            </Link>
+          ))}
+          {user ? (
+            <>
+              <Link to="/partnerships/dashboard" onClick={() => setOpen(false)}>
+                My dashboard
+              </Link>
+              <Button variant="ghost" disabled={busy} onClick={signOut}>
+                Sign out
+              </Button>
+            </>
+          ) : (
+            <Link to="/partnerships/auth" onClick={() => setOpen(false)}>
+              Sign in
+            </Link>
+          )}
         </nav>
       )}
     </header>
@@ -75,8 +128,17 @@ export function PlatformFooter() {
     <footer className="site-footer">
       <div className="container footer-grid">
         <div>
-          <Link to="/partnerships" className="brand"><Compass /><span>TravelogueX <span className="text-primary">Partnerships</span></span></Link>
-          <p>Developing community-based tourism.<br />Strengthening tourism through equitable partnerships.</p>
+          <Link to="/partnerships" className="brand">
+            <Compass />
+            <span>
+              TravelogueX <span className="text-primary">Partnerships</span>
+            </span>
+          </Link>
+          <p>
+            Developing community-based tourism.
+            <br />
+            Strengthening tourism through equitable partnerships.
+          </p>
         </div>
         <div>
           <h4>Directories</h4>
@@ -86,9 +148,15 @@ export function PlatformFooter() {
         </div>
         <div>
           <h4>Connect</h4>
-          <Link to="/partnerships/auth" search={{ mode: "register", type: "cbt" }}>CBT registration</Link>
-          <Link to="/partnerships/auth" search={{ mode: "register", type: "company" }}>Company registration</Link>
-          <Link to="/partnerships/auth" search={{ mode: "register", type: "individual" }}>Individual registration</Link>
+          <Link to="/partnerships/auth" search={{ mode: "register", type: "cbt" }}>
+            CBT registration
+          </Link>
+          <Link to="/partnerships/auth" search={{ mode: "register", type: "company" }}>
+            Company registration
+          </Link>
+          <Link to="/partnerships/auth" search={{ mode: "register", type: "individual" }}>
+            Individual registration
+          </Link>
         </div>
         <div>
           <h4>The network</h4>
@@ -101,7 +169,9 @@ export function PlatformFooter() {
           <Link to="/partnerships/learning">Learning hub</Link>
           <Link to="/partnerships/events">Events & activities</Link>
           <Link to="/partnerships/membership">Membership & pricing</Link>
-          <Link to="/partnerships/membership" hash="commercial-enquiry">Company listings & sponsorship</Link>
+          <Link to="/partnerships/membership" hash="commercial-enquiry">
+            Company listings & sponsorship
+          </Link>
           <Link to="/partnerships/dashboard">My dashboard</Link>
           <Link to="/partnerships/privacy">Privacy notice (POPIA)</Link>
           <Link to="/partnerships/terms">Terms & conditions</Link>

@@ -5,7 +5,10 @@ import { Button } from "@/components/ui/button";
 import { pageHead } from "@/lib/partnerships/platform";
 export const Route = createFileRoute("/partnerships/reset-password")({
   head: () =>
-    pageHead("Reset password", "Securely choose a new password for your TravelogueX Partnerships account."),
+    pageHead(
+      "Reset password",
+      "Securely choose a new password for your TravelogueX Partnerships account.",
+    ),
   component: Reset,
 });
 function Reset() {
@@ -20,16 +23,29 @@ function Reset() {
     let active = true;
     // The auth client consumes the recovery hash when restoring the session.
     // Validate the restored user rather than relying on a hash that may be gone.
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (active) { setReady(!!user); setChecking(false); }
-    }).catch(() => { if (active) setChecking(false); });
-    return () => { active = false; };
+    supabase.auth
+      .getUser()
+      .then(({ data: { user } }) => {
+        if (active) {
+          setReady(!!user);
+          setChecking(false);
+        }
+      })
+      .catch(() => {
+        if (active) setChecking(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     if (!ready || busy) return;
-    if (password.length < 8) { setError("Use a password with at least 8 characters."); return; }
+    if (password.length < 8) {
+      setError("Use a password with at least 8 characters.");
+      return;
+    }
     if (password !== confirm) {
       setError("Passwords must match.");
       return;
@@ -39,14 +55,23 @@ function Reset() {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
       setDone(true);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to update your password. Please try again."); }
-    finally { setBusy(false); }
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Unable to update your password. Please try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <main className="container">
       <section className="form-panel">
         <h1>Choose a new password</h1>
-        {checking ? <p role="status">Checking your reset link…</p> : done ? (
+        {checking ? (
+          <p role="status">Checking your reset link…</p>
+        ) : done ? (
           <>
             <p>Your password has been updated.</p>
             <Button asChild>
@@ -78,8 +103,14 @@ function Reset() {
                 onChange={(e) => setConfirm(e.target.value)}
               />
             </label>
-            {error && <p className="form-error" role="alert">{error}</p>}
-            <Button type="submit" disabled={busy}>{busy ? "Updating…" : "Update password"}</Button>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <Button type="submit" disabled={busy}>
+              {busy ? "Updating…" : "Update password"}
+            </Button>
           </form>
         ) : (
           <>

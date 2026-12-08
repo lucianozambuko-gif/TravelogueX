@@ -21,9 +21,16 @@ function AuthenticatedLayout() {
   const { pathname } = useLocation();
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["my-privacy"], queryFn: () => getMyPrivacy() });
-  const needsConsent = Boolean(data && (!data.consent.privacy_accepted_at || data.consent.privacy_version !== data.currentVersion));
+  const needsConsent = Boolean(
+    data &&
+    (!data.consent.privacy_accepted_at || data.consent.privacy_version !== data.currentVersion),
+  );
   if (needsConsent && pathname !== "/partnerships/dashboard") {
-    return <main className="container section"><ConsentGate onAccepted={() => qc.invalidateQueries({ queryKey: ["my-privacy"] })} /></main>;
+    return (
+      <main className="container section">
+        <ConsentGate onAccepted={() => qc.invalidateQueries({ queryKey: ["my-privacy"] })} />
+      </main>
+    );
   }
   return <Outlet />;
 }

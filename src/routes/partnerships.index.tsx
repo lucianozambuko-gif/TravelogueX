@@ -82,7 +82,8 @@ function Index() {
         />
         <div className="container hero-content">
           <div className="eyebrow">
-            <Globe2 size={13} />DEVELOPING CBT. STRENGTHENING TOURISM. FAIR PARTNERSHIPS.
+            <Globe2 size={13} />
+            DEVELOPING CBT. STRENGTHENING TOURISM. FAIR PARTNERSHIPS.
           </div>
           <h1>
             TravelogueX Partnerships.
@@ -91,7 +92,8 @@ function Index() {
           </h1>
           <p className="hero-description">
             We contribute to community-based tourism development, help improve the tourism sector,
-            and foster equitable, just partnerships between CBT enterprises and private tourism companies.
+            and foster equitable, just partnerships between CBT enterprises and private tourism
+            companies.
           </p>
           <div className="hero-actions">
             <Button asChild size="lg">
@@ -167,7 +169,9 @@ function Index() {
                   </Link>
                 </Button>
                 <Button asChild variant="link">
-                  <Link to={group.directory}>Search directory <ArrowRight /></Link>
+                  <Link to={group.directory}>
+                    Search directory <ArrowRight />
+                  </Link>
                 </Button>
               </div>
             </article>
@@ -199,19 +203,37 @@ function Index() {
             <div>
               <div className="eyebrow">WHY COMMONGROUND EXISTS · GCBTAS-ALIGNED</div>
               <h2>Developing CBT. Sharing value fairly.</h2>
-              <p className="section-subtitle">Facilitating community-based tourism development, a more equitable tourism sector and certification you can trace.</p>
+              <p className="section-subtitle">
+                Facilitating community-based tourism development, a more equitable tourism sector
+                and certification you can trace.
+              </p>
             </div>
             <TabsList>
-              <TabsTrigger value="purpose"><Handshake />Our purpose</TabsTrigger>
-              <TabsTrigger value="fairness"><ShieldCheck />Fairness & certification</TabsTrigger>
+              <TabsTrigger value="purpose">
+                <Handshake />
+                Our purpose
+              </TabsTrigger>
+              <TabsTrigger value="fairness">
+                <ShieldCheck />
+                Fairness & certification
+              </TabsTrigger>
             </TabsList>
           </div>
           <TabsContent value="purpose">
             <div className="steps swipe-row">
               {[
-                { title: "Contribute to CBT development", text: "Help community enterprises access markets, knowledge, commercial partners and opportunities while retaining ownership and autonomy." },
-                { title: "Help improve the tourism sector", text: "Connect community-led and private-sector expertise to develop stronger products, responsible practices and more resilient tourism businesses." },
-                { title: "Favour equitable, just partnerships", text: "Encourage voluntary, transparent and nonexclusive relationships between CBT enterprises and tourism companies, with clear responsibilities and shared value." },
+                {
+                  title: "Contribute to CBT development",
+                  text: "Help community enterprises access markets, knowledge, commercial partners and opportunities while retaining ownership and autonomy.",
+                },
+                {
+                  title: "Help improve the tourism sector",
+                  text: "Connect community-led and private-sector expertise to develop stronger products, responsible practices and more resilient tourism businesses.",
+                },
+                {
+                  title: "Favour equitable, just partnerships",
+                  text: "Encourage voluntary, transparent and nonexclusive relationships between CBT enterprises and tourism companies, with clear responsibilities and shared value.",
+                },
               ].map((step, i) => (
                 <div key={step.title}>
                   <div className="step-num">0{i + 1}</div>
@@ -222,13 +244,48 @@ function Index() {
             </div>
           </TabsContent>
           <TabsContent value="fairness">
-            <p className="section-subtitle">Active partnerships receive a fairness and CBT-goal fit score with a short reason. CBT enterprises are certified directly with GCBTAS; private tourism companies use Certification for private tourism companies (adjusted GCBTAS), through their partnership mechanisms.</p>
+            <p className="section-subtitle">
+              Active partnerships receive a fairness and CBT-goal fit score with a short reason. CBT
+              enterprises are certified directly with GCBTAS; private tourism companies use
+              Certification for private tourism companies (adjusted GCBTAS), through their
+              partnership mechanisms.
+            </p>
             <div className="steps swipe-row">
-              <div><div className="step-num">01</div><h3>Register with context</h3><p>Record ownership, decision authority, consent, benefit sharing, cultural safeguards and environmental practices.</p></div>
-              <div><div className="step-num">02</div><h3>Assess real partnerships</h3><p>Both parties score six dimensions. One-sided assessments are labelled, and critical community-authority concerns remain visible.</p></div>
-              <div><div className="step-num">03</div><h3>Review before certification</h3><p>Self-assessment is never certification. Independent evidence review controls every public certification label and validity date.</p></div>
+              <div>
+                <div className="step-num">01</div>
+                <h3>Register with context</h3>
+                <p>
+                  Record ownership, decision authority, consent, benefit sharing, cultural
+                  safeguards and environmental practices.
+                </p>
+              </div>
+              <div>
+                <div className="step-num">02</div>
+                <h3>Assess real partnerships</h3>
+                <p>
+                  Both parties score six dimensions. One-sided assessments are labelled, and
+                  critical community-authority concerns remain visible.
+                </p>
+              </div>
+              <div>
+                <div className="step-num">03</div>
+                <h3>Review before certification</h3>
+                <p>
+                  Self-assessment is never certification. Independent evidence review controls every
+                  public certification label and validity date.
+                </p>
+              </div>
             </div>
-            <div className="card-actions mt-6"><Button asChild><Link to="/partnerships/certification">Explore GCBTAS & certification <ArrowRight /></Link></Button><Button variant="outline" asChild><Link to="/partnerships/certification-application">Start an assessment</Link></Button></div>
+            <div className="card-actions mt-6">
+              <Button asChild>
+                <Link to="/partnerships/certification">
+                  Explore GCBTAS & certification <ArrowRight />
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link to="/partnerships/certification-application">Start an assessment</Link>
+              </Button>
+            </div>
           </TabsContent>
         </Tabs>
       </section>

@@ -50,6 +50,13 @@
       "when": 1796215797536,
       "tag": "0006_ad_prices_min_15_eur",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796736000000,
+      "tag": "0007_disable_free_ad_checkout",
+      "breakpoints": true
     }
   ]
 }
