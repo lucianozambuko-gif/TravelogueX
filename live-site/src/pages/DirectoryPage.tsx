@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import SiteHeader from "@/components/SiteHeader";
+import PageBanner from "@/components/PageBanner";
 import SiteFooter from "@/components/SiteFooter";
 import MemberSearchFilters from "@/components/MemberSearchFilters";
 import MemberCard from "@/components/MemberCard";
@@ -21,6 +22,9 @@ const DirectoryPage = () => {
           return false;
         }
       }
+      if (filters.residence && filters.residence !== "all") {
+        if ((member.currentCountry ?? "").toLowerCase() !== filters.residence.toLowerCase()) return false;
+      }
       if (filters.country && filters.country !== "all") {
         if (!member.countriesVisited.includes(filters.country)) return false;
       }
@@ -37,13 +41,14 @@ const DirectoryPage = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
+      <PageBanner image="/images/castle.jpg" title="Meet the travel community" subtitle="Find travellers by where they have been and where they live, then connect." />
 
       <div className="container py-8 flex-1">
         <div className="mb-6">
           <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-1">
             Member Directory
           </p>
-          <h1 className="font-display text-2xl font-bold text-foreground">Search Members</h1>
+          <h2 className="font-display text-2xl font-bold text-foreground">Search Members</h2>
           <p className="text-sm text-muted-foreground font-body mt-1">
             {isLoading ? "Loading..." : (
               <>

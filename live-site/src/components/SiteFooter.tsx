@@ -1,16 +1,37 @@
 import { Globe } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 
 const SiteFooter = () => {
+  const { user } = useAuth();
   return (
     <footer className="border-t border-border bg-card text-card-foreground">
+      {!user && (
+        <div className="border-b border-border bg-gradient-to-r from-accent/15 via-card to-[#178A45]/15">
+          <div className="container flex flex-col items-start gap-4 py-8 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="font-display text-xl font-bold">Discover More. Connect More. Travel More.</p>
+              <p className="mt-1 max-w-2xl text-sm text-card-foreground/70">
+                Join TravelogueX free to connect with travellers, join community groups and save the trips you love.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Link to="/register" className="inline-flex h-10 items-center rounded-md bg-accent px-5 text-sm font-semibold text-accent-foreground hover:opacity-90">
+                Register free
+              </Link>
+              <Link to="/login" className="inline-flex h-10 items-center rounded-md border border-border px-5 text-sm font-medium hover:bg-secondary">
+                Sign in
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="container py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-2">
-            <div className="flex items-center gap-2 mb-3 h-14">
-              <img src="/logo-travel.png" alt="TravelogueX" className="h-full w-auto object-contain" />
-              <span className="font-display text-base font-bold">TravelogueX</span>
-            </div>
+            <Link to="/" className="mb-4 inline-block rounded-xl bg-white p-3 shadow-sm" aria-label="TravelogueX home">
+              <img src="/brand/traveloguex-logo-full.png" alt="TravelogueX.com - Document. Discover. Connect. Plan. Travel." className="h-32 w-auto object-contain" />
+            </Link>
             <p className="text-sm text-card-foreground/70 max-w-sm leading-relaxed">
               A passionate directory for structured travel documentation. Search, discover, and connect with experienced
               travelers worldwide.
@@ -32,6 +53,14 @@ const SiteFooter = () => {
                   className="text-sm text-card-foreground/70 hover:text-accent transition-colors"
                 >
                   Member Directory
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/messages#groups"
+                  className="text-sm text-card-foreground/70 hover:text-accent transition-colors"
+                >
+                  Community Group Chats
                 </Link>
               </li>
               <li>

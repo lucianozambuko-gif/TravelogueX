@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import SiteHeader from "@/components/SiteHeader";
+import PageBanner from "@/components/PageBanner";
 import SiteFooter from "@/components/SiteFooter";
 import SearchFilters from "@/components/SearchFilters";
 import TripCard from "@/components/TripCard";
@@ -76,10 +77,11 @@ const SearchPage = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
+      <PageBanner image="/images/halong.jpg" title="Find your next journey" subtitle="Real trips documented by travellers, with routes, costs and tips you can follow." />
 
       <div className="container py-8 flex-1">
         <div className="mb-6">
-          <h1 className="font-display text-2xl font-bold text-foreground">Search Trips</h1>
+          <h2 className="font-display text-2xl font-bold text-foreground">Search Trips</h2>
           <p className="text-sm text-muted-foreground font-body mt-1">
             {isLoading ? "Loading..." : (
               <>

@@ -1,4 +1,4 @@
-// Live (realtime) community-based tourism listings from Lovable Cloud.
+// Live (realtime) community-based tourism listings from Supabase.
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 

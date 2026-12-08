@@ -104,7 +104,7 @@ class AppErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     this.setState({ errorInfo });
-    // Surface to console for devtools / Lovable log capture.
+    // Surface to console for devtools.
     this.originalConsoleError?.("AppErrorBoundary caught:", error, errorInfo);
   }
 

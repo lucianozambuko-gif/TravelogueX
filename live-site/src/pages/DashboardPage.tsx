@@ -1,13 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
+import type { LucideIcon } from "lucide-react";
 import { RECOVERY_FLAG } from "@/lib/recoveryLockout";
 import {
   FileText, User, MessageSquare, Settings, Plus, Star, TrendingUp,
   DollarSign, Users, Shield, Pencil, Package, Sparkles, Trash2,
   Calendar, Search, Image, ClipboardList, Moon, Sun, Globe, Lock, Crown, Award, MapPin, Heart, Wallet
 } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import SiteHeader from "@/components/SiteHeader";
+import DashboardGroupsCard from "@/components/groups/DashboardGroupsCard";
+import DashboardSidebar, { ALL_SECTIONS, type DashboardSection } from "@/components/dashboard/DashboardSidebar";
 import SiteFooter from "@/components/SiteFooter";
 import TripCard from "@/components/TripCard";
 import MemberAvatar from "@/components/MemberAvatar";
@@ -292,6 +294,17 @@ const DashboardPage = () => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const focusParam = searchParams.get("focus");
+  const sectionParam = searchParams.get("section") as DashboardSection | null;
+  const section: DashboardSection =
+    focusParam === "password" ? "security"
+    : sectionParam && ALL_SECTIONS.some((x) => x.id === sectionParam) ? sectionParam
+    : "overview";
+  const goTo = (next: DashboardSection) => {
+    const params = new URLSearchParams();
+    if (next !== "overview") params.set("section", next);
+    setSearchParams(params);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   // Recovery-mode lock: when the user arrived via the password-reset link
   // auto-redirect (?focus=password + recovery flag), restrict the dashboard
   // to ONLY show the password card until they complete the change. The
@@ -538,19 +551,33 @@ const DashboardPage = () => {
     );
   }
 
+  const actionCard = (opts: { to?: string; section?: DashboardSection; icon: LucideIcon; title: string; text: string; locked?: boolean; highlight?: boolean; badge?: number }) => {
+    const Icon = opts.icon;
+    const inner = (
+      <>
+        <div className="flex items-center gap-2 mb-1">
+          <span className={`flex h-8 w-8 items-center justify-center rounded-full ${opts.highlight ? "bg-accent text-accent-foreground" : "bg-accent/15 text-accent"}`}>
+            {opts.locked ? <Lock className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
+          </span>
+          <h3 className="font-display text-sm font-semibold text-foreground flex-1">{opts.title}</h3>
+          {!!opts.badge && <Badge className="bg-destructive text-destructive-foreground text-[10px]">{opts.badge}</Badge>}
+        </div>
+        <p className="text-xs text-muted-foreground font-body">{opts.locked ? "Premium feature. Upgrade to unlock." : opts.text}</p>
+      </>
+    );
+    const cls = `block text-left w-full bg-card border rounded-xl p-4 transition-colors hover:border-accent/50 ${opts.highlight ? "border-accent/40" : "border-border"}`;
+    if (opts.locked) return <Link to="/subscription" className={`${cls} opacity-70`}>{inner}</Link>;
+    if (opts.to) return <Link to={opts.to} className={cls}>{inner}</Link>;
+    return <button type="button" onClick={() => goTo(opts.section!)} className={cls}>{inner}</button>;
+  };
+
+  const sectionMeta = ALL_SECTIONS.find((s) => s.id === section);
+
   return (
     <div className={`min-h-screen flex flex-col ${darkMode ? "dark" : ""}`}>
       <div className="bg-background text-foreground min-h-screen flex flex-col">
       <SiteHeader />
       <div className="container py-8 flex-1">
-        {/* Dark mode toggle */}
-        <div className="flex justify-end mb-4">
-          <Button variant="outline" size="sm" onClick={() => setDarkMode(!darkMode)} className="gap-2 font-body text-xs">
-            {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-            {darkMode ? "Light Mode" : "Dark Mode"}
-          </Button>
-        </div>
-
         {memberLoading ? (
           <p className="text-sm text-muted-foreground font-body py-8 text-center">Loading your profile…</p>
         ) : !member ? (
@@ -561,14 +588,14 @@ const DashboardPage = () => {
         ) : (
         <>
         {/* Header: photo banner */}
-        <div className="relative mb-8 overflow-hidden rounded-2xl">
+        <div className="relative mb-6 overflow-hidden rounded-2xl">
           <img
             src="/images/halong.jpg"
             alt=""
             className="absolute inset-0 h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[hsl(210,25%,8%)]/95 via-[hsl(210,25%,8%)]/75 to-[hsl(210,25%,8%)]/30" />
-        <div className="relative flex flex-col gap-4 p-6 md:flex-row md:items-end md:justify-between md:p-8 md:pt-16 text-white">
+        <div className="relative flex flex-col gap-4 p-6 md:flex-row md:items-end md:justify-between md:p-7 md:pt-10 text-white">
           <div className="flex items-start gap-4">
             <MemberAvatar
               currentUrl={member.avatar_url}
@@ -596,16 +623,35 @@ const DashboardPage = () => {
               </div>
             </div>
           </div>
-          <Link to="/trip/new">
-            <Button className="bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm">
-              <Plus className="h-4 w-4 mr-1.5" /> New Trip
+          <Link to={`/member/${member.id}`}>
+            <Button variant="outline" className="border-white/40 bg-white/10 text-white hover:bg-white/20 font-body text-sm">
+              <User className="h-4 w-4 mr-1.5" /> View my public profile
             </Button>
           </Link>
         </div>
         </div>
 
-        {/* Shield Rating & Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4 mb-8">
+        <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-6">
+          <DashboardSidebar
+            active={section}
+            onSelect={goTo}
+            badges={{ inquiries: realtimeUnread, groups: (realtimeUnread || unreadMessages) }}
+            darkMode={darkMode}
+            onToggleDark={() => setDarkMode(!darkMode)}
+          />
+
+          <main className="min-w-0">
+            {section !== "overview" && sectionMeta && (
+              <div className="mb-4">
+                <h2 className="font-display text-2xl font-bold text-foreground">{sectionMeta.label}</h2>
+                <p className="text-sm text-muted-foreground font-body">{sectionMeta.hint}</p>
+              </div>
+            )}
+
+            {section === "overview" && (
+              <div className="space-y-6">
+                {/* Shield Rating & Stats */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
           <div className="bg-card border border-border rounded-lg p-4 text-center">
             <Shield className="h-5 w-5 text-accent mx-auto mb-1" />
             <p className="font-display text-xl font-bold text-foreground">{shieldScore}/5</p>
@@ -643,9 +689,20 @@ const DashboardPage = () => {
           </div>
         </div>
 
-        {/* Subscription Status Banner */}
+        <div>
+                  <h2 className="font-display text-lg font-semibold text-foreground mb-3">What would you like to do?</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {actionCard({ to: "/trip/new", icon: Plus, title: "Share a trip", text: "Add a trip report for other travellers.", highlight: true })}
+                    {actionCard({ to: "/ai-trip-builder", icon: Sparkles, title: "Plan with AI", text: "Get a full travel plan in seconds.", locked: !isPaidUser })}
+                    {actionCard({ to: "/search", icon: Search, title: "Find travellers", text: "Search members by country and interest." })}
+                    {actionCard({ section: "groups", icon: Users, title: "Messages & groups", text: "Chat with members and join travel groups.", badge: (realtimeUnread || unreadMessages) })}
+                    {actionCard({ section: "browse", icon: MapPin, title: "Browse trips", text: "Get ideas from other members' trips." })}
+                    {actionCard({ section: "profile", icon: User, title: "Update your profile", text: "Add countries, languages and a bio." })}
+                  </div>
+                </div>
+                {/* Subscription Status Banner */}
         {!isPaidUser && (
-          <div className="bg-accent/10 border border-accent/30 rounded-lg p-5 mb-8 flex items-center justify-between">
+          <div className="bg-accent/10 border border-accent/30 rounded-lg p-5 flex items-center justify-between">
             <div>
               <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
                 <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {fmtEur(premiumPrice)}/year
@@ -660,7 +717,7 @@ const DashboardPage = () => {
           </div>
         )}
         {isPaidUser && activeSubscription && (
-          <div className="bg-accent/5 border border-accent/20 rounded-lg p-4 mb-8">
+          <div className="bg-accent/5 border border-accent/20 rounded-lg p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Crown className="h-5 w-5 text-accent" />
@@ -676,98 +733,35 @@ const DashboardPage = () => {
           </div>
         )}
 
-        {/* Priority Listing Management */}
-        {prioritySlots.length > 0 && (
-          <div className="bg-card border border-border rounded-lg p-5 mb-8">
-            <div className="flex items-center gap-2 mb-3">
-              <Award className="h-4 w-4 text-accent" />
-              <h2 className="font-display text-base font-semibold text-foreground">Your Priority Listings</h2>
-            </div>
-            <div className="space-y-3">
-              {prioritySlots.map((slot: any) => (
-                <div key={slot.id} className="bg-muted/50 border border-border rounded-lg p-4 flex items-center justify-between">
+        <DashboardGroupsCard />
+              </div>
+            )}
+
+            {section === "trips" && <MyTripsSection aiTrips={aiTrips} handleDeleteAiTrip={handleDeleteAiTrip} isPaidUser={isPaidUser} userId={user?.id} />}
+            {section === "inquiries" && <TripInquiriesTab memberId={member.id} />}
+            {section === "favorites" && <FavoriteTripsTab />}
+            {section === "reviews" && <TripReviewsTab />}
+            {section === "gallery" && <TripGalleryTab />}
+            {section === "browse" && <CommunityTripsTab isPaidUser={isPaidUser} currentUserId={user?.id} />}
+            {section === "community" && <CommunityReviewsTab isPaidUser={isPaidUser} />}
+            {section === "history" && <SearchHistoryTab />}
+            {section === "groups" && (
+              <div className="space-y-4">
+                <Link to="/messages" className="flex items-center justify-between bg-card border border-border rounded-xl p-4 hover:border-accent/50 transition-colors">
                   <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      {(slot.countries || []).map((c: string) => (
-                        <Badge key={c} variant="secondary" className="text-[10px]">{c}</Badge>
-                      ))}
-                      {(slot.classifications || []).map((c: string) => (
-                        <Badge key={c} variant="outline" className="text-[10px]">{c}</Badge>
-                      ))}
-                    </div>
-                    <p className="text-xs text-muted-foreground font-body">
-                      {slot.currency} {slot.amount_paid} · Expires {new Date(slot.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-                    </p>
+                    <h3 className="font-display text-sm font-semibold text-foreground flex items-center gap-2"><MessageSquare className="h-4 w-4 text-accent" /> Open Messages and Community Group Chats</h3>
+                    <p className="text-xs text-muted-foreground font-body mt-1">{isPaidUser ? "Private messages and all your group chats." : "Group chats are free. Private messages need Premium."}</p>
                   </div>
-                  <Badge className={new Date(slot.expires_at) > new Date() ? "bg-accent/10 text-accent border-accent/20" : "bg-destructive/10 text-destructive"}>
-                    {new Date(slot.expires_at) > new Date() ? "Active" : "Expired"}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-            <div className="mt-3">
-              <Link to="/subscription">
-                <Button variant="outline" size="sm" className="font-body text-xs gap-1.5">
-                  <Plus className="h-3 w-3" /> Purchase New Slot
-                </Button>
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* Profile Edit Card */}
-        <ProfileEditCard member={member} onUpdated={(updated) => setMember(updated)} />
-
-        {/* Password Change Card — auto-focuses when user is redirected here
-            from /reset-password (?focus=password). */}
-        <PasswordChangeCard autoFocus={focusParam === "password"} />
-
-        {/* Quick links */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <Link to={`/member/${member.id}`} className="bg-card border border-border rounded-lg p-4 hover:border-accent/40 transition-colors">
-            <h3 className="font-display text-sm font-semibold text-foreground mb-1">View Profile</h3>
-            <p className="text-xs text-muted-foreground font-body">See your public profile as others see it.</p>
-          </Link>
-
-          {isPaidUser ? (
-            <Link to="/messages" className="bg-card border border-border rounded-lg p-4 hover:border-accent/40 transition-colors relative">
-              <h3 className="font-display text-sm font-semibold text-foreground mb-1">Messages</h3>
-              <p className="text-xs text-muted-foreground font-body">View and send private messages.</p>
-              {(realtimeUnread || unreadMessages) > 0 && (
-                <Badge className="absolute top-3 right-3 bg-destructive text-destructive-foreground text-[10px]">{realtimeUnread || unreadMessages}</Badge>
-              )}
-            </Link>
-          ) : (
-            <div className="bg-card border border-border rounded-lg p-4 opacity-60">
-              <h3 className="font-display text-sm font-semibold text-foreground mb-1 flex items-center gap-1.5"><Lock className="h-3 w-3" /> Messages</h3>
-              <p className="text-xs text-muted-foreground font-body">Upgrade to premium to message other members.</p>
-            </div>
-          )}
-
-          {isPaidUser ? (
-            <Link to="/ai-trip-builder" className="bg-card border-2 border-accent/30 rounded-lg p-4 hover:border-accent/50 transition-colors">
-              <h3 className="font-display text-sm font-semibold text-accent mb-1 flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5" /> AI Trip Builder
-              </h3>
-              <p className="text-xs text-muted-foreground font-body">Generate a complete travel plan with AI.</p>
-            </Link>
-          ) : (
-            <div className="bg-card border border-border rounded-lg p-4 opacity-60">
-              <h3 className="font-display text-sm font-semibold text-foreground mb-1 flex items-center gap-1.5">
-                <Lock className="h-3 w-3" /> AI Trip Builder
-              </h3>
-              <p className="text-xs text-muted-foreground font-body">Upgrade to premium to use the AI Trip Builder.</p>
-            </div>
-          )}
-
-          <Link to="/subscription" className="bg-card border border-border rounded-lg p-4 hover:border-accent/40 transition-colors">
-            <h3 className="font-display text-sm font-semibold text-foreground mb-1">⭐ Subscription & Priority</h3>
-            <p className="text-xs text-muted-foreground font-body">Manage your plan, boost trips, or bundle.</p>
-          </Link>
-        </div>
-
-        {/* Consultancy Settings */}
-        <div className="bg-card border border-border rounded-lg p-5 mb-8">
+                  {(realtimeUnread || unreadMessages) > 0 && <Badge className="bg-destructive text-destructive-foreground">{(realtimeUnread || unreadMessages)}</Badge>}
+                </Link>
+                <DashboardGroupsCard />
+              </div>
+            )}
+            {section === "profile" && <ProfileEditCard member={member} onUpdated={(updated) => setMember(updated)} />}
+            {section === "consultancy" && (
+              <>
+              {/* Consultancy Settings */}
+        <div className="bg-card border border-border rounded-lg p-5">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <DollarSign className="h-4 w-4 text-accent" />
@@ -886,9 +880,86 @@ const DashboardPage = () => {
           )}
         </div>
 
+        </>
+            )}
+            {section === "wallet" && <WalletTab memberId={member.id} />}
+            {section === "subscription" && (
+              <div className="space-y-6">
+                {/* Subscription Status Banner */}
+        {!isPaidUser && (
+          <div className="bg-accent/10 border border-accent/30 rounded-lg p-5 flex items-center justify-between">
+            <div>
+              <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
+                <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {fmtEur(premiumPrice)}/year
+              </h3>
+              <p className="text-sm text-muted-foreground font-body mt-1">
+                Unlock AI Trip Builder, community posts, private messaging, and full member profiles.
+              </p>
+            </div>
+            <Link to="/subscription">
+              <Button className="bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm">Upgrade Now</Button>
+            </Link>
+          </div>
+        )}
+        {isPaidUser && activeSubscription && (
+          <div className="bg-accent/5 border border-accent/20 rounded-lg p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Crown className="h-5 w-5 text-accent" />
+                <div>
+                  <p className="text-sm font-semibold text-foreground font-body">Premium Subscriber</p>
+                  <p className="text-xs text-muted-foreground font-body">
+                    Expires {new Date(activeSubscription.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                  </p>
+                </div>
+              </div>
+              <Link to="/subscription"><Button variant="outline" size="sm" className="font-body text-xs">Manage</Button></Link>
+            </div>
+          </div>
+        )}
+
+        {/* Priority Listing Management */}
+        {prioritySlots.length > 0 && (
+          <div className="bg-card border border-border rounded-lg p-5">
+            <div className="flex items-center gap-2 mb-3">
+              <Award className="h-4 w-4 text-accent" />
+              <h2 className="font-display text-base font-semibold text-foreground">Your Priority Listings</h2>
+            </div>
+            <div className="space-y-3">
+              {prioritySlots.map((slot: any) => (
+                <div key={slot.id} className="bg-muted/50 border border-border rounded-lg p-4 flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      {(slot.countries || []).map((c: string) => (
+                        <Badge key={c} variant="secondary" className="text-[10px]">{c}</Badge>
+                      ))}
+                      {(slot.classifications || []).map((c: string) => (
+                        <Badge key={c} variant="outline" className="text-[10px]">{c}</Badge>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground font-body">
+                      {slot.currency} {slot.amount_paid} · Expires {new Date(slot.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                    </p>
+                  </div>
+                  <Badge className={new Date(slot.expires_at) > new Date() ? "bg-accent/10 text-accent border-accent/20" : "bg-destructive/10 text-destructive"}>
+                    {new Date(slot.expires_at) > new Date() ? "Active" : "Expired"}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3">
+              <Link to="/subscription">
+                <Button variant="outline" size="sm" className="font-body text-xs gap-1.5">
+                  <Plus className="h-3 w-3" /> Purchase New Slot
+                </Button>
+              </Link>
+            </div>
+          </div>
+        )}
+
         {/* Available Packages (for non-subscribers) */}
         {!isPaidUser && packages.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
             {packages.map((pkg: any) => (
               <div key={pkg.id} className={`bg-card border rounded-lg p-5 ${pkg.package_type === "bundle" ? "border-accent/50 border-2 relative" : "border-border"}`}>
                 {pkg.package_type === "bundle" && (
@@ -922,54 +993,11 @@ const DashboardPage = () => {
           </div>
         )}
 
-        {/* Tabbed sections */}
-        <Tabs defaultValue="trips" className="mt-2 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-6">
-          <p className="md:hidden lg:col-span-2 text-[10px] text-muted-foreground/80 font-body mb-1.5 flex items-center gap-1">
-            <span aria-hidden>←</span> Swipe tabs for more options <span aria-hidden>→</span>
-          </p>
-          <TabsList className="mb-4 flex-nowrap overflow-x-auto overflow-y-hidden scrollbar-none w-full justify-start md:flex-wrap md:overflow-x-visible lg:mb-0 lg:h-auto lg:flex-col lg:items-stretch lg:gap-0.5 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-2 lg:sticky lg:top-36">
-            <TabsTrigger value="trips" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><FileText className="h-3 w-3" /> My Trips</TabsTrigger>
-            <TabsTrigger value="inquiries" className="font-body text-xs gap-1.5 relative lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none">
-              <MessageSquare className="h-3 w-3" /> Trip Inquiries
-              {(realtimeUnread > 0) && (
-                <Badge className="ml-1 bg-destructive text-destructive-foreground text-[9px] px-1.5 py-0 min-w-[18px] h-[18px] flex items-center justify-center rounded-full">
-                  {realtimeUnread}
-                </Badge>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="browse" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><MapPin className="h-3 w-3" /> Browse Trips</TabsTrigger>
-            <TabsTrigger value="favorites" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><Heart className="h-3 w-3" /> Favorites</TabsTrigger>
-            <TabsTrigger value="history" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><Search className="h-3 w-3" /> Search History</TabsTrigger>
-            <TabsTrigger value="reviews" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><ClipboardList className="h-3 w-3" /> Experience Reports</TabsTrigger>
-            <TabsTrigger value="gallery" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><Image className="h-3 w-3" /> Gallery</TabsTrigger>
-            <TabsTrigger value="community" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><Globe className="h-3 w-3" /> Community Posts</TabsTrigger>
-            {member && (
-              <TabsTrigger value="wallet" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><Wallet className="h-3 w-3" /> Wallet</TabsTrigger>
+        </div>
             )}
-          </TabsList>
-
-          <TabsContent value="trips">
-            <MyTripsSection aiTrips={aiTrips} handleDeleteAiTrip={handleDeleteAiTrip} isPaidUser={isPaidUser} userId={user?.id} />
-          </TabsContent>
-
-          <TabsContent value="inquiries">
-            {member && <TripInquiriesTab memberId={member.id} />}
-          </TabsContent>
-
-          <TabsContent value="browse">
-            <CommunityTripsTab isPaidUser={isPaidUser} currentUserId={user?.id} />
-          </TabsContent>
-
-          <TabsContent value="favorites"><FavoriteTripsTab /></TabsContent>
-
-          <TabsContent value="history"><SearchHistoryTab /></TabsContent>
-          <TabsContent value="reviews"><TripReviewsTab /></TabsContent>
-          <TabsContent value="gallery"><TripGalleryTab /></TabsContent>
-          <TabsContent value="community"><CommunityReviewsTab isPaidUser={isPaidUser} /></TabsContent>
-          {member && (
-            <TabsContent value="wallet"><WalletTab memberId={member.id} /></TabsContent>
-          )}
-        </Tabs>
+            {section === "security" && <PasswordChangeCard autoFocus={focusParam === "password"} />}
+          </main>
+        </div>
         </>
         )}
       </div>

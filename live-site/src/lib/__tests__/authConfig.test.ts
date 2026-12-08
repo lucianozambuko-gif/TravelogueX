@@ -5,9 +5,9 @@ import {
 } from "@/lib/authConfig";
 
 describe("authConfig URLs", () => {
-  it("sends reset emails to the Lovable dashboard with focus=password", () => {
+  it("sends reset emails to the site dashboard with focus=password", () => {
     expect(PASSWORD_RESET_REDIRECT_URL).toBe(
-      "https://traveloguex.lovable.app/dashboard?focus=password",
+      "https://traveloguex.com/dashboard?focus=password",
     );
   });
 

@@ -2,16 +2,16 @@
  * Domain fallback: when the user lands on a custom domain with a Supabase
  * password-recovery payload (`#access_token=...&type=recovery`) but the
  * current host is missing SPA fallback (returns 404 for `/reset-password`),
- * transparently redirect them to the Lovable-hosted equivalent so the flow
+ * transparently redirect them to the fallback origin so the flow
  * still works.
  *
  * Settings (configurable by admins under Diagnostics → Health monitor):
  *   - `health_monitor_origins` — first non-current origin is treated as the
  *     fallback target.
  *
- * Falls back to LOVABLE_FALLBACK_ORIGIN if no admin-configured origin matches.
+ * Falls back to FALLBACK_ORIGIN if no admin-configured origin matches.
  */
-import { LOVABLE_FALLBACK_ORIGIN, readHealthSettingsSync } from "./healthSettings";
+import { FALLBACK_ORIGIN, readHealthSettingsSync } from "./healthSettings";
 
 const REDIRECT_FLAG = "tx.domainFallback.redirected";
 
@@ -24,7 +24,7 @@ const hasRecoveryPayload = (): boolean => {
   if (/access_token=/.test(blob) && /type=recovery/.test(blob)) return true;
   if (/[?&]code=/.test(search)) return true;
   // Error payloads: Supabase redirects with `#error=...&error_code=otp_expired`
-  // when the link is expired/consumed/invalid. Bounce these to the Lovable
+  // when the link is expired/consumed/invalid. Bounce these to the fallback
   // host too so the user reaches the working "expired link" UI instead of
   // a 404 on the custom domain.
   if (/error_code=|[#&?]error=/.test(blob)) return true;
@@ -61,27 +61,27 @@ const isCurrentOriginBroken = async (): Promise<boolean> => {
 const stripTrailingSlash = (s: string): string => s.replace(/\/$/, "");
 
 /**
- * True when the current origin is the Lovable-hosted fallback. In that case
+ * True when the current origin is the fallback. In that case
  * SPA fallback is guaranteed to work, so the probe + redirect is unnecessary
  * (and would be a no-op anyway, since we'd be redirecting to ourselves).
  *
- * Also true if the request landed on the Lovable host after a 302 from the
+ * Also true if the request landed on the fallback host after a 302 from the
  * custom domain — the loop guard sessionStorage flag will be set, but this
  * check short-circuits earlier and skips the network probe entirely.
  */
-const isOnLovableHost = (currentOrigin: string): boolean => {
-  return stripTrailingSlash(currentOrigin) === stripTrailingSlash(LOVABLE_FALLBACK_ORIGIN);
+const isOnFallbackHost = (currentOrigin: string): boolean => {
+  return stripTrailingSlash(currentOrigin) === stripTrailingSlash(FALLBACK_ORIGIN);
 };
 
 const pickFallbackOrigin = (currentOrigin: string): string => {
   const { origins } = readHealthSettingsSync();
   const candidate = origins.find((o) => stripTrailingSlash(o) !== stripTrailingSlash(currentOrigin));
-  return candidate ?? LOVABLE_FALLBACK_ORIGIN;
+  return candidate ?? FALLBACK_ORIGIN;
 };
 
 /**
  * Run the fallback check. If conditions match, performs `location.replace`
- * to the Lovable-hosted reset page, preserving the original search/hash
+ * to the fallback reset page, preserving the original search/hash
  * (which carry the recovery tokens).
  */
 export const enforceDomainFallback = async (): Promise<void> => {
@@ -90,10 +90,10 @@ export const enforceDomainFallback = async (): Promise<void> => {
 
   const currentOrigin = window.location.origin;
 
-  // Short-circuit: we're already on the Lovable host (either landed here
+  // Short-circuit: we're already on the fallback host (either landed here
   // directly, or arrived via a 302 from the custom domain). SPA fallback
   // is guaranteed here, so don't probe and don't redirect.
-  if (isOnLovableHost(currentOrigin)) return;
+  if (isOnFallbackHost(currentOrigin)) return;
 
   // Prevent redirect loops if the destination also somehow 404s.
   try {

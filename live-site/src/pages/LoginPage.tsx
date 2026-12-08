@@ -9,6 +9,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEffect } from "react";
+import { finishPendingProfile } from "@/lib/pendingProfile";
 import { PASSWORD_RESET_REDIRECT_URL } from "@/lib/authConfig";
 
 const LoginPage = () => {
@@ -74,6 +75,12 @@ const LoginPage = () => {
           .select("id, full_name, description, classifications")
           .eq("user_id", user.id)
           .maybeSingle();
+
+        if (!memberData && (await finishPendingProfile(user.id))) {
+          toast({ title: "Welcome to TravelogueX!", description: "Your profile is ready." });
+          navigate("/dashboard");
+          return;
+        }
 
         if (!memberData) {
           toast({ title: "Please complete your profile", description: "Set up your member profile to get started." });

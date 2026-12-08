@@ -205,7 +205,7 @@ const HealthWidget = ({ settingsVersion = 0 }: Props) => {
                   <p className="text-xs mt-1.5 opacity-90">
                     Add SPA fallback (<code className="bg-background/40 px-1 rounded">try_files</code> /{" "}
                     <code className="bg-background/40 px-1 rounded">.htaccess</code>) on the affected
-                    host, or move the domain to Lovable hosting.
+                    host, or host the domain on Vercel, which rewrites every path to index.html.
                   </p>
                 )}
               </div>

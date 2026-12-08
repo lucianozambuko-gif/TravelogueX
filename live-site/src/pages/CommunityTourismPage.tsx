@@ -27,9 +27,39 @@ const CommunityTourismPage = () => {
   const { listings, loading } = useCbtListings();
   const [q, setQ] = useState("");
   const [region, setRegion] = useState<string>("all");
+  const [country, setCountry] = useState<string>("all");
+  const [city, setCity] = useState<string>("all");
   const [tierFilter, setTierFilter] = useState<TierFilter>("all");
 
   const regions = useMemo(() => groupByRegion(listings), [listings]);
+
+  // Countries and cities come from the listings themselves, so every option returns results.
+  const countries = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const l of listings) {
+      if (region !== "all" && countryRegion(l.country) !== region) continue;
+      const name = countryName(l.country);
+      if (name) counts[name] = (counts[name] ?? 0) + 1;
+    }
+    return Object.entries(counts).sort(([a], [b]) => a.localeCompare(b));
+  }, [listings, region]);
+
+  const cities = useMemo(() => {
+    if (country === "all") return [];
+    const set = new Set<string>();
+    for (const l of listings) {
+      if (countryName(l.country) === country && l.city.trim()) set.add(l.city.trim());
+    }
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }, [listings, country]);
+
+  const resetFilters = () => {
+    setQ("");
+    setRegion("all");
+    setCountry("all");
+    setCity("all");
+    setTierFilter("all");
+  };
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -37,14 +67,16 @@ const CommunityTourismPage = () => {
       .filter((l) => {
         if (tierFilter !== "all" && l.tier !== tierFilter) return false;
         if (region !== "all" && countryRegion(l.country) !== region) return false;
+        if (country !== "all" && countryName(l.country) !== country) return false;
+        if (city !== "all" && l.city.trim().toLowerCase() !== city.toLowerCase()) return false;
         if (query) {
-          const hay = `${l.name} ${l.description} ${l.city}`.toLowerCase();
+          const hay = `${l.name} ${l.description} ${l.city} ${countryName(l.country)} ${l.address ?? ""}`.toLowerCase();
           if (!hay.includes(query)) return false;
         }
         return true;
       })
       .sort((a, b) => tierRank(a.tier) - tierRank(b.tier) || b.createdAt - a.createdAt);
-  }, [listings, q, region, tierFilter]);
+  }, [listings, q, region, country, city, tierFilter]);
 
   const premium = filtered.filter((l) => l.tier === "premium");
   const featured = filtered.filter((l) => l.tier === "featured");
@@ -73,19 +105,25 @@ const CommunityTourismPage = () => {
             region. Every listing directs revenue back to the community that hosts it.
           </p>
 
-          <div className="mt-8 grid gap-3 rounded-2xl border border-border bg-card p-4 md:grid-cols-[1.6fr_1fr_1fr]">
+          <div className="mt-8 grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search a theme, place or project"
+                placeholder="Search a project, place or theme"
+                aria-label="Search community tourism projects"
                 className="h-11 pl-9 font-body"
               />
             </div>
             <select
               value={region}
-              onChange={(e) => setRegion(e.target.value)}
+              onChange={(e) => {
+                setRegion(e.target.value);
+                setCountry("all");
+                setCity("all");
+              }}
+              aria-label="Region"
               className="h-11 rounded-md border border-input bg-background px-3 text-sm"
             >
               <option value="all">All regions</option>
@@ -98,7 +136,38 @@ const CommunityTourismPage = () => {
                 ))}
             </select>
             <select
+              value={country}
+              onChange={(e) => {
+                setCountry(e.target.value);
+                setCity("all");
+              }}
+              aria-label="Country"
+              className="h-11 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="all">All countries</option>
+              {countries.map(([name, count]) => (
+                <option key={name} value={name}>
+                  {name} ({count})
+                </option>
+              ))}
+            </select>
+            <select
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              disabled={country === "all" || cities.length === 0}
+              aria-label="City"
+              className="h-11 rounded-md border border-input bg-background px-3 text-sm disabled:opacity-60"
+            >
+              <option value="all">{country === "all" ? "Pick a country first" : "All cities"}</option>
+              {cities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <select
               value={tierFilter}
+              aria-label="Listing tier"
               onChange={(e) => setTierFilter(e.target.value as TierFilter)}
               className="h-11 rounded-md border border-input bg-background px-3 text-sm"
             >
@@ -108,10 +177,49 @@ const CommunityTourismPage = () => {
               <option value="free">Community listings</option>
             </select>
           </div>
+          {!loading && (
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+              <span>
+                {filtered.length} of {listings.length} project{listings.length === 1 ? "" : "s"} shown
+              </span>
+              {(q || region !== "all" || country !== "all" || city !== "all" || tierFilter !== "all") && (
+                <button onClick={resetFilters} className="font-semibold text-accent hover:underline">
+                  Clear filters
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
       <div className="flex-1">
+        {/* What CBT means */}
+        <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
+          <details className="group rounded-2xl border border-border bg-card p-5">
+            <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold">
+              <HandHeart className="h-4 w-4 text-accent" />
+              What is community-based tourism?
+              <span className="ml-auto text-xs text-muted-foreground group-open:hidden">Show</span>
+              <span className="ml-auto hidden text-xs text-muted-foreground group-open:inline">Hide</span>
+            </summary>
+            <div className="mt-3 grid gap-4 text-sm text-muted-foreground md:grid-cols-3">
+              <p>
+                Community-based tourism (CBT) is travel that local communities run themselves. They host
+                you, guide you and cook for you, and they decide how it is done.
+              </p>
+              <p>
+                The money you spend stays in the village, township or cooperative. It pays for jobs,
+                schools and the protection of nature and culture.
+              </p>
+              <p>
+                For travellers it means real encounters: homestays, local food, crafts and guided walks
+                with the people who live there. Use the filters above to find projects by region,
+                country or city.
+              </p>
+            </div>
+          </details>
+        </section>
+
         {/* Region chips */}
         <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-2">
@@ -203,8 +311,11 @@ const CommunityTourismPage = () => {
           <section className="mx-auto max-w-3xl px-4 py-16 text-center">
             <p className="font-medium">Nothing matches those filters yet.</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Try clearing the region or tier filter.
+              Try another country or city, or clear the filters.
             </p>
+            <Button variant="outline" className="mt-4 rounded-full" onClick={resetFilters}>
+              Clear filters
+            </Button>
           </section>
         )}
 
@@ -267,7 +378,7 @@ function TierBand({
 }
 
 function DiscoveryCard({ listing, gold }: { listing: CBTListing; gold?: boolean }) {
-  const country = COUNTRY_CODES.find((c) => c.code === listing.country)?.name ?? listing.country;
+  const country = countryName(listing.country);
   const isPremium = listing.tier === "premium";
   const isFeatured = listing.tier === "featured";
   return (
@@ -341,8 +452,23 @@ const REGION_MAP: Record<string, string> = {
   US: "North America", CA: "North America",
 };
 
-function countryRegion(code: string): string {
-  return REGION_MAP[code] ?? "Other";
+// Listings may store a country as an ISO code ("ZA") or as a name ("South Africa").
+function countryCode(value: string): string {
+  const v = value.trim();
+  const hit = COUNTRY_CODES.find(
+    (c) => c.code.toLowerCase() === v.toLowerCase() || c.name.toLowerCase() === v.toLowerCase(),
+  );
+  return hit?.code ?? v.toUpperCase();
+}
+
+function countryName(value: string): string {
+  const v = value.trim();
+  const code = countryCode(v);
+  return COUNTRY_CODES.find((c) => c.code === code)?.name ?? v;
+}
+
+function countryRegion(value: string): string {
+  return REGION_MAP[countryCode(value)] ?? "Other";
 }
 
 function groupByRegion(items: CBTListing[]): Record<string, number> {

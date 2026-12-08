@@ -19,7 +19,7 @@ import { toast } from "@/hooks/use-toast";
 import { PASSWORD_RESET_REDIRECT_URL } from "@/lib/authConfig";
 import {
   loadHealthSettings,
-  LOVABLE_FALLBACK_ORIGIN,
+  FALLBACK_ORIGIN,
   type HealthSettings,
 } from "@/lib/healthSettings";
 import {
@@ -216,20 +216,20 @@ const RecoveryDiagnosticsCard = () => {
           <div className="rounded-md border border-border bg-muted/30 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium font-body text-foreground">
-                Lovable fallback origin
+                Fallback origin
               </span>
               <Button
                 variant="ghost"
                 size="sm"
                 className="h-6 px-2"
-                onClick={() => copy("Fallback origin", LOVABLE_FALLBACK_ORIGIN)}
+                onClick={() => copy("Fallback origin", FALLBACK_ORIGIN)}
                 aria-label="Copy fallback origin"
               >
                 <Copy className="h-3 w-3" />
               </Button>
             </div>
             <code className="block text-xs font-mono text-foreground break-all">
-              {LOVABLE_FALLBACK_ORIGIN}
+              {FALLBACK_ORIGIN}
             </code>
             <p className="text-[11px] text-muted-foreground font-body">
               Used by <code className="font-mono">enforceDomainFallback()</code> when the custom

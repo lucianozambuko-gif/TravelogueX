@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Camera } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { savePendingProfile } from "@/lib/pendingProfile";
 import { supabase } from "@/integrations/supabase/client";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -94,7 +95,7 @@ const RegisterPage = () => {
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: window.location.origin },
+      options: { emailRedirectTo: `${window.location.origin}/login` },
     });
 
     if (authError || !authData.user) {
@@ -104,6 +105,36 @@ const RegisterPage = () => {
     }
 
     const userId = authData.user.id;
+    const fullName = `${firstName.trim()} ${lastName.trim()}`;
+    const profile = {
+      full_name: fullName,
+      description: description || null,
+      classifications: selectedClassifications,
+      countries_visited: selectedCountries,
+      profile_category: profileCategory,
+      current_country: currentCountry || null,
+      languages,
+      category_consent: categoryConsent,
+      category_consent_at: new Date().toISOString(),
+      consultancy_available: consultancyAvailable,
+      consultancy_type: consultancyType,
+      consultancy_rate: consultancyRate ? parseFloat(consultancyRate) : null,
+      consultancy_currency: consultancyCurrency,
+      consultancy_description: consultancyDescription || null,
+    };
+
+    // Email confirmation is on: there is no session yet, so RLS would reject the
+    // profile and the avatar upload. Keep the form and finish after the first sign-in.
+    if (!authData.session) {
+      savePendingProfile(userId, profile);
+      setLoading(false);
+      toast({
+        title: "Check your email to confirm your account",
+        description: `We sent a link to ${email}. After confirming, sign in and your profile is created automatically.${avatarFile ? " You can add your photo from the dashboard." : ""}`,
+      });
+      navigate("/login");
+      return;
+    }
 
     // 2. Upload avatar if provided
     let avatarUrl: string | null = null;
@@ -118,24 +149,10 @@ const RegisterPage = () => {
     }
 
     // 3. Create member profile
-    const fullName = `${firstName.trim()} ${lastName.trim()}`;
     const { error: memberError } = await supabase.from("members").insert({
+      ...profile,
       user_id: userId,
-      full_name: fullName,
-      description: description || null,
       avatar_url: avatarUrl,
-      classifications: selectedClassifications,
-      countries_visited: selectedCountries,
-      profile_category: profileCategory,
-      current_country: currentCountry || null,
-      languages,
-      category_consent: categoryConsent,
-      category_consent_at: new Date().toISOString(),
-      consultancy_available: consultancyAvailable,
-      consultancy_type: consultancyType,
-      consultancy_rate: consultancyRate ? parseFloat(consultancyRate) : null,
-      consultancy_currency: consultancyCurrency,
-      consultancy_description: consultancyDescription || null,
     });
 
     setLoading(false);

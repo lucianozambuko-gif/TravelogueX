@@ -9,6 +9,10 @@ import { useConversation, useSendMessage } from "@/hooks/useMessages";
 import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
 import SubscriberGate from "@/components/SubscriberGate";
 import { format } from "date-fns";
+import { Link, useLocation } from "react-router-dom";
+import PageBanner from "@/components/PageBanner";
+import HowItWorksGuide from "@/components/HowItWorksGuide";
+import CommunityGroups, { FeatureTag } from "@/components/groups/CommunityGroups";
 
 const MessagesPage = () => {
   const { data: myMember, isLoading: memberLoading } = useMyMember();
@@ -22,6 +26,14 @@ const MessagesPage = () => {
   ) || [];
 
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+  const location = useLocation();
+
+  // /messages#groups jumps straight to the group section once the page has rendered.
+  useEffect(() => {
+    if (location.hash !== "#groups" || memberLoading || connectionsLoading) return;
+    const t = setTimeout(() => document.getElementById("groups")?.scrollIntoView({ behavior: "smooth" }), 50);
+    return () => clearTimeout(t);
+  }, [location.hash, memberLoading, connectionsLoading]);
 
   // Auto-select first accepted connection
   useEffect(() => {
@@ -66,23 +78,24 @@ const MessagesPage = () => {
     return (
       <div className="min-h-screen flex flex-col">
         <SiteHeader />
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-center">
-            <MessageSquare className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground font-body text-sm">Please sign in to access messages.</p>
+        <PageBanner image="/images/durban.jpg" title="Stay in touch with fellow travellers" subtitle="Private messages with your connections, and community group chats around the places and travel styles you love." />
+        <div className="container flex-1 py-12">
+          <div className="mx-auto max-w-xl rounded-lg border border-border bg-card p-8 text-center">
+            <MessageSquare className="mx-auto mb-3 h-8 w-8 text-accent" />
+            <h2 className="font-display text-xl font-semibold">Join TravelogueX to connect</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Registration is free. Connect with travellers, join groups such as Italy, Backpacking or Food tourism,
+              and keep up with the people you meet.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <Button asChild className="bg-accent text-accent-foreground hover:bg-gold-dark">
+                <Link to="/register">Register free</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link to="/login">Sign in</Link>
+              </Button>
+            </div>
           </div>
-        </div>
-        <SiteFooter />
-      </div>
-    );
-  }
-
-  if (!subLoading && !isPaid) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <SiteHeader />
-        <div className="flex-1 flex items-center justify-center px-4">
-          <SubscriberGate feature="Private messaging with other members" />
         </div>
         <SiteFooter />
       </div>
@@ -100,11 +113,24 @@ const MessagesPage = () => {
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
 
-      <div className="container py-8 flex-1">
-        <div className="mb-6">
-          <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-1">Private</p>
-          <h1 className="font-display text-2xl font-bold text-foreground">Messages</h1>
+      <PageBanner image="/images/durban.jpg" title="Stay in touch with fellow travellers" subtitle="Talk privately with your connections and meet travellers who share your interests in community groups." />
+
+      <div className="container py-8 flex-1 space-y-8">
+        <div>
+          <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-1">Connect</p>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground">
+            Messages and{" "}
+            <a href="#groups" className="text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
+              onClick={(e) => { e.preventDefault(); document.getElementById("groups")?.scrollIntoView({ behavior: "smooth" }); history.replaceState(null, "", "#groups"); }}>
+              Community Group Chats
+            </a>
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Private conversations with your connections, plus group chats with travellers who share your plans.
+          </p>
         </div>
+
+        <HowItWorksGuide />
 
         {/* Pending connection requests */}
         {pendingReceived.length > 0 && (
@@ -145,6 +171,13 @@ const MessagesPage = () => {
           </div>
         )}
 
+        <div>
+          <h3 className="mb-3 flex flex-wrap items-center gap-2 font-display text-lg font-semibold">
+            Private messages <FeatureTag kind="premium" />
+          </h3>
+        {!subLoading && !isPaid ? (
+          <SubscriberGate feature="Private messaging with other members" />
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 min-h-[500px]">
           {/* Conversation list */}
           <aside className="md:col-span-1 bg-card border border-border rounded-lg overflow-hidden">
@@ -236,6 +269,20 @@ const MessagesPage = () => {
             )}
           </main>
         </div>
+        )}
+        </div>
+
+        <section id="groups" className="scroll-mt-28 border-t border-border pt-8">
+          <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-1">Discover travel communities</p>
+          <h2 className="flex flex-wrap items-center gap-2 font-display text-2xl font-bold">
+            Community Group Chats <FeatureTag kind="free" />
+          </h2>
+          <p className="mt-1 mb-5 max-w-3xl text-sm text-muted-foreground">
+            Find groups by keyword, join public groups straight away or ask to join private ones. Everyone can browse,
+            join and read groups for free. Premium members can also create groups and write in the chats.
+          </p>
+          <CommunityGroups myMemberId={myMember.id} isPaid={isPaid} connections={connections ?? []} />
+        </section>
       </div>
 
       <SiteFooter />

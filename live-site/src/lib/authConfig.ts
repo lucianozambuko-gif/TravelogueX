@@ -1,3 +1,5 @@
+import { SITE_URL } from "./siteUrl";
+
 /**
  * Canonical password-reset URL.
  *
@@ -9,16 +11,14 @@
  * served by the SPA, so deep navigation works reliably on the custom
  * domain (unlike the standalone `/reset-password` route).
  *
- * NOTE: This URL must be added to the project's Allowed Redirect URLs in
- * Lovable Cloud → Auth settings, otherwise Supabase will reject the request.
+ * NOTE: This URL must be in the Supabase project's Auth → URL Configuration
+ * redirect allow-list, otherwise Supabase will reject the request.
  */
-export const PASSWORD_RESET_REDIRECT_URL =
-  "https://traveloguex.lovable.app/dashboard?focus=password";
+export const PASSWORD_RESET_REDIRECT_URL = `${SITE_URL}/dashboard?focus=password`;
 
 /**
  * Where to send the user after a successful password reset completion.
  * Used by PasswordChangeCard once `updateUser({ password })` succeeds in
  * recovery mode.
  */
-export const POST_PASSWORD_RESET_REDIRECT_URL =
-  "https://traveloguex.com";
+export const POST_PASSWORD_RESET_REDIRECT_URL = SITE_URL;

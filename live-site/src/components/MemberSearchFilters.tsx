@@ -40,6 +40,23 @@ const MemberSearchFilters = ({ onSearch, onFilterChange, initialQuery = "" }: Me
         <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Filters</h4>
 
         <div>
+          <label className="text-xs font-medium text-foreground mb-1 block">Currently living in</label>
+          <Select onValueChange={(val) => onFilterChange({ residence: val })}>
+            <SelectTrigger className="font-body text-sm" aria-label="Country of residence">
+              <SelectValue placeholder="Any country of residence" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any country of residence</SelectItem>
+              {COUNTRIES_LIST.map((country) => (
+                <SelectItem key={country} value={country}>
+                  {country}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div>
           <label className="text-xs font-medium text-foreground mb-1 block">Country Visited</label>
           <Select onValueChange={(val) => {
             setSelectedCountry(val === "all" ? "" : val);

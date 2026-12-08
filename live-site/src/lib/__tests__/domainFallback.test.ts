@@ -9,7 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { enforceDomainFallback } from "../domainFallback";
-import { LOVABLE_FALLBACK_ORIGIN, readHealthSettingsSync } from "../healthSettings";
+import { FALLBACK_ORIGIN, readHealthSettingsSync } from "../healthSettings";
 
 const CUSTOM_ORIGIN = "https://traveloguex.com";
 const CACHE_KEY = "tx.healthSettings.v1";
@@ -73,7 +73,7 @@ describe("enforceDomainFallback", () => {
     vi.restoreAllMocks();
   });
 
-  it("preserves the exact ?search and #hash when redirecting to the Lovable host", async () => {
+  it("preserves the exact ?search and #hash when redirecting to the fallback host", async () => {
     const search = "?sb=&token_type=bearer&type=recovery";
     const hash =
       "#access_token=eyJhbGciOiJFUzI1NiJ9.PAYLOAD.SIGNATURE" +
@@ -88,13 +88,13 @@ describe("enforceDomainFallback", () => {
     expect(replaceSpy).toHaveBeenCalledTimes(1);
     const target = replaceSpy.mock.calls[0][0] as string;
 
-    // The target must point to the Lovable-hosted reset page, with the
+    // The target must point to the fallback reset page, with the
     // original search + hash appended verbatim — no re-encoding, no token
     // loss, no re-ordering.
-    expect(target).toBe(`${LOVABLE_FALLBACK_ORIGIN}/reset-password${search}${hash}`);
+    expect(target).toBe(`${FALLBACK_ORIGIN}/reset-password${search}${hash}`);
 
     const targetUrl = new URL(target);
-    expect(targetUrl.origin).toBe(LOVABLE_FALLBACK_ORIGIN);
+    expect(targetUrl.origin).toBe(FALLBACK_ORIGIN);
     expect(targetUrl.pathname).toBe("/reset-password");
     expect(targetUrl.search).toBe(search);
     expect(targetUrl.hash).toBe(hash);
@@ -108,7 +108,7 @@ describe("enforceDomainFallback", () => {
     await enforceDomainFallback();
 
     expect(replaceSpy).toHaveBeenCalledWith(
-      `${LOVABLE_FALLBACK_ORIGIN}/reset-password${hash}`,
+      `${FALLBACK_ORIGIN}/reset-password${hash}`,
     );
   });
 
@@ -173,9 +173,9 @@ describe("enforceDomainFallback", () => {
     expect(replaceSpy).not.toHaveBeenCalled();
   });
 
-  it("skips the probe entirely when already on the Lovable host (post-302 landing)", async () => {
+  it("skips the probe entirely when already on the fallback host (post-302 landing)", async () => {
     const hash = "#access_token=tok&type=recovery";
-    const replaceSpy = stubLocation(`${LOVABLE_FALLBACK_ORIGIN}/reset-password${hash}`);
+    const replaceSpy = stubLocation(`${FALLBACK_ORIGIN}/reset-password${hash}`);
     const fetchSpy = vi.fn(respondWith404);
     vi.stubGlobal("fetch", fetchSpy);
 
@@ -186,13 +186,13 @@ describe("enforceDomainFallback", () => {
     expect(replaceSpy).not.toHaveBeenCalled();
   });
 
-  it("short-circuits on the Lovable host even if the loop-guard flag is set", async () => {
+  it("short-circuits on the fallback host even if the loop-guard flag is set", async () => {
     // Simulates the request having just landed via a 302 from the custom
     // domain: REDIRECT_FLAG is set, but we should still no-op rather than
-    // probing the Lovable host or attempting another redirect.
+    // probing the fallback host or attempting another redirect.
     sessionStorage.setItem(REDIRECT_FLAG, "1");
     const hash = "#access_token=tok&type=recovery";
-    const replaceSpy = stubLocation(`${LOVABLE_FALLBACK_ORIGIN}/reset-password${hash}`);
+    const replaceSpy = stubLocation(`${FALLBACK_ORIGIN}/reset-password${hash}`);
     const fetchSpy = vi.fn(respondWith404);
     vi.stubGlobal("fetch", fetchSpy);
 

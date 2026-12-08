@@ -40,11 +40,8 @@ export default function InstallPrompt() {
       return;
     }
 
-    // Check preview hosts
-    if (
-      window.location.hostname.includes("id-preview--") ||
-      window.location.hostname.includes("lovableproject.com")
-    ) {
+    // Skip Vercel preview deployments
+    if (window.location.hostname.endsWith(".vercel.app") && window.location.hostname.includes("-git-")) {
       return;
     }
 

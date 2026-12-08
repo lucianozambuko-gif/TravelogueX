@@ -254,7 +254,7 @@ const DevResetTestPage = () => {
                     id="pasted-link"
                     value={pastedLink}
                     onChange={(e) => setPastedLink(e.target.value)}
-                    placeholder="https://your-app.lovable.app/reset-password?code=... or #access_token=..."
+                    placeholder="https://traveloguex.com/reset-password?code=... or #access_token=..."
                     className="mt-1 font-mono text-xs h-24"
                   />
                 </div>
