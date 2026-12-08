@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796212074338,
+      "tag": "0000_advertising_system",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796212463937,
+      "tag": "0001_partnership_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796212613844,
+      "tag": "0002_partnership_platform_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796212701193,
+      "tag": "0003_partnership_workflows_certification_privacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796213635398,
+      "tag": "0004_tighten_ad_settings_opportunities_storage",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796213651234,
+      "tag": "0005_opportunities_public_via_helper",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796215797536,
+      "tag": "0006_ad_prices_min_15_eur",
+      "breakpoints": true
+    }
+  ]
+}

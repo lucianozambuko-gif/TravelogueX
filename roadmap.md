@@ -1,0 +1,53 @@
+# Roadmap
+- [x] Automated advertising system (TravelogueX Stamps): advertiser sign-up, packages, ad builder with upload/resize, checkout, auto start/expiry/renewal, advertiser + admin dashboards, contextual live ads. Billing: monthly, annual, one-off campaigns and prepaid pay-per-click. Real card payments wait on connecting a payment provider.
+- [x] Ads and portal must fit well on laptop/desktop and phones; noticeable but not intrusive for visitors, attractive for advertisers. Check both screen sizes.
+- [x] Creative freedom granted: invent attractive, beautiful ad formats (Passport Stamps, Postcards, Spotlight Journey, Destination Takeover).
+- [x] Port the FULL partnership section from "Pixel Perfect Replica (33)" (opportunities, companies, individuals, community, events, stories, learning, certification, membership, about/terms/privacy, passport, agreements, dashboard, admin) with its data, into this site.
+- [ ] Connect a real payment provider for advertiser card payments and automatic recurring renewals (waiting on the user to confirm the provider); test payments run until then.
+- [x] Show labelled example ads (stamps, postcards, spotlight, takeover) on several pages when no real advertiser has booked the slot.
+- [x] Example ads on the main page of every menu item built here (home, Food Tourism pages, Partnerships, Advertise, Subscription). Live-site menu items cannot be changed.
+- [x] Food Tourism prototype: four connected discovery, restaurants, experiences and commercial-partner pages; original photographs, working search/filter/detail and unsaved partner enquiry demonstrations.
+- [x] Two interactive vertical commercial-panel alternatives; homepage and navigation integration; transparent sponsorship and proposed revenue model.
+- [x] Verify new pages and key interactions on desktop/mobile inside Lovable only; no overflow or browser errors, images loaded, filters/detail views, both panel designs and unsaved partner preview exercised. Not published; live website unchanged.
+- [x] Prototype pages must be identical to live home and subscription pages except for the added photos; share via Lovable preview link only, not published.
+- [x] Standalone TravelogueX redesign prototype: home + Subscription sample page, photos, stronger register/subscribe buttons, mobile menu; shared only inside Lovable, not published.
+- [x] Detailed Word strategy document (315 pages, reference document fully merged): income streams, registration/subscription features, marketing. In progress: sub_kky9b5am.
+- [x] Remake all 65 images with the official logo as part of the main design, not a separate badge. In progress: sub_kaea0vqe.
+- [x] Create 50 more TravelogueX images (formal / semi-fun / fun), each with the official home-page logo placed unchanged. In progress: sub_2rt1w7rx.
+- [x] All 65 images (logo on every one) (15 logos + 50 new) must be fully invented: no real landmarks or copied designs. Logo 13 is redone as 13_v2; the 50-image task has been told.
+- [x] Finish and deliver the privacy-corrected website guide as Traveloguex_website_guide_final_v3.mp4. Source-level blur protects names, avatars/initials and personal bios through every rendered frame. Full decode passed; 360-frame OCR found no source names or emails; all six whole-film contact sheets and detailed privacy frames inspected.
+- [x] Distinguish verified free access, subscriber access and separately paid services in the 180-second guide, with click pointers, readable captions, all accommodation tabs and registration/subscription invitation. Premium AI access verified against live About; short navigation captions extended. Silent video, no website changes.
+- [x] Deliver one 180-second website-only premium tour. Subscriber forms reused from earlier read-only capture; final export is 1920x1080, 30fps and exactly 180 seconds. No credentials retained; no submissions, generation, payments or messages. Coverage limitation: member profile and trip detail pages are not demonstrated; website/member image rights are not legally verified.
+- [ ] Assemble and deliver the final cinematic 180-second square revision with "No P" in its filename, preserving the original design and all accuracy/privacy constraints. All eleven new realistic clips are generated; final assembly and live website/privacy checks are running in editor sub_saqxwyf1.
+- [ ] Correct the rejected "no p" redesign: realistic style and all scene stills approved; eleven new moving clips generated, full decode checked for last six, and sampled imagery inspected without visible faces. User selected lakeside hiking instead of blocked swimming image. Original typography and 180-second square story are required in final assembly; final website/privacy verification remains pending; zero legal risk cannot be certified.
+- [x] Name the revised uploaded video "no p.mp4" and deliver it with its originality limitations.
+- [x] Revise the newly uploaded 180-second square legendary video: all old footage/music replaced by original animation/synthesized score; 180-second square export decodes fully. Sampled frames and website crops inspected; continuous motion review, music similarity search and website-screen permission remain unverified. No absolute legal clearance claimed.
+- [ ] Replace the Paris night footage in both latest videos with newly generated daytime Paris footage, preserving other content, durations, original score and privacy rules; inspect replacement and joins. Zero plagiarism risk cannot be certified.
+- [ ] Replace all footage in both final journey videos with material that needs no outside footage permission and is newly created, keeping story, website explanation, privacy rules and formats. Blocked on user choice of footage approach.
+- [ ] Audit the two final journey videos for originality and replace uncertain material without losing the approved story, accurate website explanation, privacy rules and formats. Commercial-use source permissions and music identification are currently missing.
+- [x] Deliver corrected 6-minute Facebook and 178.533-second Instagram videos with live website captures, accurate captions, plain-text registration invitation and quiet music. Both files decode fully without errors; full-duration sampled frames, dense sensitive-scene frames and replacement boundaries inspected. No blur patches or recognisable faces found in inspected frames. Website inspected only, not changed. Every-frame privacy and source-rights clearance remain unverified; some crops are soft.
+- [x] Number final image files 1–200 and video files 1–50 in the ZIP.
+- [x] Final selection: exactly 200 images/banners (at least 30 collages) and 50 videos; include old and new finished work in one final ZIP.
+- [x] Produce 25 additional booking-related images grounded in traveloguex.com and include them in the general ZIP.
+- [x] Produce 25 additional community-based tourism images grounded in traveloguex.com and include them in the general ZIP.
+- [x] Finish the additional slogan-and-domain images, including collages, matching the approved style; select within the latest total of 200.
+- [x] Produce ten more individual videos for the latest total of 50.
+- [x] Produce 20 additional separate 15–20-second videos matching the approved style.
+- [x] Deliver one archive named new file.zip containing old and new finished images and videos, excluding rejected work and intermediates.
+- [x] 15s traveloguex.com promo video — motion graphics version
+- [x] 15s traveloguex.com promo video — generated scenes version
+- [x] Explainer video of what traveloguex.com is about
+- [x] Video briefly showing all website functions
+- [x] Remove orange "Register as a Member" button from the explainer and features tour (v2 files)
+- [x] Produce 20 separate social media images (10 with slogan incl. 5 real website views, 10 without text)
+- [x] Select one consistent main Traveloguex slogan — approved: “Document. Discover. Connect. Plan. Travel.”
+- [x] Produce 10 separate social media videos — _v2 versions end on the approved slogan
+- [ ] Check originality and usage permissions for music, imagery, screenshots and wording across the set — original AI-generated music reported by video agents; source permissions and accidental similarity not yet verified
+- [x] Make every image and video downloadable (Files + one ZIP download)
+- [x] ONE single 120-second hero video (v2 with extreme scenes): all website features tied to the slogan words, plus an adventure/luxury/community/eco/food story across forests, mountains, cities, deserts, lakes, museums.
+- [x] (merged into 180s) 120s hero video v3: seamless flow (no visible section breaks), people moving (climbing, forest walk, desert, lake swim), many more incredible scenes, clear website explanation.
+- [x] 180s "legendary" video v4: nonstop movement, invented incredible places/actions (Amazon boats, mountain climbing, Paris luxury, many more), seamless flow, clear website explanation.
+- [x] v4 3-min: include shots of people using the website on phone/laptop (hands/over-shoulder, no faces); 3 min fits FB/IG.
+- [x] 180s video: clear invitation to register/subscribe (plain text, no orange button).
+- [x] 180s v3: no faces (replace Paris couple), only real website screens (no invented map/app UI on devices), rewrite unclear captions, no repeated scenes.
+- [x] Stamp ads: one single size only, double a real postage stamp and never bigger, still expandable on tap.
