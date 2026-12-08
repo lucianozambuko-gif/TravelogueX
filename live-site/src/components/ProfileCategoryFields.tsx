@@ -1,0 +1,110 @@
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import CountryPicker from "@/components/CountryPicker";
+import {
+  CATEGORY_CONSENT_TEXT,
+  CATEGORY_CONSENT_TITLE,
+  LANGUAGES_LIST,
+  PROFILE_CATEGORIES,
+} from "@/lib/profileCategories";
+
+interface ProfileCategoryFieldsProps {
+  category: string;
+  onCategoryChange: (value: string) => void;
+  currentCountry: string;
+  onCurrentCountryChange: (value: string) => void;
+  languages: string[];
+  onLanguagesChange: (value: string[]) => void;
+  consent: boolean;
+  onConsentChange: (value: boolean) => void;
+  /** Hide the consent block (e.g. when it was already accepted and unchanged). */
+  showConsent?: boolean;
+  idPrefix?: string;
+}
+
+/**
+ * Shared profile fields: current country, spoken languages, profile category
+ * (Traveler / Travel Agent / Travel Blogger) and the mandatory category
+ * declaration + third-party disclaimer consent.
+ */
+const ProfileCategoryFields = ({
+  category,
+  onCategoryChange,
+  currentCountry,
+  onCurrentCountryChange,
+  languages,
+  onLanguagesChange,
+  consent,
+  onConsentChange,
+  showConsent = true,
+  idPrefix = "profile",
+}: ProfileCategoryFieldsProps) => {
+  const toggleLanguage = (lang: string) =>
+    onLanguagesChange(
+      languages.includes(lang) ? languages.filter((l) => l !== lang) : [...languages, lang]
+    );
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <Label className="text-xs font-medium mb-1 block">Profile Category *</Label>
+        <Select value={category} onValueChange={onCategoryChange}>
+          <SelectTrigger className="font-body text-sm" aria-label="Profile category">
+            <SelectValue placeholder="Select your profile type" />
+          </SelectTrigger>
+          <SelectContent className="bg-popover z-50">
+            {PROFILE_CATEGORIES.map((c) => (
+              <SelectItem key={c.value} value={c.value}>
+                {c.label} — {c.hint}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div>
+        <Label className="text-xs font-medium mb-1 block">Country You Are Currently In</Label>
+        <CountryPicker
+          selected={currentCountry ? [currentCountry] : []}
+          onToggle={(c) => onCurrentCountryChange(currentCountry === c ? "" : c)}
+          placeholder="Select your current country..."
+        />
+      </div>
+
+      <div>
+        <Label className="text-xs font-medium mb-1 block">Languages You Speak</Label>
+        <CountryPicker
+          selected={languages}
+          onToggle={toggleLanguage}
+          countries={LANGUAGES_LIST}
+          placeholder="Select languages..."
+        />
+      </div>
+
+      {showConsent && (
+        <div className="border border-border rounded-md p-3 bg-muted/30">
+          <p className="text-xs font-semibold text-foreground mb-1.5">{CATEGORY_CONSENT_TITLE}</p>
+          <p className="text-[11px] text-muted-foreground leading-relaxed mb-3 font-body">
+            {CATEGORY_CONSENT_TEXT}
+          </p>
+          <div className="flex items-start gap-2">
+            <Checkbox
+              id={`${idPrefix}-category-consent`}
+              checked={consent}
+              onCheckedChange={(v) => onConsentChange(v === true)}
+            />
+            <Label
+              htmlFor={`${idPrefix}-category-consent`}
+              className="text-[11px] font-body leading-snug cursor-pointer"
+            >
+              I have read and accept the Category Declaration & Third-Party Disclaimer. *
+            </Label>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ProfileCategoryFields;

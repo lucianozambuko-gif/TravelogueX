@@ -1,0 +1,1 @@
+DELETE FROM public.subscription_packages WHERE id = '5501826f-e727-4aaf-b747-dc17fc4b0ace';

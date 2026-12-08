@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.credit_wallet_on_session_paid() FROM PUBLIC, anon, authenticated;

@@ -1,0 +1,7 @@
+project_id = "wyubtxgjelhqtbqbbhgb"
+
+[functions.ai-trip-builder]
+verify_jwt = false
+
+[functions.ai-quick-trip]
+verify_jwt = false
