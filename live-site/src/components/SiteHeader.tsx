@@ -77,37 +77,10 @@ const SiteHeader = () => {
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 shadow-sm">
       <div className="container flex h-16 md:h-20 items-center justify-between py-2">
         <Link to="/" className="flex items-center gap-2.5 h-12">
-          <img src="/logo-travel.png" alt="TravelogueX" className="h-full aspect-square rounded-full p-[1px] object-contain" style={{ backgroundColor: "#F7F7F7" }} />
+          <img src="/logo-travel.png" alt="TravelogueX" className="h-full aspect-square rounded-full p-[1px] object-contain" style={{ backgroundColor: "#FFFFFF" }} />
           <span className="font-display text-xl font-bold tracking-tight" style={{ color: "#EEA62B" }}>TravelogueX</span>
         </Link>
 
-        {/* Desktop nav */}
-        <nav className="hidden lg:flex items-center gap-1">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              to={link.href}
-              className={`px-3 py-2 text-sm font-medium rounded-md transition-colors flex items-center gap-1.5 relative ${
-                link.href === "/admin"
-                  ? location.pathname === link.href
-                    ? "text-accent bg-accent/10 border border-accent/30"
-                    : "text-accent hover:bg-accent/10 border border-accent/20"
-                  : location.pathname === link.href
-                    ? "text-foreground bg-secondary"
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
-              }`}
-            >
-              {link.href === "/admin" && <Shield className="h-3.5 w-3.5" />}
-              {link.href === "/messages" && <MessageSquare className="h-3.5 w-3.5" />}
-              {link.label}
-              {(link.href === "/messages" || link.href === "/dashboard") && unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold px-1">
-                  {unreadCount > 99 ? "99+" : unreadCount}
-                </span>
-              )}
-            </Link>
-          ))}
-        </nav>
 
         <div className="flex items-center gap-2">
           <Link to="/search" className="hidden sm:inline-flex">
@@ -164,7 +137,7 @@ const SiteHeader = () => {
             <SheetContent side="right" className="w-72 bg-card border-border p-0">
               <div className="flex items-center justify-between p-4 border-b border-border">
                 <div className="flex items-center gap-2 h-12">
-                  <img src="/logo-travel.png" alt="TravelogueX" className="h-full aspect-square rounded-full p-[1px] object-contain" style={{ backgroundColor: "#F7F7F7" }} />
+                  <img src="/logo-travel.png" alt="TravelogueX" className="h-full aspect-square rounded-full p-[1px] object-contain" style={{ backgroundColor: "#FFFFFF" }} />
                   <span className="font-display text-sm font-bold text-foreground">TravelogueX</span>
                 </div>
               </div>
@@ -247,6 +220,33 @@ const SiteHeader = () => {
           </Sheet>
         </div>
       </div>
+        {/* Desktop nav */}
+        <nav className="container hidden lg:flex items-center justify-center gap-1 border-t border-border py-2">
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              to={link.href}
+              className={`px-3 py-2 text-sm font-medium rounded-md transition-colors flex items-center gap-1.5 relative ${
+                link.href === "/admin"
+                  ? location.pathname === link.href
+                    ? "text-accent bg-accent/10 border border-accent/30"
+                    : "text-accent hover:bg-accent/10 border border-accent/20"
+                  : location.pathname === link.href
+                    ? "text-foreground bg-secondary"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+              }`}
+            >
+              {link.href === "/admin" && <Shield className="h-3.5 w-3.5" />}
+              {link.href === "/messages" && <MessageSquare className="h-3.5 w-3.5" />}
+              {link.label}
+              {(link.href === "/messages" || link.href === "/dashboard") && unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold px-1">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </Link>
+          ))}
+        </nav>
     </header>
   );
 };

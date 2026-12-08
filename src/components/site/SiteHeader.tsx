@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { LayoutDashboard, Menu, MessageSquare, Search, X } from "lucide-react";
+import { Menu, MessageSquare, Search, X } from "lucide-react";
 import logo from "@/assets/traveloguex-logo.png";
 import { live } from "./links";
 import { Button } from "@/components/ui/button";
@@ -34,7 +34,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-5 py-3 md:px-8">
         <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="TravelogueX home">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-cream p-1">
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-white p-1">
             <img
               src={logo}
               alt=""
@@ -43,31 +43,12 @@ export function SiteHeader() {
               className="h-full w-full object-contain"
             />
           </span>
-          <span className="font-serif text-xl font-bold text-primary">TravelogueX</span>
+          <span className="font-serif text-2xl font-bold text-primary">TravelogueX</span>
         </Link>
 
-        <nav aria-label="Main" className="hidden flex-1 items-center justify-center gap-1 lg:flex">
-          {liveNav.map((n) => (
-            <a key={n.label} href={n.href} className={navLink}>
-              {n.label}
-            </a>
-          ))}
-          {appNav.map((n) => (
-            <Link key={n.to} to={n.to} className={navLink} activeProps={{ className: navActive }}>
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="ml-auto hidden items-center gap-1 lg:ml-0 lg:flex">
+        <div className="ml-auto hidden items-center gap-1 lg:flex">
           <a href={live("/search")} aria-label="Search trips" className={navLink}>
             <Search className="h-4 w-4" />
-          </a>
-          <a href="/site/messages" aria-label="Messages" className={navLink}>
-            <MessageSquare className="h-4 w-4" />
-          </a>
-          <a href="/site/dashboard" aria-label="Dashboard" className={navLink}>
-            <LayoutDashboard className="h-4 w-4" />
           </a>
           <span className="px-2 text-xs font-medium text-muted-foreground">ZAR</span>
           <a
@@ -95,6 +76,28 @@ export function SiteHeader() {
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </Button>
       </div>
+
+      <nav
+        aria-label="Main"
+        className="mx-auto hidden max-w-7xl items-center justify-center gap-1 border-t border-border px-5 py-2 md:px-8 lg:flex"
+      >
+        {liveNav.map((n) => (
+          <a key={n.label} href={n.href} className={navLink}>
+            {n.label}
+          </a>
+        ))}
+        <a href="/site/dashboard" className={navLink}>
+          Dashboard
+        </a>
+        <a href="/site/messages" className={`${navLink} flex items-center gap-1.5`}>
+          <MessageSquare className="h-4 w-4" /> Messages
+        </a>
+        {appNav.map((n) => (
+          <Link key={n.to} to={n.to} className={navLink} activeProps={{ className: navActive }}>
+            {n.label}
+          </Link>
+        ))}
+      </nav>
 
       {open && (
         <div className="border-t border-border bg-background px-5 pb-6 lg:hidden">

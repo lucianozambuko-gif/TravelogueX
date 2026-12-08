@@ -90,7 +90,7 @@ function Index() {
           <section className="relative isolate overflow-hidden">
             <img
               src={hero}
-              alt="Hiker on a mountain ridge above the clouds at sunrise"
+              alt="Snow-capped Alps above a mountain village"
               width={1920}
               height={1280}
               className="absolute inset-y-0 right-0 -z-10 h-full w-full object-cover md:left-1/3 md:w-auto"

@@ -252,6 +252,13 @@ const Index = () => {
 
       {/* Hero */}
       <section className="relative overflow-hidden bg-[hsl(210,25%,8%)] text-white">
+        {/* Hero photo, darkened so the text stays readable */}
+        <img
+          src="/images/hero-alps.jpg"
+          alt="Snow-capped Alps above a mountain village"
+          className="absolute inset-0 h-full w-full object-cover object-top"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[hsl(210,25%,8%)]/95 via-[hsl(210,25%,8%)]/80 to-[hsl(210,25%,8%)]/45" />
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_20%_-20%,hsl(38,92%,50%,0.08),transparent_70%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_60%_at_80%_120%,hsl(210,60%,30%,0.12),transparent_60%)]" />
@@ -277,7 +284,7 @@ const Index = () => {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.15, ease: "easeOut" }}
-              className="font-display text-3xl md:text-5xl font-bold leading-tight mb-4"
+              className="font-display text-4xl md:text-6xl font-bold leading-tight mb-5"
             >
               Structured Travel
               <br />
@@ -287,12 +294,12 @@ const Index = () => {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.3, ease: "easeOut" }}
-              className="text-sm md:text-base font-body text-white/80 max-w-2xl leading-relaxed"
+              className="text-base md:text-lg font-body text-white/85 max-w-3xl leading-relaxed"
             >
               Start exploring. A dedicated platform for anyone in the travel world, travel bloggers, travel agents, passionate travellers and all, to document your legacy, search for authentic trips, propose organised trips, and design custom itineraries with the power of AI.
             </motion.p>
 
-            <div className="flex flex-wrap gap-x-6 gap-y-2 mt-6 text-xs font-body text-white/70">
+            <div className="flex flex-wrap gap-x-6 gap-y-2 mt-6 text-sm font-body text-white/75">
               {[
                 "Structured Travel Knowledge Repository",
                 "Comprehensive Trip Records",
@@ -383,6 +390,22 @@ const Index = () => {
             </div>
           </div>
 
+          {/* Quick access to the two live booking surfaces */}
+          <div className="flex flex-col items-start gap-2.5 mb-6">
+            <Button asChild className="h-12 px-6 rounded-md font-body font-bold uppercase tracking-wide bg-accent text-accent-foreground hover:bg-gold-dark">
+              <Link to="/accommodation">
+                <BedDouble className="h-4 w-4 mr-2" />
+                Accommodation & More
+              </Link>
+            </Button>
+            <Button asChild className="h-12 px-6 rounded-md font-body font-bold uppercase tracking-wide bg-[#178A45] text-white hover:bg-[#13733A]">
+              <Link to="/community-tourism">
+                <HandHeart className="h-4 w-4 mr-2" />
+                Find a community-based tourism
+              </Link>
+            </Button>
+          </div>
+
           <form onSubmit={handleSearch} className="flex gap-2 max-w-md">
             <div className="relative flex-1">
               <Sparkles className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-accent" />
@@ -398,22 +421,6 @@ const Index = () => {
               Plan trip
             </Button>
           </form>
-
-          {/* Quick access to the two live booking surfaces */}
-          <div className="flex flex-wrap gap-2 mt-3 max-w-md">
-            <Button asChild variant="outline" className="font-body border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white">
-              <Link to="/accommodation">
-                <BedDouble className="h-3.5 w-3.5 mr-1.5" />
-                Find accommodation
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="font-body border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white">
-              <Link to="/community-tourism">
-                <HandHeart className="h-3.5 w-3.5 mr-1.5" />
-                Community tourism
-              </Link>
-            </Button>
-          </div>
 
           <p className="text-[11px] font-body text-white/50 mt-2 max-w-md">
             Get an AI-generated trip teaser instantly · free preview
