@@ -1,0 +1,104 @@
+// Live (realtime) community-based tourism listings from Lovable Cloud.
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+
+export type Tier = "free" | "featured" | "premium";
+
+export type CBTListing = {
+  id: string;
+  name: string;
+  country: string;
+  city: string;
+  description: string;
+  email: string | null;
+  email2: string | null;
+  phone: string | null;
+  address: string | null;
+  image: string | null;
+  tier: Tier;
+  createdAt: number;
+};
+
+const FALLBACK_IMAGE =
+  "https://images.unsplash.com/photo-1526481280693-3bfa7568e0f3?auto=format&fit=crop&w=1200&q=70";
+
+type Row = {
+  id: string;
+  name: string;
+  country: string;
+  city: string | null;
+  description: string | null;
+  email: string | null;
+  email2: string | null;
+  phone: string | null;
+  address: string | null;
+  image: string | null;
+  tier: string;
+  created_at: string;
+};
+
+function toListing(r: Row): CBTListing {
+  return {
+    id: r.id,
+    name: r.name,
+    country: r.country,
+    city: r.city ?? "",
+    description: r.description ?? "",
+    email: r.email,
+    email2: r.email2,
+    phone: r.phone,
+    address: r.address,
+    image: r.image || FALLBACK_IMAGE,
+    tier: (["free", "featured", "premium"].includes(r.tier) ? r.tier : "free") as Tier,
+    createdAt: new Date(r.created_at).getTime(),
+  };
+}
+
+export function tierRank(t: Tier): number {
+  return t === "premium" ? 0 : t === "featured" ? 1 : 2;
+}
+
+export function useCbtListings() {
+  const [listings, setListings] = useState<CBTListing[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+
+    const load = async () => {
+      const { data, error } = await supabase
+        .from("cbt_listings")
+        .select("*")
+        .eq("status", "published")
+        .order("created_at", { ascending: false });
+      if (!alive) return;
+      if (error) setError(error.message);
+      else {
+        setListings(((data ?? []) as unknown as Row[]).map(toListing));
+        setError(null);
+      }
+      setLoading(false);
+    };
+
+    load();
+
+    const channel = supabase
+      .channel("cbt-listings-live")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "cbt_listings" },
+        () => {
+          load();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      alive = false;
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  return { listings, loading, error };
+}

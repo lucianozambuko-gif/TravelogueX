@@ -1,0 +1,1 @@
+ALTER TABLE public.consultancy_sessions ALTER COLUMN platform_fee SET DEFAULT 0;

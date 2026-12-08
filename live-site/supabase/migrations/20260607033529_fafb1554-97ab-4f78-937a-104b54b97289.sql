@@ -1,0 +1,1 @@
+ALTER TABLE public.eft_payments ADD COLUMN IF NOT EXISTS consultancy_session_id UUID REFERENCES public.consultancy_sessions(id) ON DELETE SET NULL;

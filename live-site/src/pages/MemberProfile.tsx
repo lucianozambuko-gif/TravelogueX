@@ -1,0 +1,355 @@
+import { useParams, Link } from "react-router-dom";
+import { MapPin, FileText, Calendar, ArrowLeft, MessageSquare, Heart, Languages, Compass } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
+import TripCard from "@/components/TripCard";
+import SubscriberGate from "@/components/SubscriberGate";
+import MemberShieldRating from "@/components/MemberShieldRating";
+import MemberAvatar from "@/components/MemberAvatar";
+import ConnectionButton from "@/components/ConnectionButton";
+import ConsultancyBookingDialog from "@/components/ConsultancyBookingDialog";
+import { MemberTravelMap } from "@/components/TravelMap";
+import { getCountryFlag } from "@/lib/countryCoords";
+import { getClassificationLabel } from "@/lib/mockData";
+import { getProfileCategoryLabel } from "@/lib/profileCategories";
+import { useMemberById } from "@/hooks/useMembers";
+import { usePublicTrips } from "@/hooks/useTrips";
+import { useMyFavoriteTrips } from "@/hooks/useFavoriteTrips";
+import { dbTripToDisplay } from "@/lib/dataConverters";
+import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
+import { useAuth } from "@/contexts/AuthContext";
+import { formatMoney, getConversionNote, getPayout, getPlatformFee, validateRate } from "@/lib/consultancyPricing";
+import { useConsultationFeeRate } from "@/hooks/useWallet";
+import { useCurrency } from "@/contexts/CurrencyContext";
+import { format } from "date-fns";
+import { useMemo, useState } from "react";
+
+const MemberProfile = () => {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const { data: member, isLoading: memberLoading, error } = useMemberById(id);
+  const { data: dbTrips } = usePublicTrips();
+  const { isPaid: isSubscriber } = useIsViewerPaid();
+  const isOwnProfile = !!user && !!member && user.id === member.user_id;
+  const { data: favoriteTrips } = useMyFavoriteTrips();
+  const { currency: displayCurrency, convert, format: formatCcy } = useCurrency();
+  const feeRate = useConsultationFeeRate();
+
+  const memberTrips = useMemo(() => {
+    if (!dbTrips || !member) return [];
+    return dbTrips
+      .filter((t) => t.member_id === member.id)
+      .map(dbTripToDisplay);
+  }, [dbTrips, member]);
+
+  if (memberLoading) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <SiteHeader />
+        <div className="container py-8 flex-1 space-y-4">
+          <Skeleton className="h-8 w-2/3" />
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+        <SiteFooter />
+      </div>
+    );
+  }
+
+  if (error || !member) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <SiteHeader />
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-muted-foreground font-body">Member not found.</p>
+        </div>
+        <SiteFooter />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <SiteHeader />
+
+      <div className="container py-8 flex-1">
+        <Link to="/directory" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-accent transition-colors mb-6 font-body">
+          <ArrowLeft className="h-3 w-3" /> Back to directory
+        </Link>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Profile info */}
+          <aside className="lg:col-span-1">
+            <div className="bg-card border border-border rounded-lg p-6">
+              <MemberAvatar
+                currentUrl={member.avatar_url}
+                fallbackInitials={member.full_name.split(" ").map(n => n[0]).join("").slice(0, 2)}
+                size="lg"
+              />
+
+              <div className="flex items-center justify-between mb-2">
+                <h1 className="font-display text-xl font-bold text-foreground">{member.full_name}</h1>
+                <ConnectionButton targetMemberId={member.id} />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                <Badge className="text-[10px] bg-accent/10 text-accent border-accent/20 gap-1">
+                  <Compass className="h-2.5 w-2.5" /> {getProfileCategoryLabel((member as any).profile_category)}
+                </Badge>
+                {(member as any).current_country && (
+                  <Badge variant="outline" className="text-[10px] gap-1">
+                    <MapPin className="h-2.5 w-2.5" /> Currently in {(member as any).current_country}
+                  </Badge>
+                )}
+              </div>
+
+              {((member as any).languages ?? []).length > 0 && (
+                <div className="mb-3">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1">
+                    <Languages className="h-3 w-3" /> Languages
+                  </h3>
+                  <div className="flex flex-wrap gap-1">
+                    {((member as any).languages ?? []).map((l: string) => (
+                      <Badge key={l} variant="secondary" className="text-[10px]">{l}</Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-3 text-xs text-muted-foreground mb-4">
+                <span className="flex items-center gap-1">
+                  <MapPin className="h-3 w-3" />
+                  {(member.countries_visited ?? []).length} countries visited
+                </span>
+                <span className="flex items-center gap-1">
+                  <FileText className="h-3 w-3" />
+                  {member.trip_count ?? 0} trips
+                </span>
+              </div>
+
+              <p className="text-sm text-muted-foreground leading-relaxed font-body mb-4">
+                {isSubscriber ? (member.description ?? "") : (member.description ?? "").slice(0, 120) + "..."}
+              </p>
+
+              <div className="flex items-center gap-1 text-xs text-muted-foreground mb-4">
+                <Calendar className="h-3 w-3" />
+                Member since {format(new Date(member.created_at), "MMM d, yyyy")}
+              </div>
+
+              {/* Classifications */}
+              <div className="mb-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Specializations</h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {(member.classifications ?? []).map((cls) => (
+                    <Link key={cls} to={`/results?type=classification&value=${encodeURIComponent(cls)}`}>
+                      <Badge variant="secondary" className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 cursor-pointer hover:bg-accent/20 hover:text-accent transition-colors">
+                        {getClassificationLabel(cls)}
+                      </Badge>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              {/* Countries */}
+              <CountriesSection countries={member.countries_visited ?? []} />
+
+              {/* Consultancy — paid only on TravelogueX */}
+              {member.consultancy_available && member.consultancy_rate && !validateRate(Number(member.consultancy_rate), member.consultancy_currency || "USD") && (() => {
+                const rate = Number(member.consultancy_rate);
+                const ccy = member.consultancy_currency || "USD";
+                const payout = getPayout(rate, ccy, feeRate);
+                const showConverted = displayCurrency.toUpperCase() !== ccy.toUpperCase();
+                const convertedRate = showConverted ? formatCcy(convert(rate, ccy)) : null;
+                const convertedPayout = showConverted ? formatCcy(convert(payout, ccy)) : null;
+                return (
+                <div className="mb-4 p-3 border border-accent/30 rounded-md">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground mb-2 flex items-center gap-1">
+                    <MessageSquare className="h-3 w-3 text-accent" />
+                    Consultancy & Assistance
+                  </h3>
+                  <div className="space-y-1 text-xs text-muted-foreground font-body">
+                    <div className="flex items-center justify-between">
+                      <span>Rate</span>
+                      <span className="font-medium text-foreground text-right">
+                        {formatMoney(rate, ccy)}/session
+                        {convertedRate && (
+                          <span className="block text-[10px] font-normal text-muted-foreground">≈ {convertedRate}</span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] border-t border-border pt-1 mt-1">
+                      <span className="text-foreground">Consultant receives</span>
+                      <span className="text-foreground font-medium text-right">
+                        {formatMoney(payout, ccy)}
+                        {convertedPayout && (
+                          <span className="block text-[10px] font-normal text-muted-foreground">≈ {convertedPayout}</span>
+                        )}
+                      </span>
+                    </div>
+                    {member.consultancy_description && (
+                      <p className="pt-1 border-t border-border mt-1 leading-relaxed">{member.consultancy_description}</p>
+                    )}
+                    <p className="text-[10px] text-muted-foreground pt-1.5 leading-relaxed">
+                      Billed in <span className="font-medium text-foreground">{ccy}</span>
+                      {showConverted && <> · shown in {displayCurrency} at live rates</>}.
+                      The full session price goes to the consultant — TravelogueX does not deduct a platform fee.
+                    </p>
+                    {getConversionNote(ccy, feeRate) && (
+                      <p className="text-[10px] text-muted-foreground/80 leading-relaxed border-t border-border/60 pt-1.5">
+                        {getConversionNote(ccy, feeRate)}
+                      </p>
+                    )}
+                  </div>
+                  {!isOwnProfile && (
+                    <Button
+                      size="sm"
+                      onClick={() => setBookingOpen(true)}
+                      disabled={!user}
+                      className="w-full mt-3 bg-accent text-accent-foreground hover:bg-gold-dark font-body text-xs"
+                    >
+                      {user
+                        ? `Book a Session — ${formatMoney(rate, ccy)}${convertedRate ? ` (≈ ${convertedRate})` : ""}`
+                        : "Sign in to book"}
+                    </Button>
+                  )}
+                </div>
+                );
+              })()}
+
+              {member.consultancy_available && member.consultancy_rate && (
+                <ConsultancyBookingDialog
+                  open={bookingOpen}
+                  onOpenChange={setBookingOpen}
+                  memberId={member.id}
+                  memberName={member.full_name}
+                  rate={Number(member.consultancy_rate)}
+                  currency={member.consultancy_currency || "USD"}
+                />
+              )}
+
+              {/* Author Shield Rating */}
+              <div className="mb-4">
+                <MemberShieldRating memberId={member.id} />
+              </div>
+
+              {/* Contact */}
+              {isSubscriber ? (
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Contact</h3>
+                  {member.contact_email && (
+                    <p className="text-xs text-foreground">{member.contact_email}</p>
+                  )}
+                  {member.contact_phone && (
+                    <p className="text-xs text-foreground mt-1">{member.contact_phone}</p>
+                  )}
+                  {member.website && (
+                    <a href={member.website} target="_blank" rel="noopener noreferrer" className="text-xs text-accent hover:underline mt-1 block">
+                      {member.website}
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <SubscriberGate feature="Contact information" />
+              )}
+            </div>
+          </aside>
+
+          {/* Trips */}
+          <main className="lg:col-span-2">
+            <h2 className="font-display text-lg font-semibold text-foreground mb-4">
+              Documented Trips ({memberTrips.length})
+            </h2>
+
+            {memberTrips.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                {memberTrips.map((trip, i) => (
+                  <TripCard key={trip.id} trip={trip} index={i} />
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground font-body">No trips documented yet.</p>
+            )}
+
+            {/* Favorite Trips (only visible to the profile owner) */}
+            {isOwnProfile && (
+              <div className="mt-8">
+                <h2 className="font-display text-lg font-semibold text-foreground mb-1 flex items-center gap-2">
+                  <Heart className="h-4 w-4 text-accent fill-accent" />
+                  Your Favorite Trips ({favoriteTrips?.length ?? 0})
+                </h2>
+                <p className="text-xs text-muted-foreground mb-4">
+                  Only you can see this list. Tap the star icon on any trip to favorite it.
+                </p>
+                {favoriteTrips && favoriteTrips.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                    {favoriteTrips.map((trip, i) => (
+                      <TripCard key={trip.id} trip={dbTripToDisplay(trip)} index={i} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground font-body">
+                    No favorites yet. Star trips you love to keep them here.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Map */}
+            <div className="mt-8">
+              <h2 className="font-display text-lg font-semibold text-foreground mb-1">Travel Map</h2>
+              <p className="text-xs text-muted-foreground mb-4">Countries currently visited by {member.full_name}. Click a flag to zoom in.</p>
+              <MemberTravelMap countries={member.countries_visited ?? []} />
+            </div>
+          </main>
+        </div>
+      </div>
+
+      <SiteFooter />
+    </div>
+  );
+};
+
+const INITIAL_SHOW = 5;
+
+function CountriesSection({ countries }: { countries: string[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? countries : countries.slice(0, INITIAL_SHOW);
+  const remaining = countries.length - INITIAL_SHOW;
+
+  return (
+    <div className="mb-4">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Countries Visited</h3>
+      <div className="flex flex-wrap gap-1.5">
+        {visible.map((c) => (
+          <Link key={c} to={`/results?type=country&value=${encodeURIComponent(c)}`}>
+            <span className="bg-secondary text-secondary-foreground text-[10px] font-medium px-2 py-1 rounded cursor-pointer hover:bg-accent/20 hover:text-accent transition-colors">
+              {getCountryFlag(c)} {c}
+            </span>
+          </Link>
+        ))}
+        {!expanded && remaining > 0 && (
+          <button
+            onClick={() => setExpanded(true)}
+            className="text-[10px] text-accent hover:text-accent/80 font-medium px-2 py-1 cursor-pointer transition-colors"
+          >
+            +{remaining} more
+          </button>
+        )}
+        {expanded && countries.length > INITIAL_SHOW && (
+          <button
+            onClick={() => setExpanded(false)}
+            className="text-[10px] text-accent hover:text-accent/80 font-medium px-2 py-1 cursor-pointer transition-colors"
+          >
+            Show less
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default MemberProfile;

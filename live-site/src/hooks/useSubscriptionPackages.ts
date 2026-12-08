@@ -1,0 +1,53 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+
+/**
+ * Centralised hook for fetching subscription package prices from the
+ * `subscription_packages` table. Used by both the public About page and the
+ * Subscription checkout page so prices always stay in sync — change a price
+ * in the database (or via the admin dashboard) and every surface updates.
+ *
+ * Defaults match the seeded values so the UI never renders a zero price if
+ * the request is in flight.
+ */
+export interface SubscriptionPackagePrices {
+  premium: number;
+  priority: number;
+  bundle: number;
+  loading: boolean;
+}
+
+export const useSubscriptionPackages = (): SubscriptionPackagePrices => {
+  const [premium, setPremium] = useState(5);
+  const [priority, setPriority] = useState(5);
+  const [bundle, setBundle] = useState(10);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const fetchPackages = async () => {
+      const { data } = await supabase
+        .from("subscription_packages")
+        .select("package_type, price")
+        .eq("is_active", true);
+      if (cancelled || !data) {
+        if (!cancelled) setLoading(false);
+        return;
+      }
+      for (const pkg of data) {
+        const value = Number(pkg.price);
+        if (Number.isNaN(value)) continue;
+        if (pkg.package_type === "premium") setPremium(value);
+        else if (pkg.package_type === "priority") setPriority(value);
+        else if (pkg.package_type === "bundle") setBundle(value);
+      }
+      setLoading(false);
+    };
+    fetchPackages();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return { premium, priority, bundle, loading };
+};

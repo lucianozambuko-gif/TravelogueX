@@ -1,0 +1,105 @@
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { CurrencyProvider } from "@/contexts/CurrencyContext";
+import Index from "./pages/Index";
+import SearchPage from "./pages/SearchPage";
+import TripDetail from "./pages/TripDetail";
+import MemberProfile from "./pages/MemberProfile";
+import DirectoryPage from "./pages/DirectoryPage";
+import AboutPage from "./pages/AboutPage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import DashboardPage from "./pages/DashboardPage";
+import TripEditor from "./pages/TripEditor";
+import MessagesPage from "./pages/MessagesPage";
+import SubscriptionPage from "./pages/SubscriptionPage";
+import LeaderboardPage from "./pages/LeaderboardPage";
+import ResultsPage from "./pages/ResultsPage";
+import AITripBuilder from "./pages/AITripBuilder";
+import AITripDetail from "./pages/AITripDetail";
+import AdminDashboard from "./pages/AdminDashboard";
+import CompleteProfile from "./pages/CompleteProfile";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
+import DevResetTestPage from "./pages/DevResetTestPage";
+import TermsPage from "./pages/TermsPage";
+import PrivacyPage from "./pages/PrivacyPage";
+import AccommodationPage from "./pages/AccommodationPage";
+import CommunityTourismPage from "./pages/CommunityTourismPage";
+import NotFound from "./pages/NotFound";
+import NotFoundRoute from "./components/NotFoundRoute";
+import ProtectedRoute from "./components/ProtectedRoute";
+import RecoveryRouteGuard from "./components/RecoveryRouteGuard";
+import ScrollToTop from "./components/ScrollToTop";
+import InstallPrompt from "./components/InstallPrompt";
+import AppErrorBoundary from "./components/AppErrorBoundary";
+import AutoFullscreen from "./components/AutoFullscreen";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,        // 30s – avoid refetch storms on re-renders
+      refetchOnWindowFocus: false,
+      retry: (failureCount, error: any) => {
+        // Don't retry on 429 rate limits
+        if (error?.status === 429) return false;
+        return failureCount < 2;
+      },
+    },
+  },
+});
+
+const App = () => (
+  <AppErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <CurrencyProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/trip/:id" element={<TripDetail />} />
+              <Route path="/trip/new" element={<TripEditor />} />
+              <Route path="/member/:id" element={<MemberProfile />} />
+              <Route path="/directory" element={<DirectoryPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/accommodation" element={<AccommodationPage />} />
+              <Route path="/community-tourism" element={<CommunityTourismPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/reset-password" element={<RecoveryRouteGuard><ResetPasswordPage /></RecoveryRouteGuard>} />
+              {import.meta.env.DEV && (
+                <Route path="/dev/reset-test" element={<DevResetTestPage />} />
+              )}
+              <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/messages" element={<MessagesPage />} />
+              <Route path="/subscription" element={<SubscriptionPage />} />
+              <Route path="/leaderboard" element={<LeaderboardPage />} />
+              <Route path="/results" element={<ResultsPage />} />
+              <Route path="/ai-trip-builder" element={<ProtectedRoute><AITripBuilder /></ProtectedRoute>} />
+              <Route path="/ai-trip/:id" element={<ProtectedRoute><AITripDetail /></ProtectedRoute>} />
+              <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+              <Route path="/complete-profile" element={<ProtectedRoute><CompleteProfile /></ProtectedRoute>} />
+              <Route path="*" element={<NotFoundRoute />} />
+            </Routes>
+            <ScrollToTop />
+            <InstallPrompt />
+            <AutoFullscreen />
+            
+          </BrowserRouter>
+        </TooltipProvider>
+        </CurrencyProvider>
+      </AuthProvider>
+    </QueryClientProvider>
+  </AppErrorBoundary>
+);
+
+export default App;

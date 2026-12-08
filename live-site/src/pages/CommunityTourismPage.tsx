@@ -1,0 +1,357 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  ArrowUpRight,
+  BedDouble,
+  Compass,
+  Globe2,
+  HandHeart,
+  MapPin,
+  Radio,
+  Search,
+  Sparkles,
+  Star,
+} from "lucide-react";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { COUNTRY_CODES } from "@/lib/countryCodes";
+import { useCbtListings, tierRank, type CBTListing, type Tier } from "@/hooks/useCbtListings";
+
+type TierFilter = "all" | Tier;
+
+const CommunityTourismPage = () => {
+  const { listings, loading } = useCbtListings();
+  const [q, setQ] = useState("");
+  const [region, setRegion] = useState<string>("all");
+  const [tierFilter, setTierFilter] = useState<TierFilter>("all");
+
+  const regions = useMemo(() => groupByRegion(listings), [listings]);
+
+  const filtered = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    return listings
+      .filter((l) => {
+        if (tierFilter !== "all" && l.tier !== tierFilter) return false;
+        if (region !== "all" && countryRegion(l.country) !== region) return false;
+        if (query) {
+          const hay = `${l.name} ${l.description} ${l.city}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => tierRank(a.tier) - tierRank(b.tier) || b.createdAt - a.createdAt);
+  }, [listings, q, region, tierFilter]);
+
+  const premium = filtered.filter((l) => l.tier === "premium");
+  const featured = filtered.filter((l) => l.tier === "featured");
+  const free = filtered.filter((l) => l.tier === "free");
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <SiteHeader />
+
+      {/* Hero */}
+      <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-br from-primary/10 via-muted to-accent/10">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-accent">
+              <Compass className="h-3.5 w-3.5" /> Discovery
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+              <Radio className="h-3.5 w-3.5 text-accent" /> Live directory
+            </span>
+          </div>
+          <h1 className="mt-4 max-w-3xl font-display text-3xl sm:text-4xl md:text-6xl font-semibold leading-[1.05]">
+            Community-owned journeys, region by region.
+          </h1>
+          <p className="mt-4 max-w-2xl text-lg text-muted-foreground font-body">
+            A live map of community-based tourism worldwide — sorted by visibility tier, grouped by
+            region. Every listing directs revenue back to the community that hosts it.
+          </p>
+
+          <div className="mt-8 grid gap-3 rounded-2xl border border-border bg-card p-4 md:grid-cols-[1.6fr_1fr_1fr]">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search a theme, place or project"
+                className="h-11 pl-9 font-body"
+              />
+            </div>
+            <select
+              value={region}
+              onChange={(e) => setRegion(e.target.value)}
+              className="h-11 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="all">All regions</option>
+              {Object.keys(regions)
+                .sort()
+                .map((r) => (
+                  <option key={r} value={r}>
+                    {r} ({regions[r]})
+                  </option>
+                ))}
+            </select>
+            <select
+              value={tierFilter}
+              onChange={(e) => setTierFilter(e.target.value as TierFilter)}
+              className="h-11 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="all">All tiers</option>
+              <option value="premium">Premium only</option>
+              <option value="featured">Featured only</option>
+              <option value="free">Community listings</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <div className="flex-1">
+        {/* Region chips */}
+        <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              <Globe2 className="mr-1 inline h-3.5 w-3.5" /> Explore by region
+            </span>
+            <button
+              onClick={() => setRegion("all")}
+              className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                region === "all"
+                  ? "border-accent bg-accent/10 text-accent"
+                  : "border-border hover:bg-muted"
+              }`}
+            >
+              All
+            </button>
+            {Object.keys(regions)
+              .sort()
+              .map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setRegion(r)}
+                  className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                    region === r
+                      ? "border-accent bg-accent/10 text-accent"
+                      : "border-border hover:bg-muted"
+                  }`}
+                >
+                  {r} · {regions[r]}
+                </button>
+              ))}
+          </div>
+        </section>
+
+        {/* Accommodation cross-link */}
+        <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
+          <Link
+            to="/accommodation"
+            className="group flex flex-col gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-5 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
+                <BedDouble className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="font-semibold">Need a place to stay?</h3>
+                <p className="text-sm text-muted-foreground">
+                  Search hotels, apartments, riads, villas and glamping worldwide with live
+                  availability.
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
+              Browse accommodation
+            </span>
+          </Link>
+        </section>
+
+        {loading && (
+          <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-72 w-full rounded-2xl" />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {premium.length > 0 && (
+          <TierBand
+            title="Premium"
+            icon={<Sparkles className="h-4 w-4 text-gold" />}
+            items={premium}
+            gold
+          />
+        )}
+        {featured.length > 0 && (
+          <TierBand title="Featured" icon={<Star className="h-4 w-4 text-accent" />} items={featured} />
+        )}
+        {free.length > 0 && (
+          <TierBand
+            title="Community directory"
+            icon={<HandHeart className="h-4 w-4 text-accent" />}
+            items={free}
+          />
+        )}
+
+        {!loading && filtered.length === 0 && (
+          <section className="mx-auto max-w-3xl px-4 py-16 text-center">
+            <p className="font-medium">Nothing matches those filters yet.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Try clearing the region or tier filter.
+            </p>
+          </section>
+        )}
+
+        {/* CTA */}
+        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-muted p-8 md:flex-row md:items-center md:p-12">
+            <div className="max-w-2xl">
+              <h2 className="font-display text-2xl font-semibold md:text-3xl">
+                Run a community project? Reach more travellers.
+              </h2>
+              <p className="mt-2 text-muted-foreground">
+                Community listings are always visible. Featured and Premium tiers boost placement
+                across the directory and discovery pages.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Button asChild size="lg" className="rounded-full">
+                <Link to="/dashboard">List your project</Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="rounded-full">
+                <Link to="/subscription">See visibility tiers</Link>
+              </Button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <SiteFooter />
+    </div>
+  );
+};
+
+function TierBand({
+  title,
+  icon,
+  items,
+  gold,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  items: CBTListing[];
+  gold?: boolean;
+}) {
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mb-4 flex items-center gap-2">
+        {icon}
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+          {title}
+        </h2>
+        <span className="ml-auto text-xs text-muted-foreground">{items.length} projects</span>
+      </div>
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {items.map((l) => (
+          <DiscoveryCard key={l.id} listing={l} gold={gold} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function DiscoveryCard({ listing, gold }: { listing: CBTListing; gold?: boolean }) {
+  const country = COUNTRY_CODES.find((c) => c.code === listing.country)?.name ?? listing.country;
+  const isPremium = listing.tier === "premium";
+  const isFeatured = listing.tier === "featured";
+  return (
+    <article
+      className={`group flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-left transition-shadow hover:shadow-lg ${
+        isPremium || gold
+          ? "border-gold/60 ring-1 ring-gold/40"
+          : isFeatured
+          ? "border-accent/40"
+          : "border-border"
+      }`}
+    >
+      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+        <img
+          src={listing.image ?? undefined}
+          alt={`${listing.name} — community tourism project in ${listing.city}, ${country}`}
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+        <div className="absolute left-3 top-3 flex gap-1">
+          {isPremium && (
+            <Badge className="border-0 bg-gold/90 text-accent-foreground">
+              <Sparkles className="mr-1 h-3 w-3" /> Premium
+            </Badge>
+          )}
+          {isFeatured && (
+            <Badge className="border-0 bg-accent/90 text-accent-foreground">
+              <Star className="mr-1 h-3 w-3" /> Featured
+            </Badge>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col p-5">
+        <h3 className="font-display text-lg font-semibold leading-tight">{listing.name}</h3>
+        <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+          <MapPin className="h-3 w-3" /> {listing.city}, {country}
+        </p>
+        <p className="mt-3 line-clamp-3 text-sm text-muted-foreground font-body">
+          {listing.description}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3 text-sm">
+          {listing.email && (
+            <a
+              href={`mailto:${listing.email}`}
+              className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
+            >
+              Contact project <ArrowUpRight className="h-4 w-4" />
+            </a>
+          )}
+          {listing.phone && <span className="text-muted-foreground">{listing.phone}</span>}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+// --- Region helpers -------------------------------------------------
+
+const REGION_MAP: Record<string, string> = {
+  RW: "Africa", TZ: "Africa", KE: "Africa", ZA: "Africa", MA: "Africa", ET: "Africa",
+  UG: "Africa", NA: "Africa", MG: "Africa", SN: "Africa", GH: "Africa", EG: "Africa",
+  VN: "Asia", NP: "Asia", IN: "Asia", TH: "Asia", LA: "Asia", KH: "Asia",
+  ID: "Asia", MY: "Asia", PH: "Asia", MN: "Asia", BT: "Asia", LK: "Asia",
+  JP: "Asia", CN: "Asia",
+  PE: "Latin America", GT: "Latin America", MX: "Latin America", CO: "Latin America",
+  EC: "Latin America", BO: "Latin America", CR: "Latin America", BR: "Latin America",
+  AR: "Latin America", CL: "Latin America", NI: "Latin America",
+  AL: "Europe", IS: "Europe", GR: "Europe", ES: "Europe", IT: "Europe", FR: "Europe",
+  PT: "Europe", NO: "Europe", FO: "Europe", RO: "Europe", GE: "Europe", TR: "Europe",
+  NZ: "Oceania", AU: "Oceania", FJ: "Oceania", VU: "Oceania", WS: "Oceania",
+  US: "North America", CA: "North America",
+};
+
+function countryRegion(code: string): string {
+  return REGION_MAP[code] ?? "Other";
+}
+
+function groupByRegion(items: CBTListing[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const l of items) {
+    const r = countryRegion(l.country);
+    out[r] = (out[r] ?? 0) + 1;
+  }
+  return out;
+}
+
+export default CommunityTourismPage;
