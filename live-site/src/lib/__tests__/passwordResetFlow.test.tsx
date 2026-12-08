@@ -2,7 +2,7 @@
  * Verifies the post-password-reset redirect URL contract:
  *
  *  1. `supabase.auth.resetPasswordForEmail` is called with
- *     `https://traveloguex.lovable.app/dashboard?focus=password` so the
+ *     `https://traveloguex.com/dashboard?focus=password` so the
  *     recovery email link drops the user onto the dashboard with the
  *     password card focused.
  *  2. After a successful `updateUser({ password })` in recovery mode,
@@ -56,7 +56,7 @@ describe("password reset URL flow", () => {
     resetPasswordForEmailMock.mockReset();
   });
 
-  it("uses the Lovable dashboard URL when sending recovery emails", async () => {
+  it("uses the site dashboard URL when sending recovery emails", async () => {
     resetPasswordForEmailMock.mockResolvedValueOnce({ error: null });
 
     await supabase.auth.resetPasswordForEmail("user@example.com", {
@@ -65,7 +65,7 @@ describe("password reset URL flow", () => {
 
     expect(resetPasswordForEmailMock).toHaveBeenCalledWith(
       "user@example.com",
-      { redirectTo: "https://traveloguex.lovable.app/dashboard?focus=password" }
+      { redirectTo: "https://traveloguex.com/dashboard?focus=password" }
     );
   });
 

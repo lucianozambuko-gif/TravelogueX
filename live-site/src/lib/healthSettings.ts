@@ -16,6 +16,7 @@
  * must rely on the cached/default values rather than the live row.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { SITE_URL } from "./siteUrl";
 
 export const ORIGINS_KEY = "health_monitor_origins";
 export const ROUTES_KEY = "health_monitor_routes";
@@ -24,7 +25,6 @@ const CACHE_KEY = "tx.healthSettings.v1";
 /** Built-in defaults. Used until an admin saves explicit values. */
 export const DEFAULT_ORIGINS: string[] = [
   "https://traveloguex.com",
-  "https://traveloguex.lovable.app",
 ];
 
 export const DEFAULT_ROUTES: string[] = [
@@ -38,8 +38,8 @@ export const DEFAULT_ROUTES: string[] = [
   "/leaderboard",
 ];
 
-/** Lovable-hosted fallback origin used by the recovery redirect. */
-export const LOVABLE_FALLBACK_ORIGIN = "https://traveloguex.lovable.app";
+/** Fallback origin used by the recovery redirect: the site's own address. */
+export const FALLBACK_ORIGIN = SITE_URL;
 
 export interface HealthSettings {
   origins: string[];

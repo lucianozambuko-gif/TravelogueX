@@ -19,7 +19,7 @@ import {
 } from "../resetPasswordProbe";
 import { PASSWORD_RESET_REDIRECT_URL } from "../authConfig";
 
-const LOVABLE_ORIGIN = "https://traveloguex.lovable.app";
+const SECOND_ORIGIN = "https://www.traveloguex.com";
 const CUSTOM_DOMAIN_ORIGIN = "https://traveloguex.com";
 
 const SPA_SHELL_BODY = `<!doctype html><html><body><div id="root"></div><script src="/src/main.tsx"></script></body></html>`;
@@ -54,11 +54,11 @@ describe("PASSWORD_RESET_REDIRECT_URL policy", () => {
     );
   });
 
-  it("points at the custom domain (not the Lovable host)", () => {
+  it("points at the custom domain (not a hosting-provider subdomain)", () => {
     expect(PASSWORD_RESET_REDIRECT_URL.startsWith(CUSTOM_DOMAIN_ORIGIN)).toBe(
       true,
     );
-    expect(PASSWORD_RESET_REDIRECT_URL).not.toContain("lovable.app");
+    expect(PASSWORD_RESET_REDIRECT_URL).not.toContain("vercel.app");
   });
 
   it("includes the focus=password query so the dashboard opens the password card", () => {
@@ -71,10 +71,10 @@ describe("PASSWORD_RESET_REDIRECT_URL policy", () => {
 describe("probeResetPasswordOrigin", () => {
   it("passes when origin returns 200 with SPA shell", async () => {
     mockFetchOnce(() => new Response(SPA_SHELL_BODY, { status: 200 }));
-    const r = await probeResetPasswordOrigin(LOVABLE_ORIGIN);
+    const r = await probeResetPasswordOrigin(SECOND_ORIGIN);
     expect(r.status).toBe("pass");
     expect(r.httpStatus).toBe(200);
-    expect(r.url).toBe(`${LOVABLE_ORIGIN}/reset-password`);
+    expect(r.url).toBe(`${SECOND_ORIGIN}/reset-password`);
   });
 
   it("fails when origin returns 404 (missing SPA fallback)", async () => {
@@ -106,7 +106,7 @@ describe("probeResetPasswordOrigin", () => {
 describe("runResetPasswordOriginProbes — redirect-target enforcement", () => {
   it("flags any monitored origin pointing at traveloguex.com as fail", async () => {
     // Simulate the real-world breakage: custom domain serves 404 for
-    // /reset-password while the Lovable host serves the SPA shell.
+    // /reset-password while the second host serves the SPA shell.
     mockFetchOnce((input) => {
       const url = typeof input === "string" ? input : input.toString();
       if (url.startsWith(CUSTOM_DOMAIN_ORIGIN)) {
@@ -118,24 +118,24 @@ describe("runResetPasswordOriginProbes — redirect-target enforcement", () => {
     const { results, passCount, failCount } =
       await runResetPasswordOriginProbes([
         CUSTOM_DOMAIN_ORIGIN,
-        LOVABLE_ORIGIN,
+        SECOND_ORIGIN,
       ]);
 
     const customDomainResult = results.find(
       (r) => r.origin === CUSTOM_DOMAIN_ORIGIN,
     );
-    const lovableResult = results.find((r) => r.origin === LOVABLE_ORIGIN);
+    const secondResult = results.find((r) => r.origin === SECOND_ORIGIN);
 
     expect(customDomainResult?.status).toBe("fail");
-    expect(lovableResult?.status).toBe("pass");
+    expect(secondResult?.status).toBe("pass");
     expect(passCount).toBe(1);
     expect(failCount).toBe(1);
   });
 
-  it("passes cleanly when only the Lovable host is monitored", async () => {
+  it("passes cleanly when only the second host is monitored", async () => {
     mockFetchOnce(() => new Response(SPA_SHELL_BODY, { status: 200 }));
     const { passCount, failCount } = await runResetPasswordOriginProbes([
-      LOVABLE_ORIGIN,
+      SECOND_ORIGIN,
     ]);
     expect(passCount).toBe(1);
     expect(failCount).toBe(0);

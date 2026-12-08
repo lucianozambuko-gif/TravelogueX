@@ -442,8 +442,7 @@ const RouteHostingCheck = ({ settingsVersion = 0 }: RouteHostingCheckProps = {})
                     These deep links are returning 404 from the host instead of serving <code className="bg-background/50 px-1 rounded">index.html</code>.
                     Add <code className="bg-background/50 px-1 rounded">try_files $uri $uri/ /index.html;</code> (nginx) or an{" "}
                     <code className="bg-background/50 px-1 rounded">.htaccess</code> rewrite (Apache) on the affected host —
-                    or move the domain to Lovable hosting (<code className="bg-background/50 px-1 rounded">185.158.133.1</code>),
-                    which provides SPA fallback automatically.
+                    or host the domain on Vercel, whose rewrite in vercel.json provides SPA fallback automatically.
                   </p>
                 </div>
               </div>

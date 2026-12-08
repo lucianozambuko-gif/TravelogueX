@@ -15,6 +15,9 @@ import {
   type ResetPasswordOutcome,
 } from "@/lib/resetPasswordTracking";
 import { PASSWORD_RESET_REDIRECT_URL } from "@/lib/authConfig";
+import { SITE_URL } from "@/lib/siteUrl";
+
+const SITE_HOST = new URL(SITE_URL).host;
 import {
   clearRecoveryLockout,
   INITIAL_LOCATION_SEARCH,
@@ -699,7 +702,7 @@ const ResetPasswordPage = () => {
                   <li>
                     The link domain should be{" "}
                     <code className="font-mono text-foreground bg-muted/50 px-1 py-0.5 rounded">
-                      traveloguex.lovable.app
+                      {SITE_HOST}
                     </code>{" "}
                     — not a preview URL.
                   </li>
@@ -723,7 +726,7 @@ const ResetPasswordPage = () => {
                     you used to request it. Reset links work only once.
                   </li>
                   <li>
-                    If you land on a Lovable preview URL or see "link expired", request a fresh
+                    If you land on a preview URL or see "link expired", request a fresh
                     link below — older emails may use an outdated domain.
                   </li>
                 </ol>

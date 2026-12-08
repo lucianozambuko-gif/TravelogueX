@@ -34,8 +34,9 @@ serve(async (req) => {
       });
     }
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+    if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
+    const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
 
     const systemPrompt = `You generate SHORT travel teasers for a passionate-traveler directory. Your output is intentionally limited — a free preview that hints at a great trip without giving the full plan away.
 
@@ -52,14 +53,14 @@ Never include costs, prices, accommodation names, transport bookings, day-by-day
 
     const userPrompt = `Travel idea: ${rawQuery}\n\nGenerate a short teaser plan.`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        Authorization: `Bearer ${GEMINI_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: GEMINI_MODEL,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
@@ -98,7 +99,6 @@ Never include costs, prices, accommodation names, transport bookings, day-by-day
                   "highlights",
                   "difficulty",
                 ],
-                additionalProperties: false,
               },
             },
           },
