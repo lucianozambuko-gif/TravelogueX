@@ -560,8 +560,15 @@ const DashboardPage = () => {
           </div>
         ) : (
         <>
-        {/* Header */}
-        <div className="flex items-start justify-between mb-8">
+        {/* Header: photo banner */}
+        <div className="relative mb-8 overflow-hidden rounded-2xl">
+          <img
+            src="/images/halong.jpg"
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[hsl(210,25%,8%)]/95 via-[hsl(210,25%,8%)]/75 to-[hsl(210,25%,8%)]/30" />
+        <div className="relative flex flex-col gap-4 p-6 md:flex-row md:items-end md:justify-between md:p-8 md:pt-16 text-white">
           <div className="flex items-start gap-4">
             <MemberAvatar
               currentUrl={member.avatar_url}
@@ -576,9 +583,9 @@ const DashboardPage = () => {
               }}
             />
             <div>
-              <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-1">Dashboard</p>
-              <h1 className="font-display text-2xl font-bold text-foreground">Welcome, {member.full_name?.split(" ")[0]}</h1>
-              <p className="text-sm text-muted-foreground font-body mt-1">
+              <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-1">My TravelogueX</p>
+              <h1 className="font-display text-3xl md:text-4xl font-bold text-white">Welcome, {member.full_name?.split(" ")[0]}</h1>
+              <p className="text-sm text-white/80 font-body mt-1">
                 Member since {new Date(member.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
               </p>
               <div className="flex items-center gap-2 mt-2">
@@ -594,6 +601,7 @@ const DashboardPage = () => {
               <Plus className="h-4 w-4 mr-1.5" /> New Trip
             </Button>
           </Link>
+        </div>
         </div>
 
         {/* Shield Rating & Stats */}
@@ -915,13 +923,13 @@ const DashboardPage = () => {
         )}
 
         {/* Tabbed sections */}
-        <Tabs defaultValue="trips" className="mt-2">
-          <p className="md:hidden text-[10px] text-muted-foreground/80 font-body mb-1.5 flex items-center gap-1">
+        <Tabs defaultValue="trips" className="mt-2 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-6">
+          <p className="md:hidden lg:col-span-2 text-[10px] text-muted-foreground/80 font-body mb-1.5 flex items-center gap-1">
             <span aria-hidden>←</span> Swipe tabs for more options <span aria-hidden>→</span>
           </p>
-          <TabsList className="mb-4 flex-nowrap overflow-x-auto overflow-y-hidden scrollbar-none w-full justify-start md:flex-wrap md:overflow-x-visible">
-            <TabsTrigger value="trips" className="font-body text-xs gap-1.5"><FileText className="h-3 w-3" /> My Trips</TabsTrigger>
-            <TabsTrigger value="inquiries" className="font-body text-xs gap-1.5 relative">
+          <TabsList className="mb-4 flex-nowrap overflow-x-auto overflow-y-hidden scrollbar-none w-full justify-start md:flex-wrap md:overflow-x-visible lg:mb-0 lg:h-auto lg:flex-col lg:items-stretch lg:gap-0.5 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-2 lg:sticky lg:top-36">
+            <TabsTrigger value="trips" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><FileText className="h-3 w-3" /> My Trips</TabsTrigger>
+            <TabsTrigger value="inquiries" className="font-body text-xs gap-1.5 relative lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none">
               <MessageSquare className="h-3 w-3" /> Trip Inquiries
               {(realtimeUnread > 0) && (
                 <Badge className="ml-1 bg-destructive text-destructive-foreground text-[9px] px-1.5 py-0 min-w-[18px] h-[18px] flex items-center justify-center rounded-full">
@@ -929,14 +937,14 @@ const DashboardPage = () => {
                 </Badge>
               )}
             </TabsTrigger>
-            <TabsTrigger value="browse" className="font-body text-xs gap-1.5"><MapPin className="h-3 w-3" /> Browse Trips</TabsTrigger>
-            <TabsTrigger value="favorites" className="font-body text-xs gap-1.5"><Heart className="h-3 w-3" /> Favorites</TabsTrigger>
-            <TabsTrigger value="history" className="font-body text-xs gap-1.5"><Search className="h-3 w-3" /> Search History</TabsTrigger>
-            <TabsTrigger value="reviews" className="font-body text-xs gap-1.5"><ClipboardList className="h-3 w-3" /> Experience Reports</TabsTrigger>
-            <TabsTrigger value="gallery" className="font-body text-xs gap-1.5"><Image className="h-3 w-3" /> Gallery</TabsTrigger>
-            <TabsTrigger value="community" className="font-body text-xs gap-1.5"><Globe className="h-3 w-3" /> Community Posts</TabsTrigger>
+            <TabsTrigger value="browse" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><MapPin className="h-3 w-3" /> Browse Trips</TabsTrigger>
+            <TabsTrigger value="favorites" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><Heart className="h-3 w-3" /> Favorites</TabsTrigger>
+            <TabsTrigger value="history" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><Search className="h-3 w-3" /> Search History</TabsTrigger>
+            <TabsTrigger value="reviews" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><ClipboardList className="h-3 w-3" /> Experience Reports</TabsTrigger>
+            <TabsTrigger value="gallery" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><Image className="h-3 w-3" /> Gallery</TabsTrigger>
+            <TabsTrigger value="community" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><Globe className="h-3 w-3" /> Community Posts</TabsTrigger>
             {member && (
-              <TabsTrigger value="wallet" className="font-body text-xs gap-1.5"><Wallet className="h-3 w-3" /> Wallet</TabsTrigger>
+              <TabsTrigger value="wallet" className="font-body text-xs gap-1.5 lg:justify-start lg:px-3 lg:py-2.5 lg:text-sm lg:data-[state=active]:bg-accent/15 lg:data-[state=active]:text-accent lg:data-[state=active]:shadow-none"><Wallet className="h-3 w-3" /> Wallet</TabsTrigger>
             )}
           </TabsList>
 

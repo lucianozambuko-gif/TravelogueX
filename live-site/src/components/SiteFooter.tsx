@@ -8,7 +8,7 @@ const SiteFooter = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-2">
             <div className="flex items-center gap-2 mb-3 h-14">
-              <img src="/logo-travel.png" alt="TravelogueX" className="h-full aspect-square rounded-full p-[3px] bg-white object-contain" />
+              <img src="/logo-travel.png" alt="TravelogueX" className="h-full w-auto object-contain" />
               <span className="font-display text-base font-bold">TravelogueX</span>
             </div>
             <p className="text-sm text-card-foreground/70 max-w-sm leading-relaxed">

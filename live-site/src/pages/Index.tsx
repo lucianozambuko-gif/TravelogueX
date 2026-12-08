@@ -799,6 +799,80 @@ const Index = () => {
         </div>
       </section>
 
+      {/* Why travel with TravelogueX: photo cards */}
+      <section className="py-16 bg-background">
+        <div className="container">
+          <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-2">
+            Why travel with TravelogueX
+          </p>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-2">
+            Your next great story is waiting to be lived
+          </h2>
+          <p className="text-sm text-muted-foreground font-body mb-8 max-w-xl">
+            Every journey changes you. Document it, share it, and help the next traveler go further.
+          </p>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                img: "/images/forest.jpg",
+                title: "Document every journey",
+                desc: "Turn your trips into living travel stories that inspire others and build your reputation as a passionate traveler.",
+                quote: "The world is a book, and those who do not travel read only one page.",
+                cta: "Share a trip",
+                to: "/trip/new",
+              },
+              {
+                img: "/images/castle.jpg",
+                title: "Discover authentic places",
+                desc: "Find community-based tourism projects and local experiences that put money straight into the hands of local people.",
+                quote: "Travel far enough, you meet yourself.",
+                cta: "Explore community tourism",
+                to: "/community-tourism",
+              },
+              {
+                img: "/images/durban.jpg",
+                title: "Connect with real travelers",
+                desc: "Ask questions, join private groups and get advice from members who have already been where you are going.",
+                quote: "Alone we can travel fast; together we travel far.",
+                cta: "Meet the community",
+                to: "/directory",
+              },
+              {
+                img: "/images/airport.jpg",
+                title: "Plan smarter with AI",
+                desc: "Build a day-by-day plan in minutes, then book stays, flights and attractions in one place.",
+                quote: "Your dream trip starts with one decision: go.",
+                cta: "Try the AI Trip Builder",
+                to: "/ai-trip-builder",
+              },
+            ].map((card) => (
+              <Link
+                key={card.title}
+                to={card.to}
+                className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-accent/50"
+              >
+                <div className="aspect-[4/3] overflow-hidden">
+                  <img
+                    src={card.img}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col gap-2 p-5">
+                  <h3 className="font-display text-lg font-bold text-foreground">{card.title}</h3>
+                  <p className="text-sm text-muted-foreground font-body leading-relaxed">{card.desc}</p>
+                  <p className="text-xs italic text-accent/90 font-body">"{card.quote}"</p>
+                  <span className="mt-auto pt-2 text-sm font-semibold text-accent font-body">
+                    {card.cta} →
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="bg-secondary py-14">
         <motion.div

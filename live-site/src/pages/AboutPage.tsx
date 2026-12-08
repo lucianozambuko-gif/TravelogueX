@@ -17,7 +17,7 @@ const AboutPage = () => {
 
       <div className="container py-12 flex-1 max-w-3xl">
         <div className="flex items-center gap-2 mb-6 h-12">
-          <img src="/logo-travel.png" alt="TravelogueX" className="h-full aspect-square rounded-full p-[3px] bg-white object-contain" />
+          <img src="/logo-travel.png" alt="TravelogueX" className="h-full w-auto object-contain" />
           <h1 className="font-display text-2xl font-bold text-foreground">About TravelogueX</h1>
         </div>
 
