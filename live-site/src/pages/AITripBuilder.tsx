@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import SiteHeader from "@/components/SiteHeader";
+import PageBanner from "@/components/PageBanner";
 import SiteFooter from "@/components/SiteFooter";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import ClassificationPicker from "@/components/ClassificationPicker";
@@ -200,6 +201,7 @@ const AITripBuilder = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
+      <PageBanner image="/images/airport.jpg" title="Plan smarter with AI" subtitle="Tell us where, when and how you like to travel. We draft a full plan you can refine." />
 
       <div className="container py-8 flex-1 max-w-4xl">
         <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-accent transition-colors mb-6 font-body">
@@ -208,7 +210,7 @@ const AITripBuilder = () => {
 
         <div className="flex items-center gap-3 mb-2">
           <Sparkles className="h-6 w-6 text-accent" />
-          <h1 className="font-display text-2xl font-bold text-foreground">AI Trip Builder</h1>
+          <h2 className="font-display text-2xl font-bold text-foreground">AI Trip Builder</h2>
         </div>
         <p className="text-sm text-muted-foreground font-body mb-4">
           Design your ideal trip and let AI generate a complete, research-based travel plan.

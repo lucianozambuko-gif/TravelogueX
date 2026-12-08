@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import SiteHeader from "@/components/SiteHeader";
+import DashboardGroupsCard from "@/components/groups/DashboardGroupsCard";
 import SiteFooter from "@/components/SiteFooter";
 import TripCard from "@/components/TripCard";
 import MemberAvatar from "@/components/MemberAvatar";
@@ -923,6 +924,8 @@ const DashboardPage = () => {
         )}
 
         {/* Tabbed sections */}
+        <DashboardGroupsCard />
+
         <Tabs defaultValue="trips" className="mt-2 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-6">
           <p className="md:hidden lg:col-span-2 text-[10px] text-muted-foreground/80 font-body mb-1.5 flex items-center gap-1">
             <span aria-hidden>←</span> Swipe tabs for more options <span aria-hidden>→</span>

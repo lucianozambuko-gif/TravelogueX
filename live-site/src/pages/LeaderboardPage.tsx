@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import SiteHeader from "@/components/SiteHeader";
+import PageBanner from "@/components/PageBanner";
 import SiteFooter from "@/components/SiteFooter";
 import { TRIP_CLASSIFICATIONS } from "@/lib/mockData";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -76,6 +77,7 @@ const LeaderboardPage = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
+      <PageBanner image="/images/burj.jpg" title="Top travel storytellers" subtitle="The trips and authors our members rate most highly." />
 
       <div className="container py-8 flex-1">
         <div className="mb-8 pb-6 border-b border-border">
@@ -84,7 +86,7 @@ const LeaderboardPage = () => {
               <Trophy className="h-5 w-5 text-accent" />
             </div>
             <div>
-              <h1 className="font-display text-2xl font-bold text-foreground">Leaderboard</h1>
+              <h2 className="font-display text-2xl font-bold text-foreground">Leaderboard</h2>
               <p className="text-sm text-muted-foreground font-body">
                 Top trips and authors ranked by contributions.
               </p>

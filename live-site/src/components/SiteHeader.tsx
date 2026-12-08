@@ -68,17 +68,17 @@ const SiteHeader = () => {
     { label: "Members", href: "/directory" },
     { label: "Leaderboard", href: "/leaderboard" },
     { label: "Dashboard", href: "/dashboard" },
-    { label: "Messages", href: "/messages" },
+    { label: "Messages & Groups", href: "/messages" },
     { label: "About", href: "/about" },
     ...(isAdmin ? [{ label: "Admin", href: "/admin" }] : []),
   ];
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 shadow-sm">
-      <div className="container flex h-16 md:h-20 items-center justify-between py-2">
-        <Link to="/" className="flex items-center gap-2.5 h-12">
-          <img src="/logo-travel.png" alt="TravelogueX" className="h-full w-auto object-contain" />
-          <span className="font-display text-xl font-bold tracking-tight" style={{ color: "#EEA62B" }}>TravelogueX</span>
+      <div className="container flex h-20 md:h-24 items-center justify-between py-2">
+        <Link to="/" className="flex flex-col items-center justify-center leading-none" aria-label="TravelogueX home">
+          <img src="/brand/logo-mark-on-dark.png" alt="" className="h-10 md:h-12 w-auto object-contain" />
+          <span className="mt-1 font-display text-base md:text-lg font-bold tracking-tight" style={{ color: "#F5B03B" }}>TravelogueX</span>
         </Link>
 
 
@@ -136,9 +136,9 @@ const SiteHeader = () => {
             </SheetTrigger>
             <SheetContent side="right" className="w-72 bg-card border-border p-0">
               <div className="flex items-center justify-between p-4 border-b border-border">
-                <div className="flex items-center gap-2 h-12">
-                  <img src="/logo-travel.png" alt="TravelogueX" className="h-full w-auto object-contain" />
-                  <span className="font-display text-sm font-bold text-foreground">TravelogueX</span>
+                <div className="flex flex-col items-center leading-none">
+                  <img src="/brand/logo-mark-on-dark.png" alt="" className="h-9 w-auto object-contain" />
+                  <span className="mt-1 font-display text-sm font-bold" style={{ color: "#F5B03B" }}>TravelogueX</span>
                 </div>
               </div>
 
