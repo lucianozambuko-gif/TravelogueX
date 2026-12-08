@@ -34,15 +34,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-5 py-3 md:px-8">
         <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="TravelogueX home">
-          <span className="grid h-12 w-12 place-items-center rounded-full bg-white p-1">
-            <img
-              src={logo}
-              alt=""
-              width={36}
-              height={36}
-              className="h-full w-full object-contain"
-            />
-          </span>
+          <img src={logo} alt="" width={52} height={48} className="h-12 w-auto object-contain" />
           <span className="font-serif text-2xl font-bold text-primary">TravelogueX</span>
         </Link>
 

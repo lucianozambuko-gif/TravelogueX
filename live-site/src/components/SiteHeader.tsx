@@ -77,7 +77,7 @@ const SiteHeader = () => {
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 shadow-sm">
       <div className="container flex h-16 md:h-20 items-center justify-between py-2">
         <Link to="/" className="flex items-center gap-2.5 h-12">
-          <img src="/logo-travel.png" alt="TravelogueX" className="h-full aspect-square rounded-full p-[1px] object-contain" style={{ backgroundColor: "#FFFFFF" }} />
+          <img src="/logo-travel.png" alt="TravelogueX" className="h-full w-auto object-contain" />
           <span className="font-display text-xl font-bold tracking-tight" style={{ color: "#EEA62B" }}>TravelogueX</span>
         </Link>
 
@@ -137,7 +137,7 @@ const SiteHeader = () => {
             <SheetContent side="right" className="w-72 bg-card border-border p-0">
               <div className="flex items-center justify-between p-4 border-b border-border">
                 <div className="flex items-center gap-2 h-12">
-                  <img src="/logo-travel.png" alt="TravelogueX" className="h-full aspect-square rounded-full p-[1px] object-contain" style={{ backgroundColor: "#FFFFFF" }} />
+                  <img src="/logo-travel.png" alt="TravelogueX" className="h-full w-auto object-contain" />
                   <span className="font-display text-sm font-bold text-foreground">TravelogueX</span>
                 </div>
               </div>
