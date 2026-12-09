@@ -25,6 +25,7 @@ import { getCitiesForCountry } from "@/lib/cities";
 import { COMMON_CURRENCIES } from "@/lib/countryCurrency";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { AFFILIATE_REL, BOOKING_PARTNERS, AFFILIATES, attractionPartner, transportPartner, cleanSourceTitle } from "@/lib/affiliates";
+import BookingOffer, { PartnerTag, BookButton } from "@/components/trips/BookingOffer";
 
 const TRANSPORT_TYPES = [
   { value: "flight", label: "Flight" },
@@ -38,7 +39,7 @@ const TRANSPORT_TYPES = [
 
 const CURRENCY_OPTIONS = COMMON_CURRENCIES.map((c) => c.code);
 
-interface AttractionItem { name: string; tripAdvisorUrl?: string; notes?: string }
+interface AttractionItem { name: string; tripAdvisorUrl?: string; notes?: string; estimatedPrice?: number }
 interface AccommodationItem { name: string; location: string; pricePerNight: number; url: string; tripAdvisorUrl?: string }
 interface FoodItem { name: string; cuisine: string; priceRange: string; notes: string; url: string; tripAdvisorUrl?: string }
 interface ResearchSource { label: string; title: string; url: string }
@@ -51,7 +52,7 @@ export interface TripPlan {
   transport: string[];
   totalCost: number;
   researchSources?: ResearchSource[];
-  mainTransportLinks: { service: string; url: string; notes: string }[];
+  mainTransportLinks: { service: string; url: string; notes: string; estimatedCost?: number }[];
   itinerary: {
     dayNumber: number;
     locations: string[];
@@ -549,22 +550,16 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
               {plan.mainTransportLinks.map((link, i) => (
-                <div key={i} className="bg-card border border-border rounded p-2 text-xs flex items-center justify-between">
-                  <div>
-                    <p className="font-medium text-foreground">{link.service}</p>
-                    <p className="text-muted-foreground">{link.notes}</p>
-                  </div>
-                  {(() => {
-                    const p = transportPartner(link.service, link.notes);
-                    return (
-                      <a href={p.url} target="_blank" rel={AFFILIATE_REL} className="inline-flex items-center gap-1 text-accent hover:text-accent/80 ml-2 shrink-0 text-[11px] underline underline-offset-2">
-                        <ExternalLink className="h-3 w-3" /> Book on {p.name}
-                      </a>
-                    );
-                  })()}
-                </div>
+                <BookingOffer
+                  key={i}
+                  title={link.service}
+                  subtitle={link.notes}
+                  price={link.estimatedCost ? fmt(link.estimatedCost) : undefined}
+                  priceSuffix=" pp"
+                  partner={transportPartner(link.service, link.notes)}
+                />
               ))}
             </div>
           </CardContent>
@@ -579,25 +574,21 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
               <Ticket className="h-4 w-4 text-accent" /> Book the highlights
             </CardTitle>
             <p className="text-[11px] text-muted-foreground font-body">
-              The places this plan is built around. Tap one to find tickets and tours.
+              The places this plan is built around, with the partner each booking goes through.
             </p>
           </CardHeader>
           <CardContent>
-            <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+            <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {plan.researchSources.slice(0, 16).map((src, i) => {
                 const name = cleanSourceTitle(src.label, src.title);
                 const p = attractionPartner(name);
                 return (
-                  <li key={i} className="text-xs">
-                    <a
-                      href={p.url}
-                      target="_blank"
-                      rel={AFFILIATE_REL}
-                      className="inline-flex items-start gap-1 text-accent hover:text-accent/80 underline underline-offset-2"
-                    >
-                      <ExternalLink className="h-3 w-3 mt-0.5 shrink-0" />
-                      <span>{name}<span className="text-muted-foreground no-underline ml-1">· {p.name}</span></span>
-                    </a>
+                  <li key={i} className="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="text-sm text-foreground truncate">{name}</p>
+                      <div className="mt-1"><PartnerTag partner={p} /></div>
+                    </div>
+                    <BookButton partner={p} label={p === AFFILIATES.tiqets ? "Tickets" : "Tours"} />
                   </li>
                 );
               })}
@@ -624,12 +615,13 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
                 href={p.url}
                 target="_blank"
                 rel={AFFILIATE_REL}
-                className="group rounded-md border border-border bg-card p-3 min-h-[72px] hover:border-accent/60 transition-colors"
+                className="group rounded-md border bg-card p-3 min-h-[72px] transition-colors hover:brightness-110"
+                style={{ borderColor: `${p.color}66`, borderTopWidth: 3, borderTopColor: p.color }}
               >
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                   {p.category === "eSIM" ? <Smartphone className="h-3 w-3" /> : null}{p.category}
                 </p>
-                <p className="font-display font-semibold text-sm text-foreground group-hover:text-accent">{p.name}</p>
+                <p className="font-display font-semibold text-sm" style={{ color: p.color }}>{p.name}</p>
                 <p className="text-[11px] text-muted-foreground leading-snug">{p.blurb}</p>
               </a>
             ))}
@@ -688,31 +680,10 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
 
             {plan.itinerary?.map((day) => (
               <TabsContent key={day.dayNumber} value={`day-${day.dayNumber}`} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                   <div>
                     <p className="font-medium text-foreground text-xs mb-1 flex items-center gap-1"><MapPin className="h-3 w-3" /> Locations</p>
                     <p className="text-muted-foreground text-xs">{day.locations?.join(", ") || "—"}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-foreground text-xs mb-1">Attractions</p>
-                    {Array.isArray(day.attractions) && day.attractions.length > 0 ? (
-                      <ul className="space-y-1">
-                        {day.attractions.map((a, idx) => {
-                          const item = typeof a === "string" ? { name: a } : a;
-                          const p = attractionPartner(item.name);
-                          return (
-                            <li key={idx} className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-1">
-                              <span>{item.name}</span>
-                              <a href={p.url} target="_blank" rel={AFFILIATE_REL} className="text-accent hover:text-accent/80 inline-flex items-center gap-0.5 text-[10px] underline underline-offset-2">
-                                <ExternalLink className="h-2.5 w-2.5" /> {p === AFFILIATES.tiqets ? "Tickets" : "Tours"} on {p.name}
-                              </a>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : (
-                      <p className="text-muted-foreground text-xs">—</p>
-                    )}
                   </div>
                   <div>
                     <p className="font-medium text-foreground text-xs mb-1">Activities</p>
@@ -724,31 +695,48 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
                   <p className="text-xs text-muted-foreground bg-secondary/30 rounded p-2 italic">{day.notes}</p>
                 )}
 
+                {/* Attractions, each bookable through a partner */}
+                {Array.isArray(day.attractions) && day.attractions.length > 0 && (
+                  <div>
+                    <p className="font-medium text-foreground text-xs mb-2 flex items-center gap-1">
+                      <Ticket className="h-3 w-3 text-accent" /> Attractions & experiences
+                    </p>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+                      {day.attractions.map((a, idx) => {
+                        const item: AttractionItem = typeof a === "string" ? { name: a } : a;
+                        const p = attractionPartner(item.name);
+                        return (
+                          <BookingOffer
+                            key={idx}
+                            title={item.name}
+                            subtitle={item.notes}
+                            price={item.estimatedPrice ? fmt(item.estimatedPrice) : undefined}
+                            priceSuffix=" pp"
+                            partner={p}
+                            buttonLabel={p === AFFILIATES.tiqets ? "Tickets" : "Book"}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Transport between locations */}
                 {day.transportBetweenLocations && day.transportBetweenLocations.length > 0 ? (
                   <div>
                     <p className="font-medium text-foreground text-xs mb-2 flex items-center gap-1">
                       <Train className="h-3 w-3 text-accent" /> Transport Between Locations
                     </p>
-                    <div className="space-y-1.5">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
                       {day.transportBetweenLocations.map((t, i) => (
-                        <div key={i} className="bg-accent/5 border border-accent/20 rounded p-2 text-xs flex items-center justify-between">
-                          <div>
-                            <p className="font-medium text-foreground">{t.from} → {t.to}</p>
-                            <p className="text-muted-foreground">
-                              <span className="font-medium text-accent">{t.mode}</span>
-                              {t.service ? ` · ${t.service}` : ""}{t.duration ? ` · ~${t.duration}` : ""}{t.cost ? ` · ${fmt(t.cost)}` : ""}
-                            </p>
-                          </div>
-                          {(() => {
-                            const p = transportPartner(t.mode, t.service);
-                            return (
-                              <a href={p.url} target="_blank" rel={AFFILIATE_REL} className="inline-flex items-center gap-1 text-accent hover:text-accent/80 ml-2 shrink-0 text-[10px] underline underline-offset-2">
-                                <ExternalLink className="h-3 w-3" /> Book on {p.name}
-                              </a>
-                            );
-                          })()}
-                        </div>
+                        <BookingOffer
+                          key={i}
+                          title={`${t.from} → ${t.to}`}
+                          subtitle={[t.mode, t.service, t.duration ? `~${t.duration}` : ""].filter(Boolean).join(" · ")}
+                          price={t.cost ? fmt(t.cost) : undefined}
+                          priceSuffix=" pp"
+                          partner={transportPartner(t.mode, t.service)}
+                        />
                       ))}
                     </div>
                   </div>
