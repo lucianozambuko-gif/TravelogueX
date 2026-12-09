@@ -9,6 +9,7 @@ import { Sparkles, Lock, MapPin, Calendar, Sun, Mountain, AlertTriangle, Loader2
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
+import { useFreeTrips } from "@/hooks/useFreeTrips";
 
 export interface QuickTripTeaser {
   title: string;
@@ -30,8 +31,17 @@ interface QuickTripModalProps {
 const QuickTripModal = ({ open, onOpenChange, query, onTeaserReady }: QuickTripModalProps) => {
   const { user } = useAuth();
   const { isPaid } = useIsViewerPaid();
-  const upgradeHref = isPaid ? "/ai-trip-builder" : user ? "/subscription?plan=subscription" : "/register";
-  const upgradeLabel = isPaid ? "Build the full plan" : user ? "Upgrade to unlock" : "Get the full plan";
+  const { remaining } = useFreeTrips();
+  // Members get 2 full plans free; after that the full plan needs premium.
+  const canBuild = isPaid || (!!user && remaining > 0);
+  const upgradeHref = canBuild ? "/ai-trip-builder" : user ? "/subscription?plan=subscription" : "/register";
+  const upgradeLabel = isPaid
+    ? "Build the full plan"
+    : user
+    ? remaining > 0
+      ? `Build it free (${remaining} left)`
+      : "Upgrade to unlock"
+    : "Get 2 full plans free";
   const [teaser, setTeaser] = useState<QuickTripTeaser | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -206,18 +216,20 @@ const QuickTripModal = ({ open, onOpenChange, query, onTeaserReady }: QuickTripM
             <div className="rounded-lg border border-border bg-muted/30 p-4">
               <div className="flex items-start gap-3">
                 <div className="h-8 w-8 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
-                  {isPaid ? <Sparkles className="h-4 w-4 text-accent" /> : <Lock className="h-4 w-4 text-accent" />}
+                  {canBuild ? <Sparkles className="h-4 w-4 text-accent" /> : <Lock className="h-4 w-4 text-accent" />}
                 </div>
                 <div className="flex-1">
                   <h4 className="font-display text-sm font-bold text-foreground">
-                    {isPaid ? "Ready for the full plan?" : "Want the full plan?"}
+                    {canBuild ? "Ready for the full plan?" : "Want the full plan?"}
                   </h4>
                   <p className="text-xs text-muted-foreground font-body mt-1 leading-relaxed">
                     {isPaid
                       ? "As a premium member you can build a day-by-day itinerary with costs, transport bookings, accommodation picks and food recommendations in the AI Trip Builder."
+                      : user && remaining > 0
+                      ? "Your free trial includes full plans: day-by-day itinerary, costs, bookings, stays and food tips."
                       : user
-                      ? "Upgrade to premium to unlock a day-by-day itinerary, costs, transport bookings, accommodation picks, and food recommendations with the AI Trip Builder."
-                      : "Sign up to unlock a day-by-day itinerary, costs, transport bookings, accommodation picks, and food recommendations with the AI Trip Builder."}
+                      ? "You've used your 2 free plans. Upgrade to premium to unlock a day-by-day itinerary, costs, transport bookings, accommodation picks, and food recommendations with the AI Trip Builder."
+                      : "Sign up with just your email and phone. Your first 2 full plans are free, no card needed."}
                   </p>
                   <div className="flex flex-col sm:flex-row gap-2 mt-3">
                     <Button asChild size="sm" className="bg-accent text-accent-foreground hover:bg-gold-dark font-body">
