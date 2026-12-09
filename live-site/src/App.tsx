@@ -36,7 +36,6 @@ import RecoveryRouteGuard from "./components/RecoveryRouteGuard";
 import ScrollToTop from "./components/ScrollToTop";
 import InstallPrompt from "./components/InstallPrompt";
 import AppErrorBoundary from "./components/AppErrorBoundary";
-import AutoFullscreen from "./components/AutoFullscreen";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -92,7 +91,6 @@ const App = () => (
             </Routes>
             <ScrollToTop />
             <InstallPrompt />
-            <AutoFullscreen />
             
           </BrowserRouter>
         </TooltipProvider>
