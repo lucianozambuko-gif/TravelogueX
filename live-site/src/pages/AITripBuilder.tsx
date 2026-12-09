@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Sparkles, Loader2, MapPin, Utensils, Hotel, Lightbulb, DollarSign, Calendar, Plus, Trash2, X, ExternalLink, AlertTriangle, Train } from "lucide-react";
+import { ArrowLeft, Sparkles, Loader2, MapPin, Utensils, Hotel, Lightbulb, DollarSign, Calendar, Plus, Trash2, X, ExternalLink, AlertTriangle, Train, Ticket, Smartphone, Plane } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -24,6 +24,7 @@ import CountryPicker from "@/components/CountryPicker";
 import { getCitiesForCountry } from "@/lib/cities";
 import { COMMON_CURRENCIES } from "@/lib/countryCurrency";
 import { useCurrency } from "@/contexts/CurrencyContext";
+import { AFFILIATE_REL, BOOKING_PARTNERS, AFFILIATES, attractionPartner, transportPartner, cleanSourceTitle } from "@/lib/affiliates";
 
 const TRANSPORT_TYPES = [
   { value: "flight", label: "Flight" },
@@ -555,11 +556,14 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
                     <p className="font-medium text-foreground">{link.service}</p>
                     <p className="text-muted-foreground">{link.notes}</p>
                   </div>
-                  {link.url && (
-                    <a href={link.url} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent/80 ml-2 shrink-0">
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  )}
+                  {(() => {
+                    const p = transportPartner(link.service, link.notes);
+                    return (
+                      <a href={p.url} target="_blank" rel={AFFILIATE_REL} className="inline-flex items-center gap-1 text-accent hover:text-accent/80 ml-2 shrink-0 text-[11px] underline underline-offset-2">
+                        <ExternalLink className="h-3 w-3" /> Book on {p.name}
+                      </a>
+                    );
+                  })()}
                 </div>
               ))}
             </div>
@@ -567,37 +571,72 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
         </Card>
       )}
 
-      {/* TripAdvisor research sources — gives travellers a one-click way to
-          verify the live source data the AI was grounded on. */}
+      {/* Highlights the plan is built around, each linked to a booking partner. */}
       {plan.researchSources && plan.researchSources.length > 0 && (
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <ExternalLink className="h-4 w-4 text-accent" /> TripAdvisor Research Sources
+              <Ticket className="h-4 w-4 text-accent" /> Book the highlights
             </CardTitle>
             <p className="text-[11px] text-muted-foreground font-body">
-              Top live results retrieved from tripadvisor.co.za and used to ground this trip plan.
+              The places this plan is built around. Tap one to find tickets and tours.
             </p>
           </CardHeader>
           <CardContent>
             <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
-              {plan.researchSources.slice(0, 16).map((src, i) => (
-                <li key={i} className="text-xs">
-                  <a
-                    href={src.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-start gap-1 text-accent hover:text-accent/80 underline underline-offset-2"
-                  >
-                    <ExternalLink className="h-3 w-3 mt-0.5 shrink-0" />
-                    <span><span className="text-muted-foreground mr-1">[{src.label}]</span>{src.title}</span>
-                  </a>
-                </li>
-              ))}
+              {plan.researchSources.slice(0, 16).map((src, i) => {
+                const name = cleanSourceTitle(src.label, src.title);
+                const p = attractionPartner(name);
+                return (
+                  <li key={i} className="text-xs">
+                    <a
+                      href={p.url}
+                      target="_blank"
+                      rel={AFFILIATE_REL}
+                      className="inline-flex items-start gap-1 text-accent hover:text-accent/80 underline underline-offset-2"
+                    >
+                      <ExternalLink className="h-3 w-3 mt-0.5 shrink-0" />
+                      <span>{name}<span className="text-muted-foreground no-underline ml-1">· {p.name}</span></span>
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </CardContent>
         </Card>
       )}
+
+      {/* Booking partners */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Plane className="h-4 w-4 text-accent" /> Book your trip
+          </CardTitle>
+          <p className="text-[11px] text-muted-foreground font-body">
+            Flights, transfers, tours, tickets and mobile data from our travel partners.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            {BOOKING_PARTNERS.map((p) => (
+              <a
+                key={p.id}
+                href={p.url}
+                target="_blank"
+                rel={AFFILIATE_REL}
+                className="group rounded-md border border-border bg-card p-3 min-h-[72px] hover:border-accent/60 transition-colors"
+              >
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                  {p.category === "eSIM" ? <Smartphone className="h-3 w-3" /> : null}{p.category}
+                </p>
+                <p className="font-display font-semibold text-sm text-foreground group-hover:text-accent">{p.name}</p>
+                <p className="text-[11px] text-muted-foreground leading-snug">{p.blurb}</p>
+              </a>
+            ))}
+          </div>
+          <p className="mt-2 text-[10px] text-muted-foreground">TravelogueX may earn a commission when you book through these links, at no extra cost to you.</p>
+        </CardContent>
+      </Card>
 
       {/* Budget Breakdown */}
       {plan.budgetBreakdown && (
@@ -659,13 +698,13 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
                     {Array.isArray(day.attractions) && day.attractions.length > 0 ? (
                       <ul className="space-y-1">
                         {day.attractions.map((a, idx) => {
-                          const item = typeof a === "string" ? { name: a, tripAdvisorUrl: undefined as string | undefined } : a;
-                          const taUrl = item.tripAdvisorUrl || `https://www.tripadvisor.co.za/Search?q=${encodeURIComponent(item.name)}`;
+                          const item = typeof a === "string" ? { name: a } : a;
+                          const p = attractionPartner(item.name);
                           return (
-                            <li key={idx} className="text-xs text-muted-foreground inline-flex items-center gap-1">
+                            <li key={idx} className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-1">
                               <span>{item.name}</span>
-                              <a href={taUrl} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent/80 inline-flex items-center gap-0.5 text-[10px] underline underline-offset-2">
-                                <ExternalLink className="h-2.5 w-2.5" /> TripAdvisor
+                              <a href={p.url} target="_blank" rel={AFFILIATE_REL} className="text-accent hover:text-accent/80 inline-flex items-center gap-0.5 text-[10px] underline underline-offset-2">
+                                <ExternalLink className="h-2.5 w-2.5" /> {p === AFFILIATES.tiqets ? "Tickets" : "Tours"} on {p.name}
                               </a>
                             </li>
                           );
@@ -701,11 +740,14 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
                               {t.service ? ` · ${t.service}` : ""}{t.duration ? ` · ~${t.duration}` : ""}{t.cost ? ` · ${fmt(t.cost)}` : ""}
                             </p>
                           </div>
-                          {t.url && (
-                            <a href={t.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent hover:text-accent/80 ml-2 shrink-0 text-[10px] underline underline-offset-2">
-                              <ExternalLink className="h-3 w-3" /> Book
-                            </a>
-                          )}
+                          {(() => {
+                            const p = transportPartner(t.mode, t.service);
+                            return (
+                              <a href={p.url} target="_blank" rel={AFFILIATE_REL} className="inline-flex items-center gap-1 text-accent hover:text-accent/80 ml-2 shrink-0 text-[10px] underline underline-offset-2">
+                                <ExternalLink className="h-3 w-3" /> Book on {p.name}
+                              </a>
+                            );
+                          })()}
                         </div>
                       ))}
                     </div>
