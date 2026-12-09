@@ -20,6 +20,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import ClassificationPicker from "@/components/ClassificationPicker";
 import { supabase } from "@/integrations/supabase/client";
+import { getEdgeFunctionErrorMessage } from "@/lib/edgeFunctionError";
 import { getClassificationLabel } from "@/lib/mockData";
 import { COUNTRIES_LIST } from "@/lib/countries";
 import CountryPicker from "@/components/CountryPicker";
@@ -219,7 +220,7 @@ const AITripBuilder = () => {
       console.error("Generation error:", err);
       toast({
         title: "Generation failed",
-        description: err.message || "Something went wrong. Please try again.",
+        description: await getEdgeFunctionErrorMessage(err, "Something went wrong. Please try again."),
         variant: "destructive",
       });
     } finally {

@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
 import { useFreeTrips } from "@/hooks/useFreeTrips";
+import { getEdgeFunctionErrorMessage } from "@/lib/edgeFunctionError";
 
 export interface QuickTripTeaser {
   title: string;
@@ -61,13 +62,17 @@ const QuickTripModal = ({ open, onOpenChange, query, onTeaserReady }: QuickTripM
       if (cancelledRef.current) return;
       if (fnErr) throw fnErr;
       if (data?.error) throw new Error(data.error);
-      if (!data?.teaser) throw new Error("No teaser returned");
+      if (!data?.teaser) throw new Error("The AI didn't return a preview this time. Please tap Generate again.");
       const t = data.teaser as QuickTripTeaser;
       setTeaser(t);
       onTeaserReady?.(query, t);
     } catch (e: any) {
       if (cancelledRef.current) return;
-      setError(e?.message || "Could not generate a teaser. Please try again.");
+      // supabase-js hides the function's own message behind "Edge Function
+      // returned a non-2xx status code"; read the real reason instead.
+      const message = await getEdgeFunctionErrorMessage(e, "Could not generate a teaser. Please try again.");
+      if (cancelledRef.current) return;
+      setError(message);
     } finally {
       if (!cancelledRef.current) setLoading(false);
     }
@@ -119,7 +124,7 @@ const QuickTripModal = ({ open, onOpenChange, query, onTeaserReady }: QuickTripM
             </span>
           </div>
           <DialogTitle className="font-display text-xl text-foreground text-left">
-            {loading ? "Generating your trip preview…" : error ? "Generation failed" : teaser?.title || "Trip preview"}
+            {loading ? "Generating your trip preview…" : error ? "We couldn't draft this trip yet" : teaser?.title || "Trip preview"}
           </DialogTitle>
         </DialogHeader>
 
