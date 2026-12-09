@@ -347,7 +347,7 @@ async function aiErrorResponse(fn: string, res: Response): Promise<Response> {
   });
 }
 
-serve(async (req) => {
+async function buildTrip(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
@@ -583,4 +583,56 @@ The traveller wants to visit ALL listed destinations. Distribute days across all
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
+}
+
+// ─── Free trial gate ─────────────────────────────────────────────────
+// Premium members build unlimited plans. Everyone else gets 2 free plans
+// (counted in ai_trip_credits). A free plan is given back if generation fails.
+const FREE_TRIP_LIMIT = 2;
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const service = getServiceClient();
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!service || !token) return json({ error: "Please sign in to build a trip plan." }, 401);
+
+  const { data: userData, error: userErr } = await service.auth.getUser(token);
+  const userId = userData?.user?.id;
+  if (userErr || !userId) return json({ error: "Please sign in to build a trip plan." }, 401);
+
+  let claim = "premium";
+  const { data: claimed, error: claimErr } = await service.rpc("claim_ai_trip", { p_user_id: userId });
+  if (claimErr) {
+    // Don't lock members out if the counter is unavailable; log it so it gets fixed.
+    console.error("claim_ai_trip failed:", claimErr.message);
+  } else {
+    claim = String(claimed);
+  }
+
+  if (claim === "limit") {
+    return json(
+      {
+        error: `You've used your ${FREE_TRIP_LIMIT} free trip plans. Upgrade to premium to keep planning.`,
+        code: "FREE_LIMIT",
+      },
+      402,
+    );
+  }
+
+  let res: Response;
+  try {
+    res = await buildTrip(req);
+  } catch (e) {
+    console.error("ai-trip-builder error:", e);
+    res = json({ error: "Unknown error" }, 500);
+  }
+  if (!res.ok && claim === "free") {
+    const { error: refundErr } = await service.rpc("refund_ai_trip", { p_user_id: userId });
+    if (refundErr) console.error("refund_ai_trip failed:", refundErr.message);
+  }
+  return res;
 });

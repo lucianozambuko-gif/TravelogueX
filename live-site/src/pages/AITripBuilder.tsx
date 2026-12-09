@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Sparkles, Loader2, MapPin, Utensils, Hotel, Lightbulb, DollarSign, Calendar, Plus, Trash2, X, ExternalLink, AlertTriangle, Train, Ticket, Smartphone, Plane } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { useFreeTrips, FREE_TRIPS_QUERY_KEY } from "@/hooks/useFreeTrips";
+import { ArrowLeft, Gift, Lock, Sparkles, Loader2, MapPin, Utensils, Hotel, Lightbulb, DollarSign, Calendar, Plus, Trash2, X, ExternalLink, AlertTriangle, Train, Ticket, Smartphone, Plane } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -81,6 +83,9 @@ const AITripBuilder = () => {
   const { toast } = useToast();
   const { user } = useAuth();
   const { currency: detectedCurrency } = useCurrency();
+  const queryClient = useQueryClient();
+  const freeTrips = useFreeTrips();
+  const outOfFreeTrips = !!user && !freeTrips.loading && !freeTrips.unlimited && freeTrips.remaining <= 0;
 
   // Form state
   const [departureCountry, setDepartureCountry] = useState("");
@@ -138,6 +143,11 @@ const AITripBuilder = () => {
       return;
     }
 
+    if (outOfFreeTrips) {
+      navigate("/subscription?plan=subscription");
+      return;
+    }
+
     const validDestinations = destinations.filter((d) => d.country);
     const departureText = departureCity === "Other" ? departureCustomCity : departureCity;
     const departure = departureText ? `${departureText}, ${departureCountry}` : departureCountry;
@@ -173,8 +183,24 @@ const AITripBuilder = () => {
         },
       });
 
-      if (error) throw error;
+      if (error) {
+        // Non-2xx: read the message the function sent (e.g. free trips used up).
+        let body: any = null;
+        try {
+          body = await (error as any).context?.json?.();
+        } catch {
+          // not JSON
+        }
+        if (body?.code === "FREE_LIMIT") {
+          queryClient.invalidateQueries({ queryKey: [FREE_TRIPS_QUERY_KEY] });
+          toast({ title: "Your 2 free trips are used", description: body.error });
+          navigate("/subscription?plan=subscription");
+          return;
+        }
+        throw new Error(body?.error || error.message);
+      }
       if (data?.error) throw new Error(data.error);
+      queryClient.invalidateQueries({ queryKey: [FREE_TRIPS_QUERY_KEY] });
 
       setTripPlan(data.tripPlan);
 
@@ -231,6 +257,38 @@ const AITripBuilder = () => {
               to use the AI Trip Builder.
             </AlertDescription>
           </Alert>
+        )}
+
+        {user && !freeTrips.loading && !freeTrips.unlimited && (
+          <div
+            className={`mb-6 flex items-center gap-3 rounded-lg border p-3 ${
+              outOfFreeTrips ? "border-destructive/40 bg-destructive/5" : "border-accent/40 bg-accent/10"
+            }`}
+          >
+            <div className="h-9 w-9 shrink-0 rounded-full bg-accent/20 flex items-center justify-center">
+              {outOfFreeTrips ? <Lock className="h-4 w-4 text-accent" /> : <Gift className="h-4 w-4 text-accent" />}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground font-body">
+                {outOfFreeTrips
+                  ? "Your 2 free trips are used"
+                  : `${freeTrips.remaining} of ${freeTrips.limit} free trips left`}
+              </p>
+              <div className="mt-1.5 flex gap-1" aria-hidden>
+                {Array.from({ length: freeTrips.limit }).map((_, i) => (
+                  <span
+                    key={i}
+                    className={`h-1.5 flex-1 rounded-full ${i < freeTrips.remaining ? "bg-accent" : "bg-muted-foreground/25"}`}
+                  />
+                ))}
+              </div>
+            </div>
+            {outOfFreeTrips && (
+              <Button asChild size="sm" className="bg-accent text-accent-foreground hover:bg-gold-dark shrink-0">
+                <Link to="/subscription?plan=subscription">Upgrade</Link>
+              </Button>
+            )}
+          </div>
         )}
 
         <Alert className="mb-8 border-amber-500/30 bg-amber-500/5">
@@ -465,10 +523,17 @@ const AITripBuilder = () => {
                   Generating Your Trip Plan...
                 </>
               ) : (
-                <>
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  Generate Trip Proposal
-                </>
+                outOfFreeTrips ? (
+                  <>
+                    <Lock className="h-4 w-4 mr-2" />
+                    Upgrade to build more trips
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4 mr-2" />
+                    Generate Trip Proposal
+                  </>
+                )
               )}
             </Button>
           </form>
