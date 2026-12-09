@@ -2,6 +2,8 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import CountryPicker from "@/components/CountryPicker";
+import { TouchSelect } from "@/components/TouchPicker";
+import { COUNTRIES_LIST } from "@/lib/countries";
 import {
   CATEGORY_CONSENT_TEXT,
   CATEGORY_CONSENT_TITLE,
@@ -65,10 +67,13 @@ const ProfileCategoryFields = ({
 
       <div>
         <Label className="text-xs font-medium mb-1 block">Country You Are Currently In</Label>
-        <CountryPicker
-          selected={currentCountry ? [currentCountry] : []}
-          onToggle={(c) => onCurrentCountryChange(currentCountry === c ? "" : c)}
+        <TouchSelect
+          options={COUNTRIES_LIST.map((c) => ({ value: c, label: c }))}
+          value={currentCountry}
+          onChange={onCurrentCountryChange}
+          title="Where are you now?"
           placeholder="Select your current country..."
+          searchPlaceholder="Search countries…"
         />
       </div>
 
@@ -77,7 +82,10 @@ const ProfileCategoryFields = ({
         <CountryPicker
           selected={languages}
           onToggle={toggleLanguage}
+          onChange={onLanguagesChange}
           countries={LANGUAGES_LIST}
+          title="Languages you speak"
+          searchPlaceholder="Search languages…"
           placeholder="Select languages..."
         />
       </div>

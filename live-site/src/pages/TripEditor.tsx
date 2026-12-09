@@ -251,7 +251,7 @@ const TripEditor = () => {
             <div className="grid grid-cols-1 gap-5">
               <div>
                 <Label className="text-sm font-medium">Countries you visited</Label>
-                <p className="text-xs text-muted-foreground mb-2">Tap to add one at a time</p>
+                <p className="text-xs text-muted-foreground mb-2">Tick all that apply, then press OK</p>
                 <CountryPicker
                   selected={selectedCountries}
                   onToggle={(c) => setSelectedCountries((prev) => (prev.includes(c) ? prev.filter((v) => v !== c) : [...prev, c]))}
@@ -328,7 +328,7 @@ const TripEditor = () => {
           {/* Classifications */}
           <section className="bg-card border border-border rounded-lg p-4 sm:p-6">
             <h3 className="font-display text-base font-semibold text-foreground mb-1">Type of travel</h3>
-            <p className="text-xs text-muted-foreground mb-3">Pick up to 5, one at a time</p>
+            <p className="text-xs text-muted-foreground mb-3">Pick up to 5</p>
 
             <ClassificationPicker selected={selectedClassifications} onToggle={toggleClassification} max={5} />
           </section>
