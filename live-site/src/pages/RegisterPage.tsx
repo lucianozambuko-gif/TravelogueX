@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -18,6 +18,7 @@ import ClassificationPicker from "@/components/ClassificationPicker";
 import CountryPicker from "@/components/CountryPicker";
 import ProfileCategoryFields from "@/components/ProfileCategoryFields";
 import { useCurrency } from "@/contexts/CurrencyContext";
+import { PROFILE_CATEGORIES } from "@/lib/profileCategories";
 
 const RegisterPage = () => {
   const { currency: detectedCurrency } = useCurrency();
@@ -29,7 +30,11 @@ const RegisterPage = () => {
   const [description, setDescription] = useState("");
   const [selectedClassifications, setSelectedClassifications] = useState<string[]>([]);
   const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
-  const [profileCategory, setProfileCategory] = useState("traveler");
+  const [searchParams] = useSearchParams();
+  const portalParam = searchParams.get("portal");
+  const [profileCategory, setProfileCategory] = useState(
+    PROFILE_CATEGORIES.some((c) => c.value === portalParam) ? (portalParam as string) : "traveler"
+  );
   const [currentCountry, setCurrentCountry] = useState("");
   const [languages, setLanguages] = useState<string[]>([]);
   const [categoryConsent, setCategoryConsent] = useState(false);

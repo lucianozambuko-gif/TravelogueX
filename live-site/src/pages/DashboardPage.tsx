@@ -6,7 +6,8 @@ import { RECOVERY_FLAG } from "@/lib/recoveryLockout";
 import {
   FileText, User, MessageSquare, Settings, Plus, Star, TrendingUp,
   DollarSign, Users, Shield, Pencil, Package, Sparkles, Trash2,
-  Calendar, Search, Image, ClipboardList, Moon, Sun, Globe, Lock, Crown, Award, MapPin, Heart, Wallet
+  Calendar, Search, Image, ClipboardList, Moon, Sun, Globe, Lock, Crown, Award, MapPin, Heart, Wallet,
+  Megaphone, DoorOpen
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +36,9 @@ import FavoriteTripsTab from "@/components/dashboard/FavoriteTripsTab";
 import ProfileEditCard from "@/components/dashboard/ProfileEditCard";
 import WalletTab from "@/components/dashboard/WalletTab";
 import PasswordChangeCard from "@/components/dashboard/PasswordChangeCard";
+import CreatorStudioTab from "@/components/dashboard/CreatorStudioTab";
+import MyPortalTab from "@/components/dashboard/MyPortalTab";
+import { getProfileCategoryLabel } from "@/lib/profileCategories";
 import { useMyTrips, useDeleteTrip } from "@/hooks/useTrips";
 import { useMyFavoriteTrips } from "@/hooks/useFavoriteTrips";
 import { useUnreadInquiriesCount } from "@/hooks/useMessages";
@@ -607,6 +611,9 @@ const DashboardPage = () => {
                 <Badge className={isPaidUser ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"}>
                   {isPaidUser ? <><Crown className="h-3 w-3 mr-1" /> Subscriber</> : "Free Member"}
                 </Badge>
+                <button type="button" onClick={() => goTo("portal")}>
+                  <Badge variant="outline" className="border-white/40 text-white hover:bg-white/10">{getProfileCategoryLabel(member.profile_category)} portal</Badge>
+                </button>
                 {member.status === "suspended" && <Badge variant="destructive">Suspended</Badge>}
               </div>
             </div>
@@ -626,6 +633,7 @@ const DashboardPage = () => {
             badges={{ inquiries: realtimeUnread, groups: (realtimeUnread || unreadMessages) }}
             darkMode={darkMode}
             onToggleDark={() => setDarkMode(!darkMode)}
+            hidden={member.profile_category === "travel_blogger" ? [] : ["creator"]}
           />
 
           <main className="min-w-0">
@@ -680,6 +688,9 @@ const DashboardPage = () => {
         <div>
                   <h2 className="font-display text-lg font-semibold text-foreground mb-3">What would you like to do?</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {member.profile_category === "travel_blogger"
+                      ? actionCard({ section: "creator", icon: Megaphone, title: "Creator Studio", text: "Your links, followers, tier and earnings.", highlight: true })
+                      : actionCard({ section: "portal", icon: DoorOpen, title: "My portal", text: "What your portal gives you and how you earn." })}
                     {actionCard({ to: "/trip/new", icon: Plus, title: "Share a trip", text: "Add a trip report for other travellers.", highlight: true })}
                     {actionCard({ to: "/ai-trip-builder", icon: Sparkles, title: "Plan with AI", text: "Get a full travel plan in seconds.", locked: !isPaidUser })}
                     {actionCard({ to: "/search", icon: Search, title: "Find travellers", text: "Search members by country and interest." })}
@@ -725,6 +736,14 @@ const DashboardPage = () => {
               </div>
             )}
 
+            {section === "portal" && <MyPortalTab category={member.profile_category} goTo={goTo} />}
+            {section === "creator" && (
+              <CreatorStudioTab
+                member={member}
+                onMemberUpdated={(patch) => setMember({ ...member, ...patch })}
+                goTo={goTo}
+              />
+            )}
             {section === "trips" && <MyTripsSection aiTrips={aiTrips} handleDeleteAiTrip={handleDeleteAiTrip} isPaidUser={isPaidUser} userId={user?.id} />}
             {section === "inquiries" && <TripInquiriesTab memberId={member.id} />}
             {section === "favorites" && <FavoriteTripsTab />}

@@ -9,7 +9,9 @@ export type NotificationKind =
   | "connection_accepted"
   | "group_join_request"
   | "group_invite"
-  | "group_approved";
+  | "group_approved"
+  | "creator_commission"
+  | "creator_verified";
 
 export interface MemberNotification {
   id: string;
