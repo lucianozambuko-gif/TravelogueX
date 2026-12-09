@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
 import { X, Download, Share } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLocation } from "react-router-dom";
+
+// Pages with their own bottom action bar: the banner would cover it.
+const HIDE_ON = [/^\/trip\/new/, /^\/trip\/[^/]+\/edit/];
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -11,6 +15,7 @@ const DISMISSED_KEY = "pwa-install-dismissed";
 const DISMISS_DURATION_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
 
 export default function InstallPrompt() {
+  const { pathname } = useLocation();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
@@ -93,7 +98,7 @@ export default function InstallPrompt() {
     setShowBanner(false);
   };
 
-  if (isInstalled || !showBanner) return null;
+  if (isInstalled || !showBanner || HIDE_ON.some((r) => r.test(pathname))) return null;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 p-4 animate-in slide-in-from-bottom-4 duration-300">

@@ -201,90 +201,73 @@ describe("RECOVERY_FLAG lifecycle (pass-through → dashboard)", () => {
     expect(updateUserMock).toHaveBeenCalledTimes(1);
   });
 
-  it("clears RECOVERY_FLAG exactly once across rapid sequential successful submissions", async () => {
+  it("clears RECOVERY_FLAG exactly once and locks the form after a successful recovery update", async () => {
     sessionStorage.setItem(RECOVERY_FLAG, "1");
-    // Spy on sessionStorage.removeItem so we can prove it's called for
-    // RECOVERY_FLAG exactly once even if the user re-submits the form.
     const removeSpy = vi.spyOn(Storage.prototype, "removeItem");
+    updateUserMock.mockResolvedValue({ error: null });
 
-    // Both calls succeed — simulates the user updating, then immediately
-    // changing the password again from the same mounted card.
+    renderCard(true);
+
+    fireEvent.change(screen.getByLabelText(/^new password$/i), {
+      target: { value: "FirstPass1!" },
+    });
+    fireEvent.change(screen.getByLabelText(/confirm new password/i), {
+      target: { value: "FirstPass1!" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /update password/i }));
+
+    await waitFor(() => expect(updateUserMock).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(sessionStorage.getItem(RECOVERY_FLAG)).toBeNull()
+    );
+
+    // After a successful recovery reset the card switches to its
+    // "redirecting" panel: the form is gone, so it cannot be submitted again.
+    await waitFor(() =>
+      expect(screen.queryByLabelText(/^new password$/i)).not.toBeInTheDocument()
+    );
+    expect(
+      screen.queryByRole("button", { name: /update password/i })
+    ).not.toBeInTheDocument();
+
+    const recoveryRemovals = removeSpy.mock.calls.filter(
+      ([key]) => key === RECOVERY_FLAG
+    );
+    expect(recoveryRemovals).toHaveLength(1);
+    expect(updateUserMock).toHaveBeenCalledTimes(1);
+
+    removeSpy.mockRestore();
+  });
+
+  it("keeps the flag in place if the recovery update fails, so the user can retry", async () => {
+    sessionStorage.setItem(RECOVERY_FLAG, "1");
     updateUserMock
-      .mockResolvedValueOnce({ error: null })
+      .mockResolvedValueOnce({ error: { message: "Network error" } })
       .mockResolvedValueOnce({ error: null });
 
     renderCard(true);
 
-    const fillAndSubmit = async (pw: string) => {
+    const submit = (pw: string) => {
       fireEvent.change(screen.getByLabelText(/^new password$/i), {
         target: { value: pw },
       });
       fireEvent.change(screen.getByLabelText(/confirm new password/i), {
         target: { value: pw },
       });
-      fireEvent.click(
-        screen.getByRole("button", { name: /update password/i })
-      );
+      fireEvent.click(screen.getByRole("button", { name: /update password/i }));
     };
 
-    await fillAndSubmit("FirstPass1!");
+    submit("GoodPass1!");
     await waitFor(() => expect(updateUserMock).toHaveBeenCalledTimes(1));
+    expect(sessionStorage.getItem(RECOVERY_FLAG)).toBe("1");
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /update password/i })).not.toBeDisabled()
+    );
+    submit("GoodPass2!");
+    await waitFor(() => expect(updateUserMock).toHaveBeenCalledTimes(2));
     await waitFor(() =>
       expect(sessionStorage.getItem(RECOVERY_FLAG)).toBeNull()
     );
-
-    // Second update — flag is already gone, mustChange released, so
-    // clearRecoveryLockout should NOT remove RECOVERY_FLAG again.
-    await fillAndSubmit("SecondPass2!");
-    await waitFor(() => expect(updateUserMock).toHaveBeenCalledTimes(2));
-
-    const recoveryRemovals = removeSpy.mock.calls.filter(
-      ([key]) => key === RECOVERY_FLAG
-    );
-    expect(recoveryRemovals).toHaveLength(1);
-    expect(sessionStorage.getItem(RECOVERY_FLAG)).toBeNull();
-
-    removeSpy.mockRestore();
-  });
-
-  it("does not re-clear the flag if the second submission errors after a successful first one", async () => {
-    sessionStorage.setItem(RECOVERY_FLAG, "1");
-    const removeSpy = vi.spyOn(Storage.prototype, "removeItem");
-
-    updateUserMock
-      .mockResolvedValueOnce({ error: null }) // first succeeds → clears flag
-      .mockResolvedValueOnce({ error: { message: "Network error" } }); // second fails
-
-    renderCard(true);
-
-    fireEvent.change(screen.getByLabelText(/^new password$/i), {
-      target: { value: "GoodPass1!" },
-    });
-    fireEvent.change(screen.getByLabelText(/confirm new password/i), {
-      target: { value: "GoodPass1!" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /update password/i }));
-    await waitFor(() => expect(updateUserMock).toHaveBeenCalledTimes(1));
-    await waitFor(() =>
-      expect(sessionStorage.getItem(RECOVERY_FLAG)).toBeNull()
-    );
-
-    fireEvent.change(screen.getByLabelText(/^new password$/i), {
-      target: { value: "AnotherPass2!" },
-    });
-    fireEvent.change(screen.getByLabelText(/confirm new password/i), {
-      target: { value: "AnotherPass2!" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /update password/i }));
-    await waitFor(() => expect(updateUserMock).toHaveBeenCalledTimes(2));
-
-    // Flag was cleared exactly once (by the first successful update).
-    const recoveryRemovals = removeSpy.mock.calls.filter(
-      ([key]) => key === RECOVERY_FLAG
-    );
-    expect(recoveryRemovals).toHaveLength(1);
-    expect(sessionStorage.getItem(RECOVERY_FLAG)).toBeNull();
-
-    removeSpy.mockRestore();
   });
 });

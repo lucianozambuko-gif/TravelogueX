@@ -315,7 +315,10 @@ describe("Recovery email link → dashboard (end-to-end, no flash)", () => {
     expect(
       await screen.findByRole("button", { name: /dark mode|light mode/i })
     ).toBeInTheDocument();
-    expect(await screen.findByText("Dashboard")).toBeInTheDocument();
+    // The full dashboard has the side menu; the recovery-lock view does not.
+    expect(
+      (await screen.findAllByRole("navigation", { name: /dashboard menu/i })).length
+    ).toBeGreaterThan(0);
     expect(
       await screen.findByRole("heading", { name: /welcome/i, level: 1 })
     ).toBeInTheDocument();
