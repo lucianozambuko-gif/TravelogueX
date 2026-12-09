@@ -1,4 +1,5 @@
 import { useParams, Link } from "react-router-dom";
+import TripPhotoGallery from "@/components/trips/TripPhotoGallery";
 import { MapPin, Calendar, DollarSign, Clock, ExternalLink, ArrowLeft, Car, Bed, Activity, FileText, Lock, Crown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -205,6 +206,8 @@ const TripDetail = () => {
                   </section>
                 </>
               )}
+
+              <TripPhotoGallery tripId={trip.id} />
 
               <Separator />
 

@@ -3,6 +3,9 @@ import { useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUp } from "lucide-react";
 
+// Pages with their own fixed bottom action bar: the button would cover it.
+const HAS_BOTTOM_BAR = [/^\/trip\/new/, /^\/trip\/[^/]+\/edit/];
+
 const ScrollToTop = () => {
   const [visible, setVisible] = useState(false);
   const { pathname } = useLocation();
@@ -20,7 +23,7 @@ const ScrollToTop = () => {
 
   return (
     <AnimatePresence>
-      {visible && (
+      {visible && !HAS_BOTTOM_BAR.some((r) => r.test(pathname)) && (
         <motion.button
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}

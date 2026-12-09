@@ -10,6 +10,8 @@ import { Separator } from "@/components/ui/separator";
 import CountryPicker from "@/components/CountryPicker";
 import ClassificationPicker from "@/components/ClassificationPicker";
 import { TouchChips, TouchSelect } from "@/components/TouchPicker";
+import TripPhotosStep from "@/components/trips/TripPhotosStep";
+import { type DraftPhoto, uploadTripPhotos } from "@/lib/tripPhotos";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { COUNTRIES_LIST } from "@/lib/countries";
@@ -64,6 +66,7 @@ const STEPS = [
   { title: "The basics", hint: "Name your trip and where you went" },
   { title: "Dates and travel", hint: "When, how much and how you got around" },
   { title: "About the trip", hint: "Travel type, your story and who can see it" },
+  { title: "Photos", hint: "Optional: up to 10 photos and where you took them" },
   { title: "Day by day", hint: "Optional: add each day's places and stays" },
 ];
 
@@ -96,6 +99,7 @@ const TripEditor = () => {
   const [itineraryDays, setItineraryDays] = useState<ItineraryDayForm[]>([createEmptyDay()]);
   const [difficulty, setDifficulty] = useState<number>(1);
   const [step, setStep] = useState(0);
+  const [photos, setPhotos] = useState<DraftPhoto[]>([]);
   const lastStep = STEPS.length - 1;
 
   const goToStep = (next: number) => {
@@ -167,7 +171,7 @@ const TripEditor = () => {
       const allTransport = [...selectedTransport];
       if (transportOther.trim()) allTransport.push(transportOther.trim());
 
-      await createTrip.mutateAsync({
+      const created = await createTrip.mutateAsync({
         user_id: user.id,
         member_id: member.id,
         title: title.trim(),
@@ -184,6 +188,13 @@ const TripEditor = () => {
         itinerary: itineraryDays,
         is_public: isPublic,
       });
+
+      if (photos.length > 0 && created?.id) {
+        const failed = await uploadTripPhotos(user.id, created.id, photos);
+        if (failed > 0) {
+          toast({ title: `${failed} photo${failed === 1 ? "" : "s"} didn't upload`, description: "You can add them later from your Photo gallery.", variant: "destructive" });
+        }
+      }
 
       navigate("/dashboard");
     } catch {
@@ -203,10 +214,10 @@ const TripEditor = () => {
         </button>
 
         <h1 className="font-display text-2xl font-bold text-foreground mb-1">Share a trip</h1>
-        <p className="text-sm text-muted-foreground font-body mb-5">Four short steps. Only the title is required.</p>
+        <p className="text-sm text-muted-foreground font-body mb-5">Five short steps. Only the title is required.</p>
 
         {/* Step tracker: tap a step to jump to it */}
-        <ol className="mb-6 grid grid-cols-4 gap-2" aria-label="Steps">
+        <ol className="mb-6 grid grid-cols-5 gap-2" aria-label="Steps">
           {STEPS.map((st, i) => (
             <li key={st.title}>
               <button
@@ -346,7 +357,11 @@ const TripEditor = () => {
           </div>
 
           {/* Itinerary */}
-          <section className={step === 3 ? "bg-card border border-border rounded-lg p-4 sm:p-6 space-y-4" : "hidden"}>
+          <section className={step === 3 ? "bg-card border border-border rounded-lg p-4 sm:p-6" : "hidden"}>
+            <TripPhotosStep photos={photos} onChange={setPhotos} />
+          </section>
+
+          <section className={step === 4 ? "bg-card border border-border rounded-lg p-4 sm:p-6 space-y-4" : "hidden"}>
             <div className="flex items-center justify-between">
               <h3 className="font-display text-base font-semibold text-foreground">Your days</h3>
               <Button type="button" variant="outline" onClick={addDay} className="h-11 font-body text-sm">

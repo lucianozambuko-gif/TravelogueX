@@ -833,7 +833,11 @@ export type Database = {
           caption: string | null
           created_at: string
           id: string
+          latitude: number | null
+          location: string | null
+          longitude: number | null
           photo_url: string
+          sort_order: number
           trip_id: string | null
           user_id: string
         }
@@ -841,7 +845,11 @@ export type Database = {
           caption?: string | null
           created_at?: string
           id?: string
+          latitude?: number | null
+          location?: string | null
+          longitude?: number | null
           photo_url: string
+          sort_order?: number
           trip_id?: string | null
           user_id: string
         }
@@ -849,7 +857,11 @@ export type Database = {
           caption?: string | null
           created_at?: string
           id?: string
+          latitude?: number | null
+          location?: string | null
+          longitude?: number | null
           photo_url?: string
+          sort_order?: number
           trip_id?: string | null
           user_id?: string
         }
