@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMyMember } from "@/hooks/useConnections";
 import { useUnreadInquiriesCount } from "@/hooks/useMessages";
 import CurrencySwitcher from "@/components/CurrencySwitcher";
+import NotificationBell from "@/components/NotificationBell";
 
 const SiteHeader = () => {
   const location = useLocation();
@@ -91,6 +92,7 @@ const SiteHeader = () => {
           <CurrencySwitcher />
           {user ? (
             <>
+              <NotificationBell />
               <Link to="/dashboard" className="flex items-center gap-2">
                 <Avatar className="h-7 w-7">
                   <AvatarImage src={member?.avatar_url ?? undefined} alt={member?.full_name ?? "User"} />
