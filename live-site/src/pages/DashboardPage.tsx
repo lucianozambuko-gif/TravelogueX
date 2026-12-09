@@ -356,8 +356,8 @@ const DashboardPage = () => {
   useEffect(() => { localStorage.setItem("dashboard-dark-mode", String(darkMode)); }, [darkMode]);
 
   // Subscription & priority data
-  const [isPaidUser, setIsPaidUser] = useState(false);
-  const [activeSubscription, setActiveSubscription] = useState<any>(null);
+  // Premium status comes from the shared hook so every page agrees.
+  const { isPaid: isPaidUser, subscription: activeSubscription } = useSubscriptionStatus();
   const [prioritySlots, setPrioritySlots] = useState<any[]>([]);
   const [packages, setPackages] = useState<any[]>([]);
   const fmtEur = useFormatFromEur();
@@ -390,19 +390,7 @@ const DashboardPage = () => {
 
       if (!memberData) return;
 
-      // Fetch premium subscription (member_subscriptions)
       const now = new Date().toISOString();
-      const { data: premSubs } = await (supabase.from("member_subscriptions") as any)
-        .select("*")
-        .eq("user_id", user.id)
-        .eq("status", "active")
-        .gte("expires_at", now)
-        .order("expires_at", { ascending: false })
-        .limit(1);
-
-      const hasPremium = premSubs && premSubs.length > 0;
-      setIsPaidUser(hasPremium);
-      setActiveSubscription(hasPremium ? premSubs[0] : null);
 
       // Fetch priority listing slots (separate from premium)
       const { data: prioSubs } = await supabase

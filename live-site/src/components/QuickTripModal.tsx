@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Sparkles, Lock, MapPin, Calendar, Sun, Mountain, AlertTriangle, Loader2, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
 
 export interface QuickTripTeaser {
   title: string;
@@ -28,8 +29,9 @@ interface QuickTripModalProps {
 
 const QuickTripModal = ({ open, onOpenChange, query, onTeaserReady }: QuickTripModalProps) => {
   const { user } = useAuth();
-  const upgradeHref = user ? "/subscription?plan=subscription" : "/register";
-  const upgradeLabel = user ? "Upgrade to unlock" : "Get the full plan";
+  const { isPaid } = useIsViewerPaid();
+  const upgradeHref = isPaid ? "/ai-trip-builder" : user ? "/subscription?plan=subscription" : "/register";
+  const upgradeLabel = isPaid ? "Build the full plan" : user ? "Upgrade to unlock" : "Get the full plan";
   const [teaser, setTeaser] = useState<QuickTripTeaser | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -200,18 +202,20 @@ const QuickTripModal = ({ open, onOpenChange, query, onTeaserReady }: QuickTripM
               </ul>
             </div>
 
-            {/* Locked content gate */}
+            {/* Full plan: open for premium members, locked for everyone else */}
             <div className="rounded-lg border border-border bg-muted/30 p-4">
               <div className="flex items-start gap-3">
                 <div className="h-8 w-8 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
-                  <Lock className="h-4 w-4 text-accent" />
+                  {isPaid ? <Sparkles className="h-4 w-4 text-accent" /> : <Lock className="h-4 w-4 text-accent" />}
                 </div>
                 <div className="flex-1">
                   <h4 className="font-display text-sm font-bold text-foreground">
-                    Want the full plan?
+                    {isPaid ? "Ready for the full plan?" : "Want the full plan?"}
                   </h4>
                   <p className="text-xs text-muted-foreground font-body mt-1 leading-relaxed">
-                    {user
+                    {isPaid
+                      ? "As a premium member you can build a day-by-day itinerary with costs, transport bookings, accommodation picks and food recommendations in the AI Trip Builder."
+                      : user
                       ? "Upgrade to premium to unlock a day-by-day itinerary, costs, transport bookings, accommodation picks, and food recommendations with the AI Trip Builder."
                       : "Sign up to unlock a day-by-day itinerary, costs, transport bookings, accommodation picks, and food recommendations with the AI Trip Builder."}
                   </p>
