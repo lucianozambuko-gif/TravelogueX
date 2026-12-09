@@ -380,6 +380,7 @@ CRITICAL RULES:
 - Provide 5 food recommendations per day.
 - Include "researchSources" listing the TripAdvisor pages you actually relied on (8-15 entries).
 - Give realistic estimatedPrice for every attraction and estimatedCost for every main transport link.
+- Base every price on real local price levels at that destination (what a visitor actually pays there in the local currency today), then express it in ${currency || "EUR"}. Do not use home-country prices.
 - Stay within the maximum budget per person.
 - All costs in ${currency || "EUR"}.`;
 

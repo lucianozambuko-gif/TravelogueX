@@ -26,6 +26,8 @@ interface GeoInfo {
 interface CurrencyCtx {
   /** Currency the visitor will see throughout the app. */
   currency: string;
+  /** Currency for where the visitor is browsing from (ignores any manual choice). */
+  detectedCurrency: string;
   /** ISO2 country code we believe the visitor is browsing from. */
   country: string | null;
   /** True when the user manually overrode the auto-detected currency. */
@@ -40,6 +42,8 @@ interface CurrencyCtx {
   toZar: (amount: number, from: string) => number;
   /** Format an amount in the given currency using Intl. */
   format: (amount: number, ccy?: string) => string;
+  /** True when live rates can convert into this currency. */
+  hasRate: (ccy: string) => boolean;
   /** Are FX rates ready? */
   ready: boolean;
   /** True if rates are the offline fallback (rather than live). */
@@ -104,7 +108,8 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
 
   const { data: fx, isLoading: fxLoading } = useFxRates();
 
-  const currency = override || geo?.currency || detectFromLocale();
+  const detectedCurrency = geo?.currency || detectFromLocale();
+  const currency = override || detectedCurrency;
   const country = geo?.country ?? null;
 
   const setCurrency = useCallback((ccy: string) => {
@@ -128,12 +133,15 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
     return convertAmount(amount, (from || "EUR").toUpperCase(), "ZAR", fx.rates);
   }, [fx]);
 
+  const hasRate = useCallback((ccy: string) => !!fx?.rates?.[ccy.toUpperCase()], [fx]);
+
   const format = useCallback((amount: number, ccy?: string) => {
     return formatMoney(amount, (ccy || currency).toUpperCase());
   }, [currency]);
 
   const value = useMemo<CurrencyCtx>(() => ({
     currency,
+    detectedCurrency,
     country,
     isOverride: !!override,
     setCurrency,
@@ -141,9 +149,10 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
     convert,
     toZar,
     format,
+    hasRate,
     ready: !fxLoading && !!fx?.rates,
     fxFallback: !!fx?.fallback,
-  }), [currency, country, override, setCurrency, resetCurrency, convert, toZar, format, fxLoading, fx]);
+  }), [currency, detectedCurrency, country, override, setCurrency, resetCurrency, convert, toZar, format, hasRate, fxLoading, fx]);
 
   // Surface the active currency on <html data-currency> for debugging.
   useEffect(() => {
@@ -160,6 +169,7 @@ export const useCurrency = (): CurrencyCtx => {
     // (e.g. during isolated tests).
     return {
       currency: "EUR",
+      detectedCurrency: "EUR",
       country: null,
       isOverride: false,
       setCurrency: () => {},
@@ -167,6 +177,7 @@ export const useCurrency = (): CurrencyCtx => {
       convert: (a) => a,
       toZar: (a) => a,
       format: (a, c) => formatMoney(a, c || "EUR"),
+      hasRate: (c) => c.toUpperCase() === "EUR",
       ready: false,
       fxFallback: true,
     };
