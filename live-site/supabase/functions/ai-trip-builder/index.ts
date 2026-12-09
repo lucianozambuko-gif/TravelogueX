@@ -249,6 +249,26 @@ function tripAdvisorSearchUrl(name: string): string {
   return `${TRIPADVISOR_BASE}/Search?q=${encodeURIComponent(name)}`;
 }
 
+
+// Google retires Gemini models over time. Try the configured model first, then
+// newer fallbacks, so a retired model (404) doesn't break AI features.
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+const GEMINI_FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite"];
+
+async function geminiFetch(model: string, init: RequestInit): Promise<Response> {
+  const models = [model, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== model)];
+  let res: Response | undefined;
+  for (const m of models) {
+    const body = JSON.parse(init.body as string);
+    body.model = m;
+    res = await fetch(GEMINI_URL, { ...init, body: JSON.stringify(body) });
+    if (res.status !== 404) return res;
+    console.warn(`Gemini model ${m} unavailable (404), trying the next one`);
+    await res.body?.cancel();
+  }
+  return res!;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -257,7 +277,7 @@ serve(async (req) => {
 
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
     if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
-    const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
+    const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash";
 
     const tourismLabels = (tourismTypes || []).join(", ");
 
@@ -385,7 +405,7 @@ ${additionalNotes ? `- Additional notes: ${additionalNotes}` : ""}
 
 The traveller wants to visit ALL listed destinations. Distribute days across all countries/cities logically. Include travel days between destinations. Anchor every attraction, restaurant, and hotel on the TripAdvisor research above wherever possible, and ALWAYS include a tripAdvisorUrl on each item.`;
 
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+    const response = await geminiFetch(GEMINI_MODEL, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${GEMINI_API_KEY}`,
