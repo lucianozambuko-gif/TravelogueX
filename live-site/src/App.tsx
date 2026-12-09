@@ -29,6 +29,8 @@ import TermsPage from "./pages/TermsPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import AccommodationPage from "./pages/AccommodationPage";
 import CommunityTourismPage from "./pages/CommunityTourismPage";
+import PortalsPage from "./pages/PortalsPage";
+import GoPage from "./pages/GoPage";
 import NotFound from "./pages/NotFound";
 import NotFoundRoute from "./components/NotFoundRoute";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -36,6 +38,7 @@ import RecoveryRouteGuard from "./components/RecoveryRouteGuard";
 import ScrollToTop from "./components/ScrollToTop";
 import InstallPrompt from "./components/InstallPrompt";
 import AppErrorBoundary from "./components/AppErrorBoundary";
+import ReferralCapture from "./components/ReferralCapture";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -68,6 +71,8 @@ const App = () => (
               <Route path="/member/:id" element={<MemberProfile />} />
               <Route path="/directory" element={<DirectoryPage />} />
               <Route path="/about" element={<AboutPage />} />
+              <Route path="/portals" element={<PortalsPage />} />
+              <Route path="/go/:partner" element={<GoPage />} />
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/accommodation" element={<AccommodationPage />} />
@@ -89,6 +94,7 @@ const App = () => (
               <Route path="/complete-profile" element={<ProtectedRoute><CompleteProfile /></ProtectedRoute>} />
               <Route path="*" element={<NotFoundRoute />} />
             </Routes>
+            <ReferralCapture />
             <ScrollToTop />
             <InstallPrompt />
             

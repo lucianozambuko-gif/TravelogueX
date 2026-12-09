@@ -56,6 +56,16 @@ const SiteFooter = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/portals" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  The Four Portals
+                </Link>
+              </li>
+              <li>
+                <Link to="/portals#bloggers" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Blogger Partner Programme
+                </Link>
+              </li>
+              <li>
                 <Link
                   to="/messages#groups"
                   className="text-sm text-card-foreground/70 hover:text-accent transition-colors"

@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, FileText, MessageSquare, Heart, ClipboardList, Image, MapPin, Star, Search,
-  Users, User, DollarSign, Wallet, Crown, Lock, Menu, Moon, Sun,
+  Users, User, DollarSign, Wallet, Crown, Lock, Menu, Moon, Sun, DoorOpen, Megaphone,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -11,14 +11,19 @@ import { Button } from "@/components/ui/button";
 export type DashboardSection =
   | "overview" | "trips" | "inquiries" | "favorites" | "reviews" | "gallery"
   | "browse" | "community" | "history" | "groups"
-  | "profile" | "consultancy" | "wallet" | "subscription" | "security";
+  | "profile" | "consultancy" | "wallet" | "subscription" | "security"
+  | "portal" | "creator";
 
 type Item = { id: DashboardSection; label: string; icon: LucideIcon; hint: string; to?: string };
 
 export const DASHBOARD_MENU: { title: string; items: Item[] }[] = [
   {
     title: "Start here",
-    items: [{ id: "overview", label: "Overview", icon: LayoutDashboard, hint: "Your summary and quick actions" }],
+    items: [
+      { id: "overview", label: "Overview", icon: LayoutDashboard, hint: "Your summary and quick actions" },
+      { id: "portal", label: "My portal", icon: DoorOpen, hint: "What your portal gives you and how you earn" },
+      { id: "creator", label: "Creator Studio", icon: Megaphone, hint: "Your links, followers, tier and earnings" },
+    ],
   },
   {
     title: "My travels",
@@ -64,9 +69,11 @@ type Props = {
   badges?: Partial<Record<DashboardSection, number>>;
   darkMode: boolean;
   onToggleDark: () => void;
+  /** Sections this member's portal doesn't use (e.g. Creator Studio for non-bloggers). */
+  hidden?: DashboardSection[];
 };
 
-const MenuList = ({ active, onSelect, badges, darkMode, onToggleDark, onPicked }: Props & { onPicked?: () => void }) => (
+const MenuList = ({ active, onSelect, badges, darkMode, onToggleDark, hidden, onPicked }: Props & { onPicked?: () => void }) => (
   <nav aria-label="Dashboard menu" className="flex flex-col gap-4">
     {DASHBOARD_MENU.map((group) => (
       <div key={group.title}>
@@ -74,7 +81,7 @@ const MenuList = ({ active, onSelect, badges, darkMode, onToggleDark, onPicked }
           {group.title}
         </p>
         <ul className="flex flex-col gap-0.5">
-          {group.items.map(({ id, label, icon: Icon }) => {
+          {group.items.filter((it) => !hidden?.includes(it.id)).map(({ id, label, icon: Icon }) => {
             const isActive = active === id;
             const count = badges?.[id] ?? 0;
             return (

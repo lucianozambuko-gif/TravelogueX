@@ -8,6 +8,7 @@ import SiteFooter from "@/components/SiteFooter";
 import TripCard from "@/components/TripCard";
 import SubscriberGate from "@/components/SubscriberGate";
 import MemberShieldRating from "@/components/MemberShieldRating";
+import CreatorSocialBadges from "@/components/CreatorSocialBadges";
 import MemberAvatar from "@/components/MemberAvatar";
 import ConnectionButton from "@/components/ConnectionButton";
 import ConsultancyBookingDialog from "@/components/ConsultancyBookingDialog";
@@ -106,6 +107,8 @@ const MemberProfile = () => {
                   </Badge>
                 )}
               </div>
+
+              <CreatorSocialBadges memberId={member.id} />
 
               {((member as any).languages ?? []).length > 0 && (
                 <div className="mb-3">

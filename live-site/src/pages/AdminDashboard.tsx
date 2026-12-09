@@ -5,7 +5,7 @@ import {
   CheckCircle, Plus, Pencil, Package, DollarSign, Send, LayoutDashboard,
   FileText, Mail, ChevronLeft, ChevronRight, Search, Eye, Star, UserCog,
   Settings, Globe, Key, ToggleLeft, ToggleRight, Landmark, Upload, Download,
-  XCircle, Clock, Menu, X, Activity, Wallet
+  XCircle, Clock, Menu, X, Activity, Wallet, Megaphone
 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -32,11 +32,12 @@ import HealthWidget from "@/components/admin/HealthWidget";
 import HealthSettingsCard from "@/components/admin/HealthSettingsCard";
 import RecoveryDiagnosticsCard from "@/components/admin/RecoveryDiagnosticsCard";
 import AdminWalletsSection from "@/components/admin/AdminWalletsSection";
+import AdminCreatorsSection from "@/components/admin/AdminCreatorsSection";
 import AdminWhatsAppSettingsCard from "@/components/admin/AdminWhatsAppSettingsCard";
 import { useCurrency } from "@/contexts/CurrencyContext";
 
 
-type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
+type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "creators" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
 
 interface Stats {
   totalMembers: number;
@@ -57,6 +58,7 @@ const NAV_ITEMS: { key: Section | "profile"; label: string; icon: any }[] = [
   { key: "trips", label: "Trip Posts", icon: FileText },
   { key: "payments", label: "Payments", icon: CreditCard },
   { key: "wallets", label: "Consultant Wallets", icon: Wallet },
+  { key: "creators", label: "Blogger Partners", icon: Megaphone },
   { key: "messages", label: "Chat", icon: Mail },
   { key: "packages", label: "Packages", icon: Package },
   { key: "gateway", label: "Payment Gateway", icon: Settings },
@@ -606,6 +608,7 @@ export default function AdminDashboard() {
                   <AdminWalletsSection />
                 </div>
               )}
+              {section === "creators" && <AdminCreatorsSection />}
               {section === "messages" && (
                 <MessagesSection
                   messages={messages}

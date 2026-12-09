@@ -1,0 +1,105 @@
+import type { LucideIcon } from "lucide-react";
+import { Compass, Megaphone, Briefcase, Building2 } from "lucide-react";
+import type { ProfileCategory } from "@/lib/profileCategories";
+
+/**
+ * The four TravelogueX portals. A member's portal is their profile category
+ * (members.profile_category), chosen at sign-up and changeable in the dashboard.
+ */
+export interface Portal {
+  id: ProfileCategory;
+  name: string;
+  tagline: string;
+  who: string;
+  gets: string[];
+  earns: string[];
+  cta: string;
+  icon: LucideIcon;
+  /** Accent colour for the portal card. */
+  color: string;
+  image: string;
+}
+
+export const PORTALS: Portal[] = [
+  {
+    id: "traveler",
+    name: "Traveler",
+    tagline: "Been there, or live there",
+    who: "Anyone who has travelled the world, and locals who know their own town best. Your first-hand trips and local tips are what other travellers search for.",
+    gets: [
+      "Document every trip: route, costs, photos and places",
+      "Plan new trips with the AI Trip Builder",
+      "Ask questions and join community travel groups",
+      "Find authentic, community-based experiences",
+    ],
+    earns: [
+      "Offer paid consultancy sessions to travellers heading where you've been (or where you live)",
+      "Climb the leaderboard and build a trusted Shield Score",
+    ],
+    cta: "Join as a Traveler",
+    icon: Compass,
+    color: "#5FB0E9",
+    image: "/images/streetfood.jpg",
+  },
+  {
+    id: "travel_blogger",
+    name: "Travel Blogger",
+    tagline: "Influence, inspire, earn",
+    who: "Creators and influencers with an audience on Instagram, TikTok, YouTube or a blog. You market real travel experiences and vouch for their quality.",
+    gets: [
+      "Creator Studio: profile photo, your social platforms and follower counts on your public profile",
+      "Your own referral code and ready-made booking links (flights, transfers, tours, tickets, eSIMs)",
+      "Host community group chats for free, without Premium",
+      "Live stats: clicks, members you've brought in, earnings",
+    ],
+    earns: [
+      "30% to 65% of the commission TravelogueX earns from bookings through your links",
+      "The same share of Premium memberships and priority listings bought by members you bring in (first 12 months)",
+      "A bigger share as your verified following grows, as long as the income you bring in keeps pace",
+    ],
+    cta: "Join as a Travel Blogger",
+    icon: Megaphone,
+    color: "#FFB501",
+    image: "/images/hero-alps.jpg",
+  },
+  {
+    id: "travel_agent",
+    name: "Travel Agent",
+    tagline: "Arrange travel for others",
+    who: "Independent agents and agencies who plan and book trips for clients.",
+    gets: [
+      "Showcase organised trips to travellers searching your countries",
+      "Priority listing to appear at the top of search results",
+      "Direct enquiries and private messaging with travellers",
+    ],
+    earns: [
+      "Paid consultancy sessions, paid out to your wallet",
+      "New clients from trip enquiries",
+    ],
+    cta: "Join as a Travel Agent",
+    icon: Briefcase,
+    color: "#10B981",
+    image: "/images/airport.jpg",
+  },
+  {
+    id: "tourism_company",
+    name: "Tourism Company",
+    tagline: "Local operators and hosts",
+    who: "Tour operators, eco-tourism and community-based tourism projects, guesthouses and local experience providers.",
+    gets: [
+      "A company profile with your trips, photos and languages",
+      "Community-based tourism listing so travellers find you",
+      "Priority listing in your countries and specialisations",
+    ],
+    earns: [
+      "Bookings and enquiries straight from travellers, with no commission taken on your own deals",
+      "Paid consultancy for travellers planning your region",
+    ],
+    cta: "Join as a Tourism Company",
+    icon: Building2,
+    color: "#F97316",
+    image: "/images/forest.jpg",
+  },
+];
+
+export const getPortal = (id?: string | null) => PORTALS.find((p) => p.id === id) ?? PORTALS[0];

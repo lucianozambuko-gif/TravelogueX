@@ -7,6 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { useMyMember, useConnections, useRespondToConnection } from "@/hooks/useConnections";
 import { useConversation, useSendMessage } from "@/hooks/useMessages";
 import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
+import { useIsActiveCreator } from "@/hooks/useCreator";
 import SubscriberGate from "@/components/SubscriberGate";
 import { format } from "date-fns";
 import { Link, useLocation } from "react-router-dom";
@@ -19,6 +20,8 @@ const MessagesPage = () => {
   const { data: connections, isLoading: connectionsLoading } = useConnections();
   const respond = useRespondToConnection();
   const { isPaid, loading: subLoading } = useIsViewerPaid();
+  // Partner-programme bloggers host and post in group chats without Premium.
+  const isCreator = useIsActiveCreator();
 
   const acceptedConnections = connections?.filter((c) => c.status === "accepted") || [];
   const pendingReceived = connections?.filter(
@@ -281,7 +284,7 @@ const MessagesPage = () => {
             Find groups by keyword, join public groups straight away or ask to join private ones. Everyone can browse,
             join and read groups for free. Premium members can also create groups and write in the chats.
           </p>
-          <CommunityGroups myMemberId={myMember.id} isPaid={isPaid} connections={connections ?? []} />
+          <CommunityGroups myMemberId={myMember.id} isPaid={isPaid || isCreator} connections={connections ?? []} />
         </section>
       </div>
 

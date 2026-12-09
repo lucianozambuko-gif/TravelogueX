@@ -27,6 +27,7 @@ import { useCurrency } from "@/contexts/CurrencyContext";
 import PriceCurrencyBar from "@/components/trips/PriceCurrencyBar";
 import { AFFILIATE_REL, BOOKING_PARTNERS, AFFILIATES, attractionPartner, transportPartner, cleanSourceTitle } from "@/lib/affiliates";
 import BookingOffer, { PartnerTag, BookButton } from "@/components/trips/BookingOffer";
+import { partnerHref } from "@/lib/creatorProgram";
 
 const TRANSPORT_TYPES = [
   { value: "flight", label: "Flight" },
@@ -609,7 +610,7 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
             {BOOKING_PARTNERS.map((p) => (
               <a
                 key={p.id}
-                href={p.url}
+                href={partnerHref(p)}
                 target="_blank"
                 rel={AFFILIATE_REL}
                 className="group rounded-md border bg-card p-3 min-h-[72px] transition-colors hover:brightness-110"
