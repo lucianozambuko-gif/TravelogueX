@@ -113,14 +113,142 @@ const PickerSheet = ({
 const triggerCls =
   "flex min-h-[48px] w-full items-center justify-between gap-2 rounded-lg border border-input bg-background px-4 text-left font-body text-base sm:text-sm transition-colors hover:border-accent/50 active:bg-muted";
 
-/** Pick several values, one at a time. Chosen values show as chips you can tap to remove. */
+/**
+ * Pick several values: tick as many as you like in the list, then press OK.
+ * Cancel (or closing the list) keeps the previous choice.
+ */
+const MultiSheet = ({
+  open, onOpenChange, title, options, initial, max, onApply, searchPlaceholder,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  title: string;
+  options: PickerOption[];
+  initial: string[];
+  max?: number;
+  onApply: (next: string[]) => void;
+  searchPlaceholder?: string;
+}) => {
+  const isMobile = useIsMobile();
+  const [q, setQ] = useState("");
+  const [draft, setDraft] = useState<string[]>(initial);
+  const filtered = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return t ? options.filter((o) => o.label.toLowerCase().includes(t)) : options;
+  }, [q, options]);
+  const full = max !== undefined && draft.length >= max;
+
+  const toggle = (v: string) =>
+    setDraft((d) => (d.includes(v) ? d.filter((x) => x !== v) : max !== undefined && d.length >= max ? d : [...d, v]));
+
+  const close = () => { onOpenChange(false); setQ(""); };
+  const apply = () => { onApply(draft); close(); };
+
+  const body = (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {options.length > 8 && (
+        <div className="relative px-4 pb-3">
+          <Search className="pointer-events-none absolute left-7 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={searchPlaceholder ?? "Type to search…"}
+            autoFocus={!isMobile}
+            className="h-12 w-full rounded-lg border border-border bg-background pl-10 pr-3 font-body text-base outline-none focus:border-accent"
+          />
+        </div>
+      )}
+      <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2" role="listbox" aria-multiselectable="true">
+        {filtered.map((o) => {
+          const on = draft.includes(o.value);
+          const blocked = !on && full;
+          return (
+            <li key={o.value}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={on}
+                disabled={blocked}
+                onClick={() => toggle(o.value)}
+                className={`flex min-h-[48px] w-full items-center gap-3 rounded-lg px-3 text-left font-body text-base transition-colors active:bg-accent/20 ${
+                  on ? "bg-accent/10 text-foreground font-semibold" : blocked ? "text-muted-foreground/50" : "text-foreground hover:bg-muted"
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 ${
+                    on ? "border-accent bg-accent text-accent-foreground" : "border-muted-foreground/50"
+                  }`}
+                >
+                  {on && <Check className="h-4 w-4" strokeWidth={3} />}
+                </span>
+                <span className="flex-1">{o.label}</span>
+              </button>
+            </li>
+          );
+        })}
+        {filtered.length === 0 && (
+          <li className="px-3 py-6 text-center font-body text-sm text-muted-foreground">Nothing found for "{q}".</li>
+        )}
+      </ul>
+      <div className="flex items-center gap-3 border-t border-border px-4 py-3">
+        <span className="flex-1 font-body text-sm text-muted-foreground">
+          {draft.length} selected{max !== undefined ? ` of ${max}` : ""}
+        </span>
+        <button
+          type="button"
+          onClick={close}
+          className="min-h-[48px] rounded-lg border border-border px-4 font-body text-sm text-foreground active:bg-muted"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={apply}
+          className="flex min-h-[48px] items-center gap-2 rounded-lg bg-accent px-5 font-body text-base font-semibold text-accent-foreground active:opacity-90"
+        >
+          <Check className="h-5 w-5" strokeWidth={3} /> OK
+        </button>
+      </div>
+    </div>
+  );
+
+  if (isMobile) {
+    return (
+      <Drawer open={open} onOpenChange={(o) => !o && close()} shouldScaleBackground={false}>
+        <DrawerContent className="flex h-[85vh] flex-col">
+          <DrawerHeader className="text-left">
+            <DrawerTitle className="font-display">{title}</DrawerTitle>
+            <p className="font-body text-sm text-muted-foreground">Tick all that apply, then press OK</p>
+          </DrawerHeader>
+          {body}
+        </DrawerContent>
+      </Drawer>
+    );
+  }
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && close()}>
+      <DialogContent className="flex h-[min(75vh,620px)] max-w-md flex-col gap-0 p-0 pt-5">
+        <DialogHeader className="px-5 pb-3">
+          <DialogTitle className="font-display">{title}</DialogTitle>
+          <p className="font-body text-sm text-muted-foreground">Tick all that apply, then press OK</p>
+        </DialogHeader>
+        {body}
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+/** Several values. Chosen values show as chips you can tap to remove. */
 export const TouchMultiPicker = ({
-  options, selected, onAdd, onRemove, max, title, addLabel, addMoreLabel, searchPlaceholder,
+  options, selected, onAdd, onRemove, onChange, max, title, addLabel, addMoreLabel, searchPlaceholder,
 }: {
   options: PickerOption[];
   selected: string[];
   onAdd: (v: string) => void;
   onRemove: (v: string) => void;
+  /** Preferred: receives the whole new list at once when OK is pressed. */
+  onChange?: (next: string[]) => void;
   max?: number;
   title: string;
   addLabel: string;
@@ -129,7 +257,13 @@ export const TouchMultiPicker = ({
 }) => {
   const [open, setOpen] = useState(false);
   const labelOf = (v: string) => options.find((o) => o.value === v)?.label ?? v;
-  const full = max !== undefined && selected.length >= max;
+
+  const apply = (next: string[]) => {
+    if (onChange) return onChange(next);
+    selected.filter((v) => !next.includes(v)).forEach(onRemove);
+    next.filter((v) => !selected.includes(v)).forEach(onAdd);
+  };
+
   return (
     <div>
       {selected.length > 0 && (
@@ -139,7 +273,7 @@ export const TouchMultiPicker = ({
               {labelOf(v)}
               <button
                 type="button"
-                onClick={() => onRemove(v)}
+                onClick={() => (onChange ? onChange(selected.filter((x) => x !== v)) : onRemove(v))}
                 aria-label={`Remove ${labelOf(v)}`}
                 className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-destructive/15 hover:text-destructive active:bg-destructive/25"
               >
@@ -149,27 +283,25 @@ export const TouchMultiPicker = ({
           ))}
         </div>
       )}
-      {!full ? (
-        <button type="button" onClick={() => setOpen(true)} className={triggerCls}>
-          <span className="flex items-center gap-2 text-muted-foreground">
-            <Plus className="h-4 w-4 text-accent" />
-            {selected.length === 0 ? addLabel : addMoreLabel ?? addLabel}
-          </span>
-          {max !== undefined && <span className="text-xs text-muted-foreground">{selected.length}/{max}</span>}
-        </button>
-      ) : (
-        <p className="font-body text-xs text-muted-foreground">Maximum of {max} reached. Remove one to pick another.</p>
+      <button type="button" onClick={() => setOpen(true)} className={triggerCls}>
+        <span className="flex items-center gap-2 text-muted-foreground">
+          <Plus className="h-4 w-4 text-accent" />
+          {selected.length === 0 ? addLabel : addMoreLabel ?? addLabel}
+        </span>
+        {max !== undefined && <span className="text-xs text-muted-foreground">{selected.length}/{max}</span>}
+      </button>
+      {open && (
+        <MultiSheet
+          open={open}
+          onOpenChange={setOpen}
+          title={title}
+          options={options}
+          initial={selected}
+          max={max}
+          onApply={apply}
+          searchPlaceholder={searchPlaceholder}
+        />
       )}
-      <PickerSheet
-        open={open}
-        onOpenChange={setOpen}
-        title={title}
-        options={options}
-        isPicked={(v) => selected.includes(v)}
-        isDisabled={() => full}
-        onPick={onAdd}
-        searchPlaceholder={searchPlaceholder}
-      />
     </div>
   );
 };
