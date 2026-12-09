@@ -92,8 +92,10 @@ describe("password reset URL flow", () => {
     fireEvent.click(screen.getByRole("button", { name: /update password/i }));
 
     await waitFor(() => expect(updateUserMock).toHaveBeenCalledTimes(1));
-    await waitFor(() =>
-      expect(replaceMock).toHaveBeenCalledWith(POST_PASSWORD_RESET_REDIRECT_URL)
+    // The card shows a 3-second success toast before redirecting.
+    await waitFor(
+      () => expect(replaceMock).toHaveBeenCalledWith(POST_PASSWORD_RESET_REDIRECT_URL),
+      { timeout: 4500 },
     );
     expect(replaceMock).toHaveBeenCalledWith("https://traveloguex.com");
 

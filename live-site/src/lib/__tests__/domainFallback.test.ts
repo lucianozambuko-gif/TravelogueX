@@ -11,7 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enforceDomainFallback } from "../domainFallback";
 import { FALLBACK_ORIGIN, readHealthSettingsSync } from "../healthSettings";
 
-const CUSTOM_ORIGIN = "https://traveloguex.com";
+// A custom host that differs from the fallback (SITE_URL is https://traveloguex.com in tests).
+const CUSTOM_ORIGIN = "https://www.traveloguex.com";
 const CACHE_KEY = "tx.healthSettings.v1";
 const REDIRECT_FLAG = "tx.domainFallback.redirected";
 
