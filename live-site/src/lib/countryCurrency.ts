@@ -40,6 +40,37 @@ Object.entries(MAP).forEach(([iso2, ccy]) => {
 export const currencyForCountry = (iso2: string | null | undefined): string =>
   (iso2 && MAP[iso2.toUpperCase()]) || "USD";
 
+/** Currency of a country given by its English name ("Japan" -> "JPY"), or null. */
+let NAME_TO_ISO2: Record<string, string> | null = null;
+export const currencyForCountryName = (name: string | null | undefined): string | null => {
+  if (!name) return null;
+  const key = name.trim().toLowerCase();
+  if (!key) return null;
+  if (key.length === 2 && MAP[key.toUpperCase()]) return MAP[key.toUpperCase()];
+  if (!NAME_TO_ISO2) {
+    NAME_TO_ISO2 = {};
+    try {
+      const dn = new Intl.DisplayNames(["en"], { type: "region" });
+      for (const iso2 of Object.keys(MAP)) {
+        const label = dn.of(iso2);
+        if (label) NAME_TO_ISO2[label.toLowerCase()] = iso2;
+      }
+    } catch { /* Intl.DisplayNames unsupported */ }
+    Object.assign(NAME_TO_ISO2, {
+      usa: "US", "united states of america": "US", america: "US", uk: "GB", england: "GB",
+      scotland: "GB", wales: "GB", "great britain": "GB", "czech republic": "CZ", czechia: "CZ",
+      "south korea": "KR", korea: "KR", "north korea": "KP", vietnam: "VN", "viet nam": "VN",
+      russia: "RU", "ivory coast": "CI", "cote d'ivoire": "CI", uae: "AE", "the netherlands": "NL",
+      holland: "NL", turkey: "TR", "türkiye": "TR", "hong kong": "HK", macau: "MO", taiwan: "TW",
+      "democratic republic of the congo": "CD", "republic of the congo": "CG", "cape verde": "CV",
+      eswatini: "SZ", swaziland: "SZ", burma: "MM", myanmar: "MM", laos: "LA", "east timor": "TL",
+      bolivia: "BO", venezuela: "VE", iran: "IR", syria: "SY", moldova: "MD", tanzania: "TZ",
+    });
+  }
+  const iso2 = NAME_TO_ISO2[key];
+  return iso2 ? MAP[iso2] : null;
+};
+
 export const countryForCurrency = (ccy: string): string | null =>
   CCY_TO_ISO2[ccy] ?? null;
 

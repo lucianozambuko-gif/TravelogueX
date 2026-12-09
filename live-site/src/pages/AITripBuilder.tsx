@@ -24,6 +24,7 @@ import CountryPicker from "@/components/CountryPicker";
 import { getCitiesForCountry } from "@/lib/cities";
 import { COMMON_CURRENCIES } from "@/lib/countryCurrency";
 import { useCurrency } from "@/contexts/CurrencyContext";
+import PriceCurrencyBar from "@/components/trips/PriceCurrencyBar";
 import { AFFILIATE_REL, BOOKING_PARTNERS, AFFILIATES, attractionPartner, transportPartner, cleanSourceTitle } from "@/lib/affiliates";
 import BookingOffer, { PartnerTag, BookButton } from "@/components/trips/BookingOffer";
 
@@ -489,7 +490,6 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
     // AI returned prices in `currency` — convert to visitor's active currency.
     return format(convert(n, currency));
   };
-  const showConversionNote = (currency || "EUR").toUpperCase() !== displayCcy;
   // Convert price strings like "10-20", "$10-20", "€15" by replacing numeric tokens
   // with the visitor-currency equivalent. Falls back to the original text.
   const fmtRange = (s: string | undefined | null): string => {
@@ -527,13 +527,10 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
         <AlertTriangle className="h-4 w-4 text-amber-500" />
         <AlertDescription className="text-xs text-muted-foreground">
           <strong className="text-foreground">Reminder:</strong> All details below are AI-generated. Please verify prices, availability, and links independently before booking.
-          {showConversionNote && (
-            <span className="block mt-1">
-              Prices generated in <strong className="text-foreground">{currency}</strong> and converted to <strong className="text-foreground">{displayCcy}</strong> at live FX rates.
-            </span>
-          )}
         </AlertDescription>
       </Alert>
+
+      <PriceCurrencyBar countries={plan.countries} />
 
       <Card>
         <CardContent className="pt-6">
