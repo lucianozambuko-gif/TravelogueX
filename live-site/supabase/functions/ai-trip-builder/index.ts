@@ -335,14 +335,14 @@ You must return a valid JSON object (no markdown, no code fences) with this exac
     { "label": "string — what this group covers", "url": "TripAdvisor URL", "title": "result title" }
   ],
   "mainTransportLinks": [
-    { "service": "name of airline/train/bus company for main journey to destination", "url": "booking or official website URL", "notes": "brief description" }
+    { "service": "name of airline/train/bus company for main journey to destination", "url": "booking or official website URL", "notes": "brief description", "estimatedCost": number (return fare per person) }
   ],
   "itinerary": [
     {
       "dayNumber": number,
       "locations": ["locations for this day"],
       "attractions": [
-        { "name": "string", "tripAdvisorUrl": "TripAdvisor attraction URL or search URL", "notes": "string" }
+        { "name": "string", "tripAdvisorUrl": "TripAdvisor attraction URL or search URL", "notes": "string", "estimatedPrice": number (typical ticket or tour price per person, 0 if free) }
       ],
       "activities": ["planned activities"],
       "notes": "practical notes",
@@ -379,6 +379,7 @@ CRITICAL RULES:
 - Provide up to 5 accommodation options per night with mixed price ranges.
 - Provide 5 food recommendations per day.
 - Include "researchSources" listing the TripAdvisor pages you actually relied on (8-15 entries).
+- Give realistic estimatedPrice for every attraction and estimatedCost for every main transport link.
 - Stay within the maximum budget per person.
 - All costs in ${currency || "EUR"}.`;
 
@@ -482,6 +483,7 @@ The traveller wants to visit ALL listed destinations. Distribute days across all
             return {
               name: a?.name ?? "",
               notes: a?.notes ?? "",
+              estimatedPrice: typeof a?.estimatedPrice === "number" ? a.estimatedPrice : undefined,
               tripAdvisorUrl: a?.tripAdvisorUrl || ensureTaUrl(a?.name ?? "", cityHint),
             };
           });
