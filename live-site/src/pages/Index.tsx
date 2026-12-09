@@ -25,12 +25,19 @@ import { useFreeTrips } from "@/hooks/useFreeTrips";
 
 /** Mobile "what you get": one photo tile per feature, a few words each. */
 const MOBILE_FEATURES = [
-  { img: "/images/airport.jpg", icon: Sparkles, title: "AI trip plans", line: "Day by day, in minutes", to: "/ai-trip-builder" },
-  { img: "/images/burj.jpg", icon: BedDouble, title: "Stays & flights", line: "Book in one place", to: "/accommodation" },
-  { img: "/images/halong.jpg", icon: Search, title: "Real trips", line: "By real travellers", to: "/search" },
-  { img: "/images/streetfood.jpg", icon: HandHeart, title: "Local tourism", line: "Money stays local", to: "/community-tourism" },
-  { img: "/images/durban.jpg", icon: MessageCircle, title: "Ask experts", line: "Chat & groups", to: "/directory" },
-  { img: "/images/castle.jpg", icon: TrendingUp, title: "Earn from trips", line: "Share & get paid", to: "/trip/new" },
+  { img: "/images/hd/airport-tile.webp", icon: Sparkles, title: "AI trip plans", line: "Day by day, in minutes", to: "/ai-trip-builder" },
+  { img: "/images/hd/burj-tile.webp", icon: BedDouble, title: "Stays & flights", line: "Book in one place", to: "/accommodation" },
+  { img: "/images/hd/halong-tile.webp", icon: Search, title: "Real trips", line: "By real travellers", to: "/search" },
+  { img: "/images/hd/streetfood-tile.webp", icon: HandHeart, title: "Local tourism", line: "Money stays local", to: "/community-tourism" },
+  { img: "/images/hd/durban-tile.webp", icon: MessageCircle, title: "Ask experts", line: "Chat & groups", to: "/directory" },
+  { img: "/images/hd/castle-tile.webp", icon: TrendingUp, title: "Earn from trips", line: "Share & get paid", to: "/trip/new" },
+];
+
+/** Mobile "how it works": three picture steps for first-time visitors. */
+const MOBILE_STEPS = [
+  { img: "/images/hd/signpost-tile.webp", icon: Search, title: "Tell us where", line: "Type a place or pick an idea" },
+  { img: "/images/hd/halong-boats-tile.webp", icon: Sparkles, title: "Get your plan", line: "Day by day, with prices" },
+  { img: "/images/hd/forest-path-tile.webp", icon: BedDouble, title: "Book, go, share", line: "Stays, flights, then your story" },
 ];
 
 const RECENT_TEASERS_KEY = "txt_recent_teasers";
@@ -273,18 +280,26 @@ const Index = () => {
       {/* Hero */}
       <section className="relative overflow-hidden bg-[hsl(210,25%,8%)] text-white">
         {/* Hero photo, darkened so the text stays readable */}
-        <img
-          src="/images/hero-alps.jpg"
-          alt="Snow-capped Alps above a mountain village"
-          className="absolute inset-0 h-full w-full object-cover object-top"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[hsl(210,25%,8%)]/95 via-[hsl(210,25%,8%)]/80 to-[hsl(210,25%,8%)]/45" />
+        {/* Sharp, enhanced photo: a portrait crop on phones, full width on bigger screens */}
+        <picture>
+          <source media="(max-width: 767px)" srcSet="/images/hd/alps-mobile.webp" type="image/webp" />
+          <source srcSet="/images/hd/alps-lg.webp" type="image/webp" />
+          <img
+            src="/images/hero-alps.jpg"
+            alt="Snow-capped Alps above a mountain village"
+            fetchPriority="high"
+            className="absolute inset-0 h-full w-full object-cover object-top"
+          />
+        </picture>
+        {/* Phones: keep the photo clear at the top, darken only behind the text */}
+        <div className="md:hidden absolute inset-0 bg-gradient-to-b from-[hsl(210,25%,8%)]/30 via-[hsl(210,25%,8%)]/45 to-[hsl(210,25%,8%)]/90" />
+        <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[hsl(210,25%,8%)]/90 via-[hsl(210,25%,8%)]/65 to-[hsl(210,25%,8%)]/25" />
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_20%_-20%,hsl(38,92%,50%,0.08),transparent_70%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_60%_at_80%_120%,hsl(210,60%,30%,0.12),transparent_60%)]" />
         {/* Subtle dot texture */}
         <div
-          className="absolute inset-0 opacity-[0.03]"
+          className="hidden md:block absolute inset-0 opacity-[0.03]"
           style={{
             backgroundImage: "radial-gradient(circle, hsl(40,20%,98%) 1px, transparent 1px)",
             backgroundSize: "24px 24px",
@@ -296,7 +311,7 @@ const Index = () => {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: "easeOut" }}
-              className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-4"
+              className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-4 [text-shadow:0_1px_8px_rgba(0,0,0,0.7)] md:[text-shadow:none]"
             >
               Passionate Travel Directory
             </motion.p>
@@ -304,7 +319,7 @@ const Index = () => {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.15, ease: "easeOut" }}
-              className="font-display text-4xl md:text-6xl font-bold leading-tight mb-4 md:mb-5"
+              className="font-display text-4xl md:text-6xl font-bold leading-tight mb-4 md:mb-5 [text-shadow:0_2px_14px_rgba(0,0,0,0.55)] md:[text-shadow:none]"
             >
               <span className="md:hidden">
                 Plan it. Live it.
@@ -566,6 +581,33 @@ const Index = () => {
         </div>
       </section>
 
+      {/* Mobile: how it works in three pictures, for first-time visitors */}
+      <section className="md:hidden pt-8 bg-background">
+        <div className="container">
+          <h2 className="font-display text-xl font-bold text-foreground mb-4">How it works</h2>
+          <div className="-mx-4 px-4 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {MOBILE_STEPS.map(({ img, icon: Icon, title, line }, i) => (
+              <div key={title} className="relative shrink-0 w-[78%] snap-start aspect-[4/3] overflow-hidden rounded-xl shadow-sm">
+                <img src={img} alt={title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+                <div className="absolute top-3 left-3 flex items-center gap-2">
+                  <span className="h-9 w-9 rounded-full bg-accent text-accent-foreground font-display font-bold text-lg flex items-center justify-center shadow">
+                    {i + 1}
+                  </span>
+                  <span className="h-9 w-9 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center">
+                    <Icon className="h-4 w-4 text-white" />
+                  </span>
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-3 text-white">
+                  <p className="font-display text-lg font-bold leading-tight">{title}</p>
+                  <p className="text-xs font-body text-white/80">{line}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Mobile: what you get, as photo tiles instead of a list of words */}
       <section className="md:hidden py-8 bg-background">
         <div className="container">
@@ -575,10 +617,10 @@ const Index = () => {
               <Link
                 key={title}
                 to={to}
-                className="relative h-32 overflow-hidden rounded-xl active:scale-[0.98] transition-transform"
+                className="relative aspect-[4/3] overflow-hidden rounded-xl shadow-sm active:scale-[0.98] transition-transform"
               >
-                <img src={img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10" />
+                <img src={img} alt={title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
                 <div className="absolute top-2.5 left-2.5 h-8 w-8 rounded-full bg-accent flex items-center justify-center">
                   <Icon className="h-4 w-4 text-accent-foreground" />
                 </div>
