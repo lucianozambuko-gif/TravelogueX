@@ -250,26 +250,104 @@ function tripAdvisorSearchUrl(name: string): string {
 }
 
 
-// Google retires Gemini models over time. Try the configured model first, then
-// newer fallbacks, so a retired model (404) doesn't break AI features.
+// ─── Gemini call with retries and model fallback ─────────────────────
+// Google's Gemini API fails in two ways we must survive:
+//   • 404: a model was retired → move to the next model straight away.
+//   • 429 / 500 / 503 / 504 or a network error: the model is busy
+//     ("This model is currently experiencing high demand") → wait briefly,
+//     retry, then move to the next model, which has its own capacity.
+// Every attempt respects an overall time budget so the edge function answers
+// before the platform kills it. The caller gets the last response (or a
+// synthetic 503) and turns it into a friendly message with aiErrorResponse().
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 const GEMINI_FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite"];
+const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504]);
 
-async function geminiFetch(model: string, init: RequestInit): Promise<Response> {
-  const models = [model, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== model)];
-  let res: Response | undefined;
-  for (const m of models) {
-    const body = JSON.parse(init.body as string);
-    body.model = m;
-    res = await fetch(GEMINI_URL, { ...init, body: JSON.stringify(body) });
-    if (res.status !== 404) return res;
-    console.warn(`Gemini model ${m} unavailable (404), trying the next one`);
-    await res.body?.cancel();
-  }
-  return res!;
+interface GeminiFetchOptions {
+  /** Attempts per model for busy/temporary errors (default 2). */
+  attemptsPerModel?: number;
+  /** Total time budget for all attempts, in ms. */
+  budgetMs: number;
+  /** Timeout of one attempt, in ms. */
+  attemptTimeoutMs: number;
 }
 
-serve(async (req) => {
+
+async function geminiFetch(model: string, init: RequestInit, opts: GeminiFetchOptions): Promise<Response> {
+  const models = [model, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== model)];
+  const attempts = opts.attemptsPerModel ?? 2;
+  const deadline = Date.now() + opts.budgetMs;
+  let last: Response | undefined;
+
+  for (const m of models) {
+    for (let i = 0; i < attempts; i++) {
+      const remaining = deadline - Date.now();
+      if (remaining < 1500) {
+        console.warn("Gemini: time budget used up, giving up");
+        return last ?? syntheticBusy();
+      }
+      const body = JSON.parse(init.body as string);
+      body.model = m;
+      try {
+        const res = await fetch(GEMINI_URL, {
+          ...init,
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(Math.min(opts.attemptTimeoutMs, remaining)),
+        });
+        if (res.ok) return res;
+        if (res.status === 404) {
+          console.warn(`Gemini model ${m} unavailable (404), trying the next model`);
+          await res.body?.cancel();
+          break; // next model
+        }
+        if (!RETRYABLE_STATUS.has(res.status)) return res; // bad key, bad request… retrying won't help
+        const detail = await res.text();
+        console.warn(`Gemini model ${m} attempt ${i + 1} failed: ${res.status} ${detail.slice(0, 300)}`);
+        last = new Response(detail, { status: res.status, headers: res.headers });
+      } catch (e) {
+        console.warn(`Gemini model ${m} attempt ${i + 1} network/timeout error:`, e instanceof Error ? e.message : e);
+        last = syntheticBusy();
+      }
+      if (i < attempts - 1) await sleep(600 * (i + 1) + Math.floor(Math.random() * 400));
+    }
+  }
+  return last ?? syntheticBusy();
+}
+
+function syntheticBusy(): Response {
+  return new Response(JSON.stringify({ error: { code: 503, message: "Gemini unreachable" } }), { status: 503 });
+}
+
+/** Turn a failed Gemini response into a clear message + stable code for the app. */
+async function aiErrorResponse(fn: string, res: Response): Promise<Response> {
+  const detail = await res.text().catch(() => "");
+  console.error(`${fn} AI error:`, res.status, detail.slice(0, 1000));
+  let status = 503;
+  let code = "AI_BUSY";
+  let error = "Our AI planner is very busy right now. Please try again in a minute.";
+  if (res.status === 429) {
+    code = "AI_RATE_LIMITED";
+    error = "Lots of people are planning trips right now. Please wait a minute and try again.";
+  } else if (res.status === 400 && /api key/i.test(detail)) {
+    status = 500;
+    code = "AI_NOT_CONFIGURED";
+    error = "The AI planner is not set up correctly. We've been notified; please try again later.";
+  } else if (res.status === 401 || res.status === 403) {
+    status = 500;
+    code = "AI_NOT_CONFIGURED";
+    error = "The AI planner is not set up correctly. We've been notified; please try again later.";
+  } else if (res.status === 400) {
+    status = 500;
+    code = "AI_BAD_REQUEST";
+    error = "The AI planner couldn't read this request. Try wording your trip idea differently.";
+  }
+  return new Response(JSON.stringify({ error, code }), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+async function buildTrip(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
@@ -420,28 +498,9 @@ The traveller wants to visit ALL listed destinations. Distribute days across all
           { role: "user", content: userPrompt },
         ],
       }),
-    });
+    }, { budgetMs: 100_000, attemptTimeoutMs: 80_000, attemptsPerModel: 1 });
 
-    if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment." }), {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "AI credits depleted. Please add credits to continue." }), {
-          status: 402,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      const t = await response.text();
-      console.error("AI gateway error:", response.status, t);
-      return new Response(JSON.stringify({ error: "AI generation failed" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    if (!response.ok) return await aiErrorResponse("ai-trip-builder", response);
 
     const data = await response.json();
     const content = data.choices?.[0]?.message?.content;
@@ -524,4 +583,56 @@ The traveller wants to visit ALL listed destinations. Distribute days across all
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
+}
+
+// ─── Free trial gate ─────────────────────────────────────────────────
+// Premium members build unlimited plans. Everyone else gets 2 free plans
+// (counted in ai_trip_credits). A free plan is given back if generation fails.
+const FREE_TRIP_LIMIT = 2;
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const service = getServiceClient();
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!service || !token) return json({ error: "Please sign in to build a trip plan." }, 401);
+
+  const { data: userData, error: userErr } = await service.auth.getUser(token);
+  const userId = userData?.user?.id;
+  if (userErr || !userId) return json({ error: "Please sign in to build a trip plan." }, 401);
+
+  let claim = "premium";
+  const { data: claimed, error: claimErr } = await service.rpc("claim_ai_trip", { p_user_id: userId });
+  if (claimErr) {
+    // Don't lock members out if the counter is unavailable; log it so it gets fixed.
+    console.error("claim_ai_trip failed:", claimErr.message);
+  } else {
+    claim = String(claimed);
+  }
+
+  if (claim === "limit") {
+    return json(
+      {
+        error: `You've used your ${FREE_TRIP_LIMIT} free trip plans. Upgrade to premium to keep planning.`,
+        code: "FREE_LIMIT",
+      },
+      402,
+    );
+  }
+
+  let res: Response;
+  try {
+    res = await buildTrip(req);
+  } catch (e) {
+    console.error("ai-trip-builder error:", e);
+    res = json({ error: "Unknown error" }, 500);
+  }
+  if (!res.ok && claim === "free") {
+    const { error: refundErr } = await service.rpc("refund_ai_trip", { p_user_id: userId });
+    if (refundErr) console.error("refund_ai_trip failed:", refundErr.message);
+  }
+  return res;
 });

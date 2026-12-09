@@ -6,7 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Camera } from "lucide-react";
+import { Camera, ChevronDown, CreditCard, Gift, Mail, Phone } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { CATEGORY_CONSENT_TEXT, CATEGORY_CONSENT_TITLE } from "@/lib/profileCategories";
 import { useToast } from "@/hooks/use-toast";
 import { savePendingProfile } from "@/lib/pendingProfile";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +25,7 @@ const RegisterPage = () => {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [description, setDescription] = useState("");
   const [selectedClassifications, setSelectedClassifications] = useState<string[]>([]);
@@ -77,8 +80,13 @@ const RegisterPage = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!firstName.trim() || !lastName.trim() || !email || !password) {
+    const phoneDigits = phone.replace(/\D/g, "");
+    if (!firstName.trim() || !lastName.trim() || !email || !phone.trim() || !password) {
       toast({ title: "Please fill in all required fields", variant: "destructive" });
+      return;
+    }
+    if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+      toast({ title: "Please enter a valid phone number", description: "Include your country code, e.g. +27 82 123 4567.", variant: "destructive" });
       return;
     }
     if (!categoryConsent) {
@@ -100,7 +108,8 @@ const RegisterPage = () => {
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${window.location.origin}/login` },
+      // The phone number is kept privately on the account (not on the public profile).
+      options: { emailRedirectTo: `${window.location.origin}/login`, data: { phone: phone.trim() } },
     });
 
     if (authError || !authData.user) {
@@ -177,12 +186,80 @@ const RegisterPage = () => {
 
       <div className="flex-1 flex items-center justify-center py-12">
         <div className="bg-card border border-border rounded-lg p-8 w-full max-w-lg">
-          <h1 className="font-display text-xl font-bold text-foreground mb-1">Register</h1>
-          <p className="text-sm text-muted-foreground font-body mb-6">
-            Create your TravelogueX member profile.
+          <h1 className="font-display text-xl font-bold text-foreground mb-1">Start free</h1>
+          <p className="text-sm text-muted-foreground font-body mb-4">
+            Your first 2 trip plans are on us.
           </p>
 
+          <div className="grid grid-cols-3 gap-2 mb-6 text-center">
+            {[
+              { icon: Gift, label: "2 free trips" },
+              { icon: Mail, label: "Email + phone" },
+              { icon: CreditCard, label: "No card needed" },
+            ].map(({ icon: Icon, label }) => (
+              <div key={label} className="rounded-lg border border-accent/30 bg-accent/10 px-2 py-3">
+                <Icon className="h-5 w-5 text-accent mx-auto mb-1" />
+                <p className="text-[11px] font-semibold text-foreground font-body leading-tight">{label}</p>
+              </div>
+            ))}
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="firstName" className="text-xs font-medium">First Name *</Label>
+                <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Helena" className="mt-1 font-body" />
+              </div>
+              <div>
+                <Label htmlFor="lastName" className="text-xs font-medium">Last Name *</Label>
+                <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Vasquez" className="mt-1 font-body" />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="email" className="text-xs font-medium">Email *</Label>
+              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="mt-1 font-body" />
+            </div>
+
+            <div>
+              <Label htmlFor="phone" className="text-xs font-medium">Phone *</Label>
+              <div className="relative mt-1">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input id="phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+27 82 123 4567" className="pl-9 font-body" />
+              </div>
+              <p className="text-[10px] text-muted-foreground mt-1">Private. Only used to keep your account safe.</p>
+            </div>
+
+            <div>
+              <Label htmlFor="password" className="text-xs font-medium">Password *</Label>
+              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="mt-1 font-body" />
+              <p className="text-[10px] text-muted-foreground mt-1">Minimum 6 characters</p>
+            </div>
+
+            <div className="flex items-start gap-2 rounded-md border border-border bg-muted/30 p-3">
+              <Checkbox
+                id="register-category-consent"
+                checked={categoryConsent}
+                onCheckedChange={(v) => setCategoryConsent(v === true)}
+                className="mt-0.5"
+              />
+              <span className="text-[11px] font-body leading-snug text-foreground">
+                <label htmlFor="register-category-consent" className="cursor-pointer">I accept the</label>{" "}
+                <details className="inline">
+                  <summary className="inline cursor-pointer text-accent underline">{CATEGORY_CONSENT_TITLE} *</summary>
+                  <span className="block mt-2 text-muted-foreground">{CATEGORY_CONSENT_TEXT}</span>
+                </details>
+              </span>
+            </div>
+
+            <details className="group rounded-md border border-border">
+              <summary className="flex cursor-pointer list-none items-center justify-between p-3 text-xs font-medium text-foreground">
+                <span>
+                  Add more about you <span className="text-muted-foreground font-normal">(optional, or later)</span>
+                </span>
+                <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="space-y-5 border-t border-border p-3">
             {/* Profile Picture */}
             <div>
               <Label className="text-xs font-medium mb-2 block">Profile Picture</Label>
@@ -214,28 +291,6 @@ const RegisterPage = () => {
                   className="hidden"
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="firstName" className="text-xs font-medium">First Name *</Label>
-                <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Helena" className="mt-1 font-body" />
-              </div>
-              <div>
-                <Label htmlFor="lastName" className="text-xs font-medium">Last Name *</Label>
-                <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Vasquez" className="mt-1 font-body" />
-              </div>
-            </div>
-
-            <div>
-              <Label htmlFor="email" className="text-xs font-medium">Email *</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="mt-1 font-body" />
-            </div>
-
-            <div>
-              <Label htmlFor="password" className="text-xs font-medium">Password *</Label>
-              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="mt-1 font-body" />
-              <p className="text-[10px] text-muted-foreground mt-1">Minimum 6 characters</p>
             </div>
 
             <div>
@@ -272,6 +327,7 @@ const RegisterPage = () => {
               consent={categoryConsent}
               onConsentChange={setCategoryConsent}
               idPrefix="register"
+              showConsent={false}
             />
 
             {/* Consultancy Section */}
@@ -334,12 +390,15 @@ const RegisterPage = () => {
               )}
             </div>
 
+              </div>
+            </details>
+
             <Button
               type="submit"
               disabled={loading}
               className="w-full bg-accent text-accent-foreground hover:bg-gold-dark font-body"
             >
-              {loading ? "Creating account…" : "Create Account"}
+              {loading ? "Creating account…" : "Create free account"}
             </Button>
           </form>
 

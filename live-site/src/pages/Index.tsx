@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Search, Globe, FileText, Users, ArrowRight, Star, TrendingUp, Package, Sparkles, Check, Clock, X, Pin, PinOff, Download, Upload, BedDouble, HandHeart } from "lucide-react";
+import { Search, Globe, FileText, Users, ArrowRight, Star, TrendingUp, Package, Sparkles, Check, Clock, X, Pin, PinOff, Download, Upload, BedDouble, HandHeart, Gift, Mail, CreditCard, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -21,6 +21,24 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
 import { useFormatFromEur } from "@/contexts/CurrencyContext";
+import { useFreeTrips } from "@/hooks/useFreeTrips";
+
+/** Mobile "what you get": one photo tile per feature, a few words each. */
+const MOBILE_FEATURES = [
+  { img: "/images/hd/airport-tile.webp", icon: Sparkles, title: "AI trip plans", line: "Day by day, in minutes", to: "/ai-trip-builder" },
+  { img: "/images/hd/burj-tile.webp", icon: BedDouble, title: "Stays & flights", line: "Book in one place", to: "/accommodation" },
+  { img: "/images/hd/halong-tile.webp", icon: Search, title: "Real trips", line: "By real travellers", to: "/search" },
+  { img: "/images/hd/streetfood-tile.webp", icon: HandHeart, title: "Local tourism", line: "Money stays local", to: "/community-tourism" },
+  { img: "/images/hd/durban-tile.webp", icon: MessageCircle, title: "Ask experts", line: "Chat & groups", to: "/directory" },
+  { img: "/images/hd/castle-tile.webp", icon: TrendingUp, title: "Earn from trips", line: "Share & get paid", to: "/trip/new" },
+];
+
+/** Mobile "how it works": three picture steps for first-time visitors. */
+const MOBILE_STEPS = [
+  { img: "/images/hd/signpost-tile.webp", icon: Search, title: "Tell us where", line: "Type a place or pick an idea" },
+  { img: "/images/hd/halong-boats-tile.webp", icon: Sparkles, title: "Get your plan", line: "Day by day, with prices" },
+  { img: "/images/hd/forest-path-tile.webp", icon: BedDouble, title: "Book, go, share", line: "Stays, flights, then your story" },
+];
 
 const RECENT_TEASERS_KEY = "txt_recent_teasers";
 
@@ -43,6 +61,15 @@ const Index = () => {
   const { user } = useAuth();
   const { isPaid } = useSubscriptionStatus();
   const fmtEur = useFormatFromEur();
+  const freeTrips = useFreeTrips();
+  const freeCtaHref = user ? (isPaid || freeTrips.remaining > 0 ? "/ai-trip-builder" : "/subscription?plan=subscription") : "/register";
+  const freeCtaLabel = user
+    ? isPaid
+      ? "Plan a trip"
+      : freeTrips.remaining > 0
+      ? `Use my free trip (${freeTrips.remaining} left)`
+      : "Upgrade to keep planning"
+    : "Start free";
   const ctaHref = user ? (isPaid ? "/dashboard" : "/subscription?plan=subscription") : "/register";
   const ctaLabel = user ? (isPaid ? "Go to Dashboard" : "Upgrade Membership") : "Register as a Member";
   const [searchQuery, setSearchQuery] = useState("");
@@ -253,30 +280,38 @@ const Index = () => {
       {/* Hero */}
       <section className="relative overflow-hidden bg-[hsl(210,25%,8%)] text-white">
         {/* Hero photo, darkened so the text stays readable */}
-        <img
-          src="/images/hero-alps.jpg"
-          alt="Snow-capped Alps above a mountain village"
-          className="absolute inset-0 h-full w-full object-cover object-top"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[hsl(210,25%,8%)]/95 via-[hsl(210,25%,8%)]/80 to-[hsl(210,25%,8%)]/45" />
+        {/* Sharp, enhanced photo: a portrait crop on phones, full width on bigger screens */}
+        <picture>
+          <source media="(max-width: 767px)" srcSet="/images/hd/alps-mobile.webp" type="image/webp" />
+          <source srcSet="/images/hd/alps-lg.webp" type="image/webp" />
+          <img
+            src="/images/hero-alps.jpg"
+            alt="Snow-capped Alps above a mountain village"
+            fetchPriority="high"
+            className="absolute inset-0 h-full w-full object-cover object-top"
+          />
+        </picture>
+        {/* Phones: keep the photo clear at the top, darken only behind the text */}
+        <div className="md:hidden absolute inset-0 bg-gradient-to-b from-[hsl(210,25%,8%)]/30 via-[hsl(210,25%,8%)]/45 to-[hsl(210,25%,8%)]/90" />
+        <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[hsl(210,25%,8%)]/90 via-[hsl(210,25%,8%)]/65 to-[hsl(210,25%,8%)]/25" />
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_20%_-20%,hsl(38,92%,50%,0.08),transparent_70%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_60%_at_80%_120%,hsl(210,60%,30%,0.12),transparent_60%)]" />
         {/* Subtle dot texture */}
         <div
-          className="absolute inset-0 opacity-[0.03]"
+          className="hidden md:block absolute inset-0 opacity-[0.03]"
           style={{
             backgroundImage: "radial-gradient(circle, hsl(40,20%,98%) 1px, transparent 1px)",
             backgroundSize: "24px 24px",
           }}
         />
-        <div className="container py-16 md:py-20 relative z-10">
-          <div className="mb-10">
+        <div className="container py-10 md:py-20 relative z-10">
+          <div className="mb-6 md:mb-10">
             <motion.p
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: "easeOut" }}
-              className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-4"
+              className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-4 [text-shadow:0_1px_8px_rgba(0,0,0,0.7)] md:[text-shadow:none]"
             >
               Passionate Travel Directory
             </motion.p>
@@ -284,22 +319,40 @@ const Index = () => {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.15, ease: "easeOut" }}
-              className="font-display text-4xl md:text-6xl font-bold leading-tight mb-5"
+              className="font-display text-4xl md:text-6xl font-bold leading-tight mb-4 md:mb-5 [text-shadow:0_2px_14px_rgba(0,0,0,0.55)] md:[text-shadow:none]"
             >
-              Structured Travel
-              <br />
-              Documentation
+              <span className="md:hidden">
+                Plan it. Live it.
+                <br />
+                Share it.
+              </span>
+              <span className="hidden md:inline">
+                Structured Travel
+                <br />
+                Documentation
+              </span>
             </motion.h1>
+
+            {/* Mobile: the free trial in three words instead of a paragraph */}
+            {!isPaid && (
+              <Link
+                to={freeCtaHref}
+                className="md:hidden inline-flex items-center gap-2 rounded-full bg-accent/15 border border-accent/50 px-3 py-1.5 text-xs font-semibold text-accent"
+              >
+                <Gift className="h-3.5 w-3.5" />
+                2 free trips · no card needed
+              </Link>
+            )}
             <motion.p
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.3, ease: "easeOut" }}
-              className="text-base md:text-lg font-body text-white/85 max-w-3xl leading-relaxed"
+              className="hidden md:block text-base md:text-lg font-body text-white/85 max-w-3xl leading-relaxed"
             >
               Start exploring. A dedicated platform for anyone in the travel world, travel bloggers, travel agents, passionate travellers and all, to document your legacy, search for authentic trips, propose organised trips, and design custom itineraries with the power of AI.
             </motion.p>
 
-            <div className="flex flex-wrap gap-x-6 gap-y-2 mt-6 text-sm font-body text-white/75">
+            <div className="hidden md:flex flex-wrap gap-x-6 gap-y-2 mt-6 text-sm font-body text-white/75">
               {[
                 "Structured Travel Knowledge Repository",
                 "Comprehensive Trip Records",
@@ -391,7 +444,7 @@ const Index = () => {
           </div>
 
           {/* Quick access to the two live booking surfaces */}
-          <div className="flex flex-col items-start gap-2.5 mb-6">
+          <div className="hidden md:flex flex-col items-start gap-2.5 mb-6">
             <Button asChild className="h-12 px-6 rounded-md font-body font-bold uppercase tracking-wide bg-accent text-accent-foreground hover:bg-gold-dark">
               <Link to="/accommodation">
                 <BedDouble className="h-4 w-4 mr-2" />
@@ -406,23 +459,23 @@ const Index = () => {
             </Button>
           </div>
 
-          <form onSubmit={handleSearch} className="flex gap-2 max-w-md">
+          <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2 max-w-md">
             <div className="relative flex-1">
               <Sparkles className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-accent" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Try: 10 days in Japan, family-friendly…"
-                className="pl-9 bg-card text-card-foreground border-border font-body"
+                placeholder="Where to? e.g. 10 days in Japan"
+                className="h-12 sm:h-10 pl-9 bg-card text-card-foreground border-border font-body"
               />
             </div>
-            <Button type="submit" className="bg-accent text-accent-foreground hover:bg-gold-dark font-body">
+            <Button type="submit" className="h-12 sm:h-10 bg-accent text-accent-foreground hover:bg-gold-dark font-body font-semibold">
               <Sparkles className="h-3.5 w-3.5 mr-1.5" />
               Plan trip
             </Button>
           </form>
 
-          <p className="text-[11px] font-body text-white/50 mt-2 max-w-md">
+          <p className="hidden md:block text-[11px] font-body text-white/50 mt-2 max-w-md">
             Get an AI-generated trip teaser instantly · free preview
           </p>
 
@@ -431,7 +484,7 @@ const Index = () => {
             <p className="text-[10px] font-body uppercase tracking-[0.2em] text-white/40 mb-2">
               Try an example
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="-mx-4 px-4 flex flex-nowrap md:flex-wrap gap-2 overflow-x-auto md:overflow-visible md:mx-0 md:px-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {[
                 "10 days in Japan with kids",
                 "2 weeks backpacking Vietnam on a budget",
@@ -448,7 +501,7 @@ const Index = () => {
                     setTeaserQuery(example);
                     setTeaserOpen(true);
                   }}
-                  className="text-xs font-body px-3 py-1.5 rounded-full bg-white/5 hover:bg-accent hover:text-accent-foreground text-white/80 border border-white/10 hover:border-accent transition-colors"
+                  className="shrink-0 whitespace-nowrap text-xs font-body px-3 py-1.5 rounded-full bg-white/5 hover:bg-accent hover:text-accent-foreground text-white/80 border border-white/10 hover:border-accent transition-colors"
                 >
                   {example}
                 </button>
@@ -523,6 +576,88 @@ const Index = () => {
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Mobile: how it works in three pictures, for first-time visitors */}
+      <section className="md:hidden pt-8 bg-background">
+        <div className="container">
+          <h2 className="font-display text-xl font-bold text-foreground mb-4">How it works</h2>
+          <div className="-mx-4 px-4 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {MOBILE_STEPS.map(({ img, icon: Icon, title, line }, i) => (
+              <div key={title} className="relative shrink-0 w-[78%] snap-start aspect-[4/3] overflow-hidden rounded-xl shadow-sm">
+                <img src={img} alt={title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+                <div className="absolute top-3 left-3 flex items-center gap-2">
+                  <span className="h-9 w-9 rounded-full bg-accent text-accent-foreground font-display font-bold text-lg flex items-center justify-center shadow">
+                    {i + 1}
+                  </span>
+                  <span className="h-9 w-9 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center">
+                    <Icon className="h-4 w-4 text-white" />
+                  </span>
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-3 text-white">
+                  <p className="font-display text-lg font-bold leading-tight">{title}</p>
+                  <p className="text-xs font-body text-white/80">{line}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Mobile: what you get, as photo tiles instead of a list of words */}
+      <section className="md:hidden py-8 bg-background">
+        <div className="container">
+          <h2 className="font-display text-xl font-bold text-foreground mb-4">What you get</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {MOBILE_FEATURES.map(({ img, icon: Icon, title, line, to }) => (
+              <Link
+                key={title}
+                to={to}
+                className="relative aspect-[4/3] overflow-hidden rounded-xl shadow-sm active:scale-[0.98] transition-transform"
+              >
+                <img src={img} alt={title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+                <div className="absolute top-2.5 left-2.5 h-8 w-8 rounded-full bg-accent flex items-center justify-center">
+                  <Icon className="h-4 w-4 text-accent-foreground" />
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-2.5 text-white">
+                  <p className="font-display text-sm font-bold leading-tight">{title}</p>
+                  <p className="text-[11px] font-body text-white/75 leading-tight">{line}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          {/* Free trial card */}
+          {!isPaid && (
+            <div className="mt-5 rounded-xl border-2 border-accent bg-accent/10 p-4">
+              <p className="font-display text-lg font-bold text-foreground mb-3">Try it free</p>
+              <div className="grid grid-cols-3 gap-2 mb-4 text-center">
+                {[
+                  { icon: Gift, label: "2 free trips" },
+                  { icon: Mail, label: "Email + phone" },
+                  { icon: CreditCard, label: "No card" },
+                ].map(({ icon: Icon, label }) => (
+                  <div key={label} className="rounded-lg bg-card border border-border py-2.5">
+                    <Icon className="h-5 w-5 text-accent mx-auto mb-1" />
+                    <p className="text-[11px] font-semibold font-body text-foreground leading-tight">{label}</p>
+                  </div>
+                ))}
+              </div>
+              {user && !isPaid && (
+                <div className="flex gap-1 mb-3" aria-label={`${freeTrips.remaining} of 2 free trips left`}>
+                  {[0, 1].map((i) => (
+                    <span key={i} className={`h-1.5 flex-1 rounded-full ${i < freeTrips.remaining ? "bg-accent" : "bg-muted-foreground/25"}`} />
+                  ))}
+                </div>
+              )}
+              <Button asChild className="w-full h-12 bg-accent text-accent-foreground hover:bg-gold-dark font-body font-bold">
+                <Link to={freeCtaHref}>{freeCtaLabel}</Link>
+              </Button>
             </div>
           )}
         </div>
@@ -643,7 +778,7 @@ const Index = () => {
               Membership Options
             </p>
             <h2 className="font-display text-2xl font-bold text-foreground mb-2">Subscribe, Boost, or Both</h2>
-            <p className="text-sm text-muted-foreground font-body max-w-lg mx-auto">
+            <p className="hidden md:block text-sm text-muted-foreground font-body max-w-lg mx-auto">
               Three flexible options — subscribe, boost your trips, or get both in a single checkout.
             </p>
           </motion.div>
@@ -661,7 +796,7 @@ const Index = () => {
                 <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent">Subscription</p>
               </div>
               <h2 className="font-display text-xl font-bold text-foreground mb-2">Premium Membership</h2>
-              <p className="text-sm text-muted-foreground font-body leading-relaxed mb-4 flex-1">
+              <p className="hidden md:block text-sm text-muted-foreground font-body leading-relaxed mb-4 flex-1">
                 Full access to member profiles, detailed itineraries, travel maps, contact information, and private
                 messaging. No priority listing required.
               </p>
@@ -699,11 +834,11 @@ const Index = () => {
               <h2 className="font-display text-xl font-bold text-foreground mb-2">
                 Boost Your Trips in Search
               </h2>
-              <p className="text-sm text-muted-foreground font-body leading-relaxed mb-4 flex-1">
+              <p className="hidden md:block text-sm text-muted-foreground font-body leading-relaxed mb-4 flex-1">
                 Get your documented trips to the top of search results. Reach more travellers, attract consultancy
                 enquiries, and monetise your expertise. No subscription required.
               </p>
-              <div className="flex flex-wrap gap-3 text-xs text-muted-foreground font-body mb-4">
+              <div className="flex flex-wrap gap-3 text-xs text-muted-foreground font-body mb-4 flex-1 md:flex-none">
                 <span className="flex items-center gap-1.5">
                   <TrendingUp className="h-3.5 w-3.5 text-accent" /> Top placement
                 </span>
@@ -747,7 +882,7 @@ const Index = () => {
                 <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent">Both</p>
               </div>
               <h2 className="font-display text-xl font-bold text-foreground mb-2">Subscribe + Boost</h2>
-              <p className="text-sm text-muted-foreground font-body leading-relaxed mb-4 flex-1">
+              <p className="hidden md:block text-sm text-muted-foreground font-body leading-relaxed mb-4 flex-1">
                 Get premium membership and priority listing together in a single checkout. Full access plus top
                 placement in search results.
               </p>
@@ -772,7 +907,7 @@ const Index = () => {
       </section>
 
       {/* AI Trip Builder CTA */}
-      <section className="py-14 bg-secondary text-secondary-foreground border-y border-border">
+      <section className="hidden md:block py-14 bg-secondary text-secondary-foreground border-y border-border">
         <div className="container">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -785,7 +920,7 @@ const Index = () => {
               <div className="flex items-center gap-2 mb-3">
                 <Sparkles className="h-5 w-5 text-accent" />
                 <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent">
-                  Premium Feature
+                  First 2 trips free
                 </p>
               </div>
 
@@ -805,10 +940,10 @@ const Index = () => {
           <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-2">
             Why travel with TravelogueX
           </p>
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-2">
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-5 md:mb-2">
             Your next great story is waiting to be lived
           </h2>
-          <p className="text-sm text-muted-foreground font-body mb-8 max-w-xl">
+          <p className="hidden md:block text-sm text-muted-foreground font-body mb-8 max-w-xl">
             Every journey changes you. Document it, share it, and help the next traveler go further.
           </p>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -861,7 +996,7 @@ const Index = () => {
                 </div>
                 <div className="flex flex-1 flex-col gap-2 p-5">
                   <h3 className="font-display text-lg font-bold text-foreground">{card.title}</h3>
-                  <p className="text-sm text-muted-foreground font-body leading-relaxed">{card.desc}</p>
+                  <p className="hidden md:block text-sm text-muted-foreground font-body leading-relaxed">{card.desc}</p>
                   <p className="text-xs italic text-accent/90 font-body">"{card.quote}"</p>
                   <span className="mt-auto pt-2 text-sm font-semibold text-accent font-body">
                     {card.cta} →
@@ -883,7 +1018,7 @@ const Index = () => {
           className="container text-center"
         >
           <h2 className="font-display text-2xl font-bold text-foreground mb-3">Document Your Travel Experience</h2>
-          <p className="text-sm text-muted-foreground max-w-md mx-auto mb-6 font-body leading-relaxed">
+          <p className="hidden md:block text-sm text-muted-foreground max-w-md mx-auto mb-6 font-body leading-relaxed">
             Create a structured record of your journeys. Share itineraries, costs, and logistics with a passionate
             community of experienced travelers.
           </p>
