@@ -110,7 +110,7 @@ export async function handlePayfastItn(
     const paymentType = pfData.custom_str1;
     const userId = pfData.custom_str2;
     const memberId = pfData.custom_str3;
-    const slotsJson = pfData.custom_str4;
+    let slotsJson = pfData.custom_str4;
     const paymentId = pfData.m_payment_id;
     const amountGross = parseFloat(pfData.amount_gross);
 
@@ -119,7 +119,22 @@ export async function handlePayfastItn(
     const startsAt = new Date().toISOString();
     const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
 
-    if (paymentType === "subscription" || paymentType === "bundle") {
+    // Slots that don't fit PayFast's 255-character custom_str4 (e.g. the
+    // Business plan's 3 included slots) are saved by payfast-payment in
+    // payment_intents, keyed by m_payment_id.
+    if (!slotsJson && (paymentType === "priority" || paymentType === "bundle" || paymentType === "business")) {
+      const { data: intent, error: intentErr } = await supabase
+        .from("payment_intents")
+        .select("slots")
+        .eq("payment_id", paymentId)
+        .maybeSingle();
+      if (intentErr) console.error("Payment intent lookup error:", intentErr);
+      if (intent?.slots) slotsJson = JSON.stringify(intent.slots);
+    }
+
+    // Membership plans: subscription = Plan 1 Traveler, bundle = Plan 2
+    // Creator & Agent, business = Plan 3 Business. All unlock Premium.
+    if (paymentType === "subscription" || paymentType === "bundle" || paymentType === "business") {
       // ── Idempotency guard ──────────────────────────────────────────────
       // PayFast retries ITNs on any non-200 response and occasionally
       // delivers the same successful event twice. Before inserting we
@@ -147,6 +162,7 @@ export async function handlePayfastItn(
           user_id: userId,
           member_id: memberId,
           status: "active",
+          plan: paymentType === "subscription" ? "premium" : paymentType,
           amount_paid: amountGross,
           currency: "ZAR",
           starts_at: startsAt,
@@ -163,7 +179,7 @@ export async function handlePayfastItn(
       }
     }
 
-    if (paymentType === "priority" || paymentType === "bundle") {
+    if (paymentType === "priority" || paymentType === "bundle" || paymentType === "business") {
       if (slotsJson) {
         try {
           // Idempotency guard for priority slots: the ITN may carry many

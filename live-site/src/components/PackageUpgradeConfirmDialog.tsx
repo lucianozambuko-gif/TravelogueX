@@ -22,7 +22,7 @@ interface PackageUpgradeConfirmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Plan being purchased — drives copy for "what changes immediately". */
-  planType: "subscription" | "priority" | "bundle";
+  planType: "subscription" | "priority" | "bundle" | "business";
   /** Human-readable plan name displayed in the header. */
   planName: string;
   /** Currency symbol prefix (the platform charges in EUR by default). */
@@ -84,18 +84,25 @@ export const PackageUpgradeConfirmDialog = ({
   const remainingDays = currentExpiresAt ? daysBetween(today, currentExpiresAt) : 0;
 
   const immediateChanges: { label: string; description: string }[] = [];
-  if (planType === "subscription" || planType === "bundle") {
+  if (planType === "subscription" || planType === "bundle" || planType === "business") {
     immediateChanges.push({
       label: "Premium membership unlocked",
       description:
         "Full access to member profiles, contact details, complete itineraries, travel maps and private messaging — available the moment payment clears.",
     });
   }
-  if (planType === "priority" || planType === "bundle") {
+  if (planType === "priority" || planType === "bundle" || planType === "business") {
     immediateChanges.push({
       label: "Priority listing activated",
       description:
         "Your trips matching the selected countries and classifications are boosted to the top of search results immediately after payment confirmation.",
+    });
+  }
+  if (planType === "business") {
+    immediateChanges.push({
+      label: "Business support starts",
+      description:
+        "Our team contacts you to plan your homepage and social media features, and you get the company portal as soon as it opens.",
     });
   }
   if (planType === "bundle") {

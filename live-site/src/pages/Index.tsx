@@ -22,6 +22,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
 import { useFormatFromEur } from "@/contexts/CurrencyContext";
 import { useFreeTrips } from "@/hooks/useFreeTrips";
+import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
+import { MEMBERSHIP_PLANS } from "@/lib/plans";
 
 /** Mobile "what you get": one photo tile per feature, a few words each. */
 const MOBILE_FEATURES = [
@@ -75,9 +77,12 @@ const Index = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [teaserOpen, setTeaserOpen] = useState(false);
   const [teaserQuery, setTeaserQuery] = useState("");
-  const [subscriptionCost, setSubscriptionCost] = useState(5);
-  const [costPerSlot, setCostPerSlot] = useState(5);
-  const [bundleCost, setBundleCost] = useState(10);
+  const {
+    premium: subscriptionCost,
+    priority: costPerSlot,
+    bundle: bundleCost,
+    business: businessCost,
+  } = useSubscriptionPackages();
   const [recentTeasers, setRecentTeasers] = useState<RecentTeaser[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -247,23 +252,6 @@ const Index = () => {
 
   const featuredTrips = useMemo(() => (dbTrips ?? []).slice(0, 3).map(dbTripToDisplay), [dbTrips]);
   const featuredMembers = useMemo(() => (dbMembers ?? []).slice(0, 3).map(dbMemberToDisplay), [dbMembers]);
-
-  useEffect(() => {
-    const fetchPackages = async () => {
-      const { data } = await supabase
-        .from("subscription_packages")
-        .select("package_type, price")
-        .eq("is_active", true);
-      if (data) {
-        for (const pkg of data) {
-          if (pkg.package_type === "premium") setSubscriptionCost(Number(pkg.price));
-          else if (pkg.package_type === "priority") setCostPerSlot(Number(pkg.price));
-          else if (pkg.package_type === "bundle") setBundleCost(Number(pkg.price));
-        }
-      }
-    };
-    fetchPackages();
-  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -764,7 +752,7 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Subscription & Priority Listing */}
+      {/* Membership plans: one per portal */}
       <section className="py-14 border-b border-border">
         <div className="container">
           <motion.div
@@ -775,134 +763,79 @@ const Index = () => {
             className="text-center mb-8"
           >
             <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-1">
-              Membership Options
+              Membership Plans
             </p>
-            <h2 className="font-display text-2xl font-bold text-foreground mb-2">Subscribe, Boost, or Both</h2>
+            <h2 className="font-display text-2xl font-bold text-foreground mb-2">A plan for every portal</h2>
             <p className="hidden md:block text-sm text-muted-foreground font-body max-w-lg mx-auto">
-              Three flexible options — subscribe, boost your trips, or get both in a single checkout.
+              Pick the plan that matches how you use TravelogueX. One yearly payment, no auto-renewal.
             </p>
           </motion.div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Subscription */}
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.5, delay: 0, ease: "easeOut" }}
-              className="bg-card border-2 border-border rounded-lg p-6 md:p-8 flex flex-col"
-            >
-              <div className="flex items-center gap-2 mb-3">
-                <Users className="h-5 w-5 text-accent" />
-                <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent">Subscription</p>
-              </div>
-              <h2 className="font-display text-xl font-bold text-foreground mb-2">Premium Membership</h2>
-              <p className="hidden md:block text-sm text-muted-foreground font-body leading-relaxed mb-4 flex-1">
-                Full access to member profiles, detailed itineraries, travel maps, contact information, and private
-                messaging. No priority listing required.
-              </p>
-              <div className="flex items-end justify-between mb-4">
-                <div>
-                  <p className="font-display text-2xl font-bold text-foreground">
-                    {fmtEur(subscriptionCost)}<span className="text-sm font-normal text-muted-foreground">/year</span>
-                  </p>
-                  <p className="text-[10px] text-muted-foreground font-body">
-                    One-time annual payment · No auto-renewal
-                  </p>
-                </div>
-              </div>
-              <Link to="/subscription">
-                <Button className="w-full bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm">
-                  Subscribe Now
-                </Button>
-              </Link>
-            </motion.div>
-
-            {/* Priority Listing */}
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.5, delay: 0.12, ease: "easeOut" }}
-              className="bg-card border-2 border-accent/60 rounded-lg p-6 md:p-8 flex flex-col"
-            >
-              <div className="flex items-center gap-2 mb-3">
-                <Star className="h-5 w-5 text-accent" />
-                <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent">
-                  Priority Listing
-                </p>
-              </div>
-              <h2 className="font-display text-xl font-bold text-foreground mb-2">
-                Boost Your Trips in Search
-              </h2>
-              <p className="hidden md:block text-sm text-muted-foreground font-body leading-relaxed mb-4 flex-1">
-                Get your documented trips to the top of search results. Reach more travellers, attract consultancy
-                enquiries, and monetise your expertise. No subscription required.
-              </p>
-              <div className="flex flex-wrap gap-3 text-xs text-muted-foreground font-body mb-4 flex-1 md:flex-none">
-                <span className="flex items-center gap-1.5">
-                  <TrendingUp className="h-3.5 w-3.5 text-accent" /> Top placement
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Globe className="h-3.5 w-3.5 text-accent" /> 2 countries + 2 classifications/slot
-                </span>
-              </div>
-              <div className="flex items-end justify-between mb-4">
-                <div>
-                  <p className="font-display text-2xl font-bold text-foreground">
-                    {fmtEur(costPerSlot)}<span className="text-sm font-normal text-muted-foreground">/slot/year</span>
-                  </p>
-                  <p className="text-[10px] text-muted-foreground font-body">
-                    Independent from subscription · Add as many slots as needed
-                  </p>
-                </div>
-              </div>
-              <Link to="/subscription">
-                <Button
-                  variant="outline"
-                  className="w-full border-accent/40 text-accent hover:bg-accent hover:text-accent-foreground font-body text-sm"
+            {MEMBERSHIP_PLANS.map((plan, i) => {
+              const Icon = plan.icon;
+              const price = plan.id === "traveler" ? subscriptionCost : plan.id === "creator" ? bundleCost : businessCost;
+              const highlighted = plan.id === "creator";
+              return (
+                <motion.div
+                  key={plan.id}
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-60px" }}
+                  transition={{ duration: 0.5, delay: i * 0.12, ease: "easeOut" }}
+                  className={`bg-card border-2 rounded-lg p-6 md:p-8 flex flex-col relative ${
+                    highlighted ? "border-accent/60" : "border-border"
+                  }`}
                 >
-                  Get Priority Listing
-                </Button>
-              </Link>
-            </motion.div>
-
-            {/* Both */}
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.5, delay: 0.24, ease: "easeOut" }}
-              className="bg-card border-2 border-accent/50 rounded-lg p-6 md:p-8 flex flex-col relative"
-            >
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                <Badge className="bg-accent text-accent-foreground font-body text-[10px] px-2">Best Value</Badge>
-              </div>
-              <div className="flex items-center gap-2 mb-3">
-                <Package className="h-5 w-5 text-accent" />
-                <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent">Both</p>
-              </div>
-              <h2 className="font-display text-xl font-bold text-foreground mb-2">Subscribe + Boost</h2>
-              <p className="hidden md:block text-sm text-muted-foreground font-body leading-relaxed mb-4 flex-1">
-                Get premium membership and priority listing together in a single checkout. Full access plus top
-                placement in search results.
-              </p>
-              <div className="flex items-end justify-between mb-4">
-                <div>
-                  <p className="font-display text-2xl font-bold text-foreground">
-                    {fmtEur(bundleCost)}<span className="text-sm font-normal text-muted-foreground">+/year</span>
-                  </p>
-                  <p className="text-[10px] text-muted-foreground font-body">
-                    {fmtEur(subscriptionCost)} subscription + {fmtEur(costPerSlot)}/slot · One checkout
-                  </p>
-                </div>
-              </div>
-              <Link to="/subscription">
-                <Button className="w-full bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm">
-                  Get Both
-                </Button>
-              </Link>
-            </motion.div>
+                  {plan.badge && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                      <Badge className="bg-accent text-accent-foreground font-body text-[10px] px-2">{plan.badge}</Badge>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 mb-3">
+                    <Icon className="h-5 w-5 text-accent" />
+                    <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent">
+                      Plan {plan.number}
+                    </p>
+                  </div>
+                  <h2 className="font-display text-xl font-bold text-foreground mb-1">{plan.name}</h2>
+                  <p className="text-sm font-body font-medium text-foreground/80 mb-3">{plan.forWho}</p>
+                  <ul className="space-y-1.5 mb-5 flex-1">
+                    {plan.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2 text-xs md:text-sm text-muted-foreground font-body">
+                        <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mb-4">
+                    <p className="font-display text-2xl font-bold text-foreground">
+                      {fmtEur(price)}
+                      <span className="text-sm font-normal text-muted-foreground">/year</span>
+                    </p>
+                    <p className="text-[10px] text-muted-foreground font-body">One-time annual payment · No auto-renewal</p>
+                  </div>
+                  <Link to={`/subscription?plan=${plan.tab}`}>
+                    <Button
+                      variant={highlighted ? "default" : "outline"}
+                      className={`w-full font-body text-sm ${
+                        highlighted
+                          ? "bg-accent text-accent-foreground hover:bg-gold-dark"
+                          : "border-accent/40 text-accent hover:bg-accent hover:text-accent-foreground"
+                      }`}
+                    >
+                      {plan.cta}
+                    </Button>
+                  </Link>
+                </motion.div>
+              );
+            })}
           </div>
+          <p className="text-center text-xs text-muted-foreground font-body mt-6">
+            Need more reach? Add extra priority listing slots to any plan for {fmtEur(costPerSlot)}/slot/year.{" "}
+            <Link to="/subscription?plan=priority" className="text-accent hover:underline">
+              Add slots
+            </Link>
+          </p>
         </div>
       </section>
 
