@@ -585,9 +585,9 @@ const Index = () => {
       <section className="md:hidden pt-8 bg-background">
         <div className="container">
           <h2 className="font-display text-xl font-bold text-foreground mb-4">How it works</h2>
-          <div className="-mx-4 px-4 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex flex-col gap-3">
             {MOBILE_STEPS.map(({ img, icon: Icon, title, line }, i) => (
-              <div key={title} className="relative shrink-0 w-[78%] snap-start aspect-[4/3] overflow-hidden rounded-xl shadow-sm">
+              <div key={title} className="relative w-full aspect-[16/10] overflow-hidden rounded-xl shadow-sm">
                 <img src={img} alt={title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
                 <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
                 <div className="absolute top-3 left-3 flex items-center gap-2">
@@ -612,21 +612,21 @@ const Index = () => {
       <section className="md:hidden py-8 bg-background">
         <div className="container">
           <h2 className="font-display text-xl font-bold text-foreground mb-4">What you get</h2>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-3">
             {MOBILE_FEATURES.map(({ img, icon: Icon, title, line, to }) => (
               <Link
                 key={title}
                 to={to}
-                className="relative aspect-[4/3] overflow-hidden rounded-xl shadow-sm active:scale-[0.98] transition-transform"
+                className="relative w-full aspect-[16/10] overflow-hidden rounded-xl shadow-sm active:scale-[0.98] transition-transform"
               >
                 <img src={img} alt={title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
                 <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
-                <div className="absolute top-2.5 left-2.5 h-8 w-8 rounded-full bg-accent flex items-center justify-center">
-                  <Icon className="h-4 w-4 text-accent-foreground" />
+                <div className="absolute top-3 left-3 h-10 w-10 rounded-full bg-accent flex items-center justify-center shadow">
+                  <Icon className="h-5 w-5 text-accent-foreground" />
                 </div>
-                <div className="absolute inset-x-0 bottom-0 p-2.5 text-white">
-                  <p className="font-display text-sm font-bold leading-tight">{title}</p>
-                  <p className="text-[11px] font-body text-white/75 leading-tight">{line}</p>
+                <div className="absolute inset-x-0 bottom-0 p-3 text-white">
+                  <p className="font-display text-lg font-bold leading-tight">{title}</p>
+                  <p className="text-xs font-body text-white/80">{line}</p>
                 </div>
               </Link>
             ))}
