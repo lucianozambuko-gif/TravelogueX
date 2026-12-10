@@ -3,9 +3,11 @@ import { Check, Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PORTALS, getPortal } from "@/lib/portals";
 import type { DashboardSection } from "@/components/dashboard/DashboardSidebar";
+import { SocialAccountsCard } from "@/components/dashboard/CreatorStudioTab";
 
 interface Props {
   category: string;
+  memberId: string;
   goTo: (s: DashboardSection) => void;
 }
 
@@ -33,7 +35,7 @@ const ACTIONS: Record<string, { label: string; section?: DashboardSection; to?: 
   ],
 };
 
-const MyPortalTab = ({ category, goTo }: Props) => {
+const MyPortalTab = ({ category, memberId, goTo }: Props) => {
   const portal = getPortal(category);
   const Icon = portal.icon;
   return (
@@ -77,6 +79,9 @@ const MyPortalTab = ({ category, goTo }: Props) => {
           </div>
         </div>
       </div>
+
+      {/* Travel Bloggers manage theirs in Creator Studio, with follower checks. */}
+      {portal.id !== "travel_blogger" && <SocialAccountsCard memberId={memberId} variant="pages" />}
 
       <div>
         <p className="text-sm font-semibold text-foreground">The other portals</p>

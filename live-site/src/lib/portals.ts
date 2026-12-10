@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Compass, Megaphone, Briefcase, Building2 } from "lucide-react";
+import { Backpack, Camera, TicketsPlane, Building2 } from "lucide-react";
 import type { ProfileCategory } from "@/lib/profileCategories";
 
 /**
@@ -17,6 +17,8 @@ export interface Portal {
   icon: LucideIcon;
   /** Accent colour for the portal card. */
   color: string;
+  /** Darker shade of the accent, readable as text on a light background. */
+  ink: string;
   image: string;
 }
 
@@ -37,8 +39,9 @@ export const PORTALS: Portal[] = [
       "Climb the leaderboard and build a trusted Shield Score",
     ],
     cta: "Join as a Traveler",
-    icon: Compass,
+    icon: Backpack,
     color: "#5FB0E9",
+    ink: "#2E7FC0",
     image: "/images/streetfood.jpg",
   },
   {
@@ -58,8 +61,9 @@ export const PORTALS: Portal[] = [
       "A bigger share as your verified following grows, as long as the income you bring in keeps pace",
     ],
     cta: "Join as a Travel Blogger",
-    icon: Megaphone,
+    icon: Camera,
     color: "#FFB501",
+    ink: "#B07D00",
     image: "/images/hero-alps.jpg",
   },
   {
@@ -77,8 +81,9 @@ export const PORTALS: Portal[] = [
       "New clients from trip enquiries",
     ],
     cta: "Join as a Travel Agent",
-    icon: Briefcase,
+    icon: TicketsPlane,
     color: "#10B981",
+    ink: "#047857",
     image: "/images/airport.jpg",
   },
   {
@@ -98,6 +103,7 @@ export const PORTALS: Portal[] = [
     cta: "Join as a Tourism Company",
     icon: Building2,
     color: "#F97316",
+    ink: "#C2410C",
     image: "/images/forest.jpg",
   },
 ];

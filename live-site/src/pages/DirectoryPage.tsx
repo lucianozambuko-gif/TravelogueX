@@ -5,6 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 import MemberSearchFilters from "@/components/MemberSearchFilters";
 import MemberCard from "@/components/MemberCard";
 import { usePublicMembers } from "@/hooks/useMembers";
+import { useSocialAccountsFor } from "@/hooks/useCreator";
 import { dbMemberToDisplay } from "@/lib/dataConverters";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -12,6 +13,7 @@ const DirectoryPage = () => {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<Record<string, string>>({});
   const { data: dbMembers, isLoading } = usePublicMembers();
+  const { data: socialsByMember = {} } = useSocialAccountsFor((dbMembers ?? []).map((m) => m.id));
 
   const filteredMembers = useMemo(() => {
     const members = (dbMembers ?? []).map(dbMemberToDisplay);
@@ -76,7 +78,7 @@ const DirectoryPage = () => {
             ) : filteredMembers.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
                 {filteredMembers.map((member, i) => (
-                  <MemberCard key={member.id} member={member} index={i} />
+                  <MemberCard key={member.id} member={member} index={i} socials={socialsByMember[member.id]} />
                 ))}
               </div>
             ) : (

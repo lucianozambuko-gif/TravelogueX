@@ -14,6 +14,7 @@ import QuickTripModal from "@/components/QuickTripModal";
 
 import TripCard from "@/components/TripCard";
 import MemberCard from "@/components/MemberCard";
+import { useSocialAccountsFor } from "@/hooks/useCreator";
 import { usePublicTrips } from "@/hooks/useTrips";
 import { usePublicMembers } from "@/hooks/useMembers";
 import { dbTripToDisplay, dbMemberToDisplay } from "@/lib/dataConverters";
@@ -252,6 +253,7 @@ const Index = () => {
 
   const featuredTrips = useMemo(() => (dbTrips ?? []).slice(0, 3).map(dbTripToDisplay), [dbTrips]);
   const featuredMembers = useMemo(() => (dbMembers ?? []).slice(0, 3).map(dbMemberToDisplay), [dbMembers]);
+  const { data: featuredSocials = {} } = useSocialAccountsFor(featuredMembers.map((m) => m.id));
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -745,7 +747,7 @@ const Index = () => {
                 transition={{ duration: 0.5, delay: i * 0.12, ease: "easeOut" }}
                 className="h-full"
               >
-                <MemberCard member={member} index={i} />
+                <MemberCard member={member} index={i} socials={featuredSocials[member.id]} />
               </motion.div>
             ))}
           </div>

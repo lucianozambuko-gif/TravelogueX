@@ -1,5 +1,5 @@
 import { useParams, Link } from "react-router-dom";
-import { MapPin, FileText, Calendar, ArrowLeft, MessageSquare, Heart, Languages, Compass } from "lucide-react";
+import { MapPin, FileText, Calendar, ArrowLeft, MessageSquare, Heart, Languages } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,13 +9,13 @@ import TripCard from "@/components/TripCard";
 import SubscriberGate from "@/components/SubscriberGate";
 import MemberShieldRating from "@/components/MemberShieldRating";
 import CreatorSocialBadges from "@/components/CreatorSocialBadges";
+import PortalBadge from "@/components/PortalBadge";
 import MemberAvatar from "@/components/MemberAvatar";
 import ConnectionButton from "@/components/ConnectionButton";
 import ConsultancyBookingDialog from "@/components/ConsultancyBookingDialog";
 import { MemberTravelMap } from "@/components/TravelMap";
 import { getCountryFlag } from "@/lib/countryCoords";
 import { getClassificationLabel } from "@/lib/mockData";
-import { getProfileCategoryLabel } from "@/lib/profileCategories";
 import { useMemberById } from "@/hooks/useMembers";
 import { usePublicTrips } from "@/hooks/useTrips";
 import { useMyFavoriteTrips } from "@/hooks/useFavoriteTrips";
@@ -98,9 +98,7 @@ const MemberProfile = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5 mb-3">
-                <Badge className="text-[10px] bg-accent/10 text-accent border-accent/20 gap-1">
-                  <Compass className="h-2.5 w-2.5" /> {getProfileCategoryLabel((member as any).profile_category)}
-                </Badge>
+                <PortalBadge category={(member as any).profile_category} />
                 {(member as any).current_country && (
                   <Badge variant="outline" className="text-[10px] gap-1">
                     <MapPin className="h-2.5 w-2.5" /> Currently in {(member as any).current_country}
@@ -108,7 +106,7 @@ const MemberProfile = () => {
                 )}
               </div>
 
-              <CreatorSocialBadges memberId={member.id} />
+              <CreatorSocialBadges memberId={member.id} category={(member as any).profile_category} />
 
               {((member as any).languages ?? []).length > 0 && (
                 <div className="mb-3">
