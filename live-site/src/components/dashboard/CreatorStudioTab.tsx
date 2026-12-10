@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import MemberAvatar from "@/components/MemberAvatar";
+import SocialIcon from "@/components/SocialIcon";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { BOOKING_PARTNERS } from "@/lib/affiliates";
@@ -71,7 +72,12 @@ const sourceLabel: Record<string, string> = {
 
 const emptyForm = { platform: "instagram" as SocialPlatformId, handle: "", url: "", followers: "" };
 
-const SocialAccountsCard = ({ memberId }: { memberId: string }) => {
+/**
+ * "creator": Travel Bloggers, with follower counts checked by an admin for their tier.
+ * "pages": every other portal lists the social pages it uses; follower counts are optional.
+ */
+export const SocialAccountsCard = ({ memberId, variant = "creator" }: { memberId: string; variant?: "creator" | "pages" }) => {
+  const isPages = variant === "pages";
   const { data: accounts = [] } = useSocialAccounts(memberId);
   const save = useSaveSocialAccount();
   const remove = useDeleteSocialAccount();
@@ -88,7 +94,7 @@ const SocialAccountsCard = ({ memberId }: { memberId: string }) => {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const followers = Number(form.followers.replace(/[\s,]/g, ""));
+    const followers = Number(form.followers.replace(/[\s,]/g, "") || (isPages ? "0" : ""));
     if (!form.handle.trim()) return toast({ title: "Add your handle or channel name", variant: "destructive" });
     if (!Number.isFinite(followers) || followers < 0) return toast({ title: "Followers must be a number", variant: "destructive" });
     let url = form.url.trim();
@@ -105,33 +111,44 @@ const SocialAccountsCard = ({ memberId }: { memberId: string }) => {
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="font-display text-lg flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2"><Users className="h-4 w-4 text-accent" /> Social media following</span>
-          <span className="text-xs font-body font-normal text-muted-foreground">
-            {formatFollowers(verified)} verified of {formatFollowers(total)}
-          </span>
+          <span className="flex items-center gap-2"><Users className="h-4 w-4 text-accent" /> {isPages ? "Your social media pages" : "Social media following"}</span>
+          {!isPages && (
+            <span className="text-xs font-body font-normal text-muted-foreground">
+              {formatFollowers(verified)} verified of {formatFollowers(total)}
+            </span>
+          )}
         </CardTitle>
+        {isPages ? (
+          <p className="text-xs text-muted-foreground font-body">
+            Add the pages you use (Instagram, Facebook, TikTok, YouTube, LinkedIn, website…). They show as icons on your member card and
+            public profile, and visitors can tap an icon to go straight to your page.
+          </p>
+        ) : (
         <p className="text-xs text-muted-foreground font-body">
-          These show on your public profile. An admin checks each count against your page; only verified followers count toward your tier.
+          These show as icons on your member card and public profile. An admin checks each count against your page; only verified followers count toward your tier.
           Changing a count sends it back for checking.
         </p>
+        )}
       </CardHeader>
       <CardContent className="space-y-3 font-body">
         {accounts.length === 0 && !open && (
-          <p className="text-sm text-muted-foreground">No platforms yet. Add the ones where you post travel content.</p>
+          <p className="text-sm text-muted-foreground">{isPages ? "No pages yet. Add the ones your customers follow." : "No platforms yet. Add the ones where you post travel content."}</p>
         )}
         <ul className="space-y-2">
           {accounts.map((a) => {
             const p = getSocialPlatform(a.platform);
             return (
               <li key={a.id} className="flex items-center gap-3 rounded-lg border border-border p-3">
-                <span className="h-8 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: p.color, color: a.platform === "snapchat" ? "#111111" : "#FFFFFF" }}>
+                  <SocialIcon platform={a.platform} />
+                </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-foreground">{p.label} <span className="font-normal text-muted-foreground">{a.handle}</span></p>
                   <p className="text-xs text-muted-foreground">
-                    {a.followers.toLocaleString()} followers ·{" "}
+                    {isPages ? (a.followers > 0 ? `${a.followers.toLocaleString()} followers` : "Shown on your card and profile") : <>{a.followers.toLocaleString()} followers ·{" "}
                     {a.verified
                       ? <span className="inline-flex items-center gap-0.5 text-emerald-600"><BadgeCheck className="h-3 w-3" /> verified</span>
-                      : <span className="inline-flex items-center gap-0.5 text-amber-600"><Clock className="h-3 w-3" /> waiting for check</span>}
+                      : <span className="inline-flex items-center gap-0.5 text-amber-600"><Clock className="h-3 w-3" /> waiting for check</span>}</>}
                   </p>
                 </div>
                 {a.url && (
@@ -162,7 +179,7 @@ const SocialAccountsCard = ({ memberId }: { memberId: string }) => {
               <Input value={form.handle} onChange={(e) => setForm({ ...form, handle: e.target.value })} placeholder="@yourname" maxLength={80} />
             </div>
             <div>
-              <Label className="text-xs">Followers / subscribers</Label>
+              <Label className="text-xs">Followers / subscribers{isPages ? " (optional)" : ""}</Label>
               <Input inputMode="numeric" value={form.followers} onChange={(e) => setForm({ ...form, followers: e.target.value })} placeholder="e.g. 25000" />
             </div>
             <div>

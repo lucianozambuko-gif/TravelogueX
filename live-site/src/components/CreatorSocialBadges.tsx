@@ -1,14 +1,23 @@
-import { BadgeCheck, Handshake } from "lucide-react";
+import { Handshake } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import SocialLinks from "@/components/SocialLinks";
 import { useCreatorProfile, useSocialAccounts } from "@/hooks/useCreator";
-import { formatFollowers, getSocialPlatform } from "@/lib/creatorProgram";
+import { formatFollowers } from "@/lib/creatorProgram";
 
-/** Public block on a member profile: partner badge and social platforms with follower counts. */
-const CreatorSocialBadges = ({ memberId }: { memberId: string }) => {
+/**
+ * Public block on a member profile: partner badge and the member's social pages as
+ * brand icons that open each page. Any portal can list social pages; follower counts
+ * are shown for Travel Bloggers.
+ */
+const CreatorSocialBadges = ({ memberId, category }: { memberId: string; category?: string | null }) => {
   const { data: profile } = useCreatorProfile(memberId);
   const { data: accounts = [] } = useSocialAccounts(memberId);
   if (!profile && accounts.length === 0) return null;
+  const isBlogger = category === "travel_blogger" || !!profile;
   const total = accounts.reduce((s, a) => s + a.followers, 0);
+  const heading = isBlogger
+    ? `Follow on social${total > 0 ? ` · ${formatFollowers(total)} followers` : ""}`
+    : category === "tourism_company" ? "Find us on" : "Social pages";
 
   return (
     <div className="mb-4 space-y-2">
@@ -23,32 +32,8 @@ const CreatorSocialBadges = ({ memberId }: { memberId: string }) => {
       )}
       {accounts.length > 0 && (
         <div>
-          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Social following · {formatFollowers(total)}
-          </h3>
-          <ul className="flex flex-wrap gap-1.5">
-            {accounts.map((a) => {
-              const p = getSocialPlatform(a.platform);
-              const body = (
-                <>
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: p.color }} />
-                  {p.label} <strong className="text-foreground">{formatFollowers(a.followers)}</strong>
-                  {a.verified && <BadgeCheck className="h-3 w-3 text-emerald-600" aria-label="verified" />}
-                </>
-              );
-              return (
-                <li key={a.id}>
-                  {a.url ? (
-                    <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:border-accent" title={a.handle}>
-                      {body}
-                    </a>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground" title={a.handle}>{body}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{heading}</h3>
+          <SocialLinks accounts={accounts} size="md" showFollowers={isBlogger} />
         </div>
       )}
     </div>

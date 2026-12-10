@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  CREATOR_TIERS, computeTier, creatorLinks, formatFollowers, normaliseCode, partnerHref, readReferral, rememberReferral,
+  CREATOR_TIERS, computeTier, creatorLinks, formatFollowers, normaliseCode, partnerHref, readReferral, rememberReferral, socialAccountUrl,
 } from "@/lib/creatorProgram";
 import { AFFILIATES } from "@/lib/affiliates";
 import { PORTALS } from "@/lib/portals";
@@ -78,4 +78,22 @@ it("formats follower counts", () => {
   expect(formatFollowers(5_000)).toBe("5K");
   expect(formatFollowers(80_000)).toBe("80K");
   expect(formatFollowers(2_300_000)).toBe("2.3M");
+});
+
+describe("socialAccountUrl", () => {
+  it("uses the saved link when there is one", () => {
+    expect(socialAccountUrl({ platform: "instagram", handle: "@me", url: "https://instagram.com/other" }))
+      .toBe("https://instagram.com/other");
+  });
+  it("builds the link from the platform and handle", () => {
+    expect(socialAccountUrl({ platform: "tiktok", handle: "@wanderer", url: "" })).toBe("https://tiktok.com/@wanderer");
+    expect(socialAccountUrl({ platform: "youtube", handle: "MyChannel", url: "" })).toBe("https://youtube.com/@MyChannel");
+  });
+  it("gives no link for a blog without a URL, or a handle with spaces", () => {
+    expect(socialAccountUrl({ platform: "blog", handle: "My blog", url: "" })).toBeNull();
+    expect(socialAccountUrl({ platform: "facebook", handle: "Mekong Ecotours", url: "" })).toBeNull();
+  });
+  it("never links to a non-web URL", () => {
+    expect(socialAccountUrl({ platform: "x", handle: "me", url: "javascript:alert(1)" })).toBe("https://x.com/me");
+  });
 });

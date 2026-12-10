@@ -47,6 +47,15 @@ export type SocialPlatformId = (typeof SOCIAL_PLATFORMS)[number]["id"];
 export const getSocialPlatform = (id: string) =>
   SOCIAL_PLATFORMS.find((p) => p.id === id) ?? SOCIAL_PLATFORMS[SOCIAL_PLATFORMS.length - 1];
 
+/** Where a social account lives: the saved link, or one built from the platform and handle. */
+export function socialAccountUrl(a: { platform: string; handle: string; url: string }): string | null {
+  if (a.url && /^https?:\/\//i.test(a.url)) return a.url;
+  const p = getSocialPlatform(a.platform);
+  const handle = a.handle.trim().replace(/^@/, "");
+  if (!p.prefix || !handle || /\s/.test(handle)) return null;
+  return p.prefix + encodeURIComponent(handle);
+}
+
 /**
  * The tier the database will give: a big following unlocks a higher share only while
  * the income it brings in supports it (tier = min(reach tier, income tier)).

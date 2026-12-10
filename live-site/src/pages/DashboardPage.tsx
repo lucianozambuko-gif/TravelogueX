@@ -737,7 +737,7 @@ const DashboardPage = () => {
               </div>
             )}
 
-            {section === "portal" && <MyPortalTab category={member.profile_category} goTo={goTo} />}
+            {section === "portal" && <MyPortalTab category={member.profile_category} memberId={member.id} goTo={goTo} />}
             {section === "creator" && (
               <CreatorStudioTab
                 member={member}

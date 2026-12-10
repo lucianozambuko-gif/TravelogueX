@@ -113,6 +113,28 @@ export const useSocialAccounts = (memberId?: string) =>
     },
   });
 
+/** Social accounts for many members in one request (member cards), grouped by member id. */
+export const useSocialAccountsFor = (memberIds: string[]) => {
+  const ids = [...new Set(memberIds.filter(Boolean))].sort();
+  return useQuery({
+    queryKey: ["creator-social", "many", ids],
+    enabled: ids.length > 0,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const map: Record<string, SocialAccount[]> = {};
+      // Keep each request's URL short: fetch in chunks of 100 ids.
+      for (let i = 0; i < ids.length; i += 100) {
+        const { data, error } = await db
+          .from("creator_social_accounts").select("*").in("member_id", ids.slice(i, i + 100))
+          .order("followers", { ascending: false });
+        if (error) throw error;
+        for (const a of (data ?? []) as SocialAccount[]) (map[a.member_id] ??= []).push(a);
+      }
+      return map;
+    },
+  });
+};
+
 /** True for an active partner-programme blogger (they can host and post in groups without Premium). */
 export const useIsActiveCreator = () => {
   const { user } = useAuth();
