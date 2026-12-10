@@ -337,7 +337,7 @@ const Index = () => {
                 className="md:hidden inline-flex items-center gap-2 rounded-full bg-accent/15 border border-accent/50 px-3 py-1.5 text-xs font-semibold text-accent"
               >
                 <Gift className="h-3.5 w-3.5" />
-                7 days free · no card needed
+                Everything free for 6 days · no card needed
               </Link>
             )}
             <motion.p
@@ -635,7 +635,7 @@ const Index = () => {
               <p className="font-display text-lg font-bold text-foreground mb-3">Try it free</p>
               <div className="grid grid-cols-3 gap-2 mb-4 text-center">
                 {[
-                  { icon: Gift, label: "7 days free" },
+                  { icon: Gift, label: "6 days free" },
                   { icon: Mail, label: "Email + phone" },
                   { icon: CreditCard, label: "No card" },
                 ].map(({ icon: Icon, label }) => (
@@ -776,8 +776,8 @@ const Index = () => {
             </p>
             <h2 className="font-display text-2xl font-bold text-foreground mb-2">A plan for every portal</h2>
             <p className="hidden md:block text-sm text-muted-foreground font-body max-w-lg mx-auto">
-              Every new member gets 7 days free of the plan that matches their account type. After that, one
-              yearly payment, no auto-renewal.
+              Every new member gets everything free for 6 days. After that, choose the plan for your account type:
+              one yearly payment, no auto-renewal.
             </p>
           </motion.div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

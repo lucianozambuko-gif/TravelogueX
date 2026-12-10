@@ -32,7 +32,7 @@ const TripDetail = () => {
   // trip while the request is in flight).
   const { isPaid, loading: subLoading } = useIsViewerPaid();
   const { user } = useAuth();
-  // The full itinerary only comes back for paying members (or the free week), the owner and admins.
+  // The full itinerary only comes back for paying members (or the free days), the owner and admins.
   const { data: itineraryData, isLoading: itineraryLoading } = useTripItinerary(trip?.id);
   const { data: authorOffers } = useMemberOffers(trip?.is_organised ? trip.member_id : null);
   const { convert, format: fmtCurrency } = useCurrency();

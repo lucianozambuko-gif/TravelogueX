@@ -586,8 +586,10 @@ The traveller wants to visit ALL listed destinations. Distribute days across all
 }
 
 // ─── Free trial gate ─────────────────────────────────────────────────
-// Premium members build unlimited plans. Everyone else gets 2 free plans
-// (counted in ai_trip_credits). A free plan is given back if generation fails.
+// Paid members build unlimited plans. During the 6 free days after sign-up
+// members build up to 10 plans a day (fair use). After that, unpaid members get
+// 2 free plans in total (counted in ai_trip_credits). A plan is given back if
+// generation fails.
 const FREE_TRIP_LIMIT = 2;
 
 const json = (body: unknown, status = 200) =>
@@ -613,6 +615,16 @@ serve(async (req) => {
     claim = String(claimed);
   }
 
+  if (claim === "trial_limit") {
+    return json(
+      {
+        error: "You've built 10 trip plans today, the daily limit during your free days. You can build more tomorrow, or choose a plan for unlimited plans.",
+        code: "TRIAL_DAILY_LIMIT",
+      },
+      429,
+    );
+  }
+
   if (claim === "limit") {
     return json(
       {
@@ -630,9 +642,10 @@ serve(async (req) => {
     console.error("ai-trip-builder error:", e);
     res = json({ error: "Unknown error" }, 500);
   }
-  if (!res.ok && claim === "free") {
-    const { error: refundErr } = await service.rpc("refund_ai_trip", { p_user_id: userId });
-    if (refundErr) console.error("refund_ai_trip failed:", refundErr.message);
+  if (!res.ok && (claim === "free" || claim === "trial")) {
+    const fn = claim === "free" ? "refund_ai_trip" : "refund_ai_trip_trial";
+    const { error: refundErr } = await service.rpc(fn, { p_user_id: userId });
+    if (refundErr) console.error(`${fn} failed:`, refundErr.message);
   }
   return res;
 });

@@ -55,7 +55,7 @@ const BusinessTab = ({ goTo }: Props) => {
           <CardContent className="p-6">
             <Building2 className="h-6 w-6 text-accent" />
             <p className="mt-2 font-semibold text-foreground">
-              {trial?.in_trial ? "You're trying Business tools this week" : "Business tools come with Plan 3: Business"}
+              {trial?.in_trial ? "You're trying Business tools during your free days" : "Business tools come with Plan 3: Business"}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
               The verified badge, homepage spotlight, social media features and priority support start once you're on

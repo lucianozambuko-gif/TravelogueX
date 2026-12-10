@@ -7,8 +7,8 @@ const PLAN_TAB = { premium: "subscription", bundle: "both", business: "business"
 const PLAN_ID = { premium: "traveler", bundle: "creator", business: "business" } as const;
 
 /**
- * Free-week reminder. Every new member gets 7 days of their portal's plan.
- * From day 6 (last 48 hours) and after it ends, members who haven't paid see this bar.
+ * Free-days reminder. Every new member gets everything free for 6 days.
+ * From day 5 (last 48 hours) and after it ends, members who haven't paid see this bar.
  */
 const TrialBanner = () => {
   const { data: trial } = useTrialStatus();
@@ -29,8 +29,8 @@ const TrialBanner = () => {
         <Clock className="h-4 w-4 shrink-0" />
         <span>
           {ended
-            ? "Your free week has ended. Choose a plan to get messaging, contact details, full itineraries and your listings back."
-            : `Your free week ends ${when}. Choose a plan now to keep everything.`}
+            ? "Your 6 free days have ended. Choose a plan to get messaging, contact details, full itineraries, unlimited AI trip plans and your listings back."
+            : `Your free days end ${when}. Choose a plan now to keep everything.`}
         </span>
         <Link
           to={`/subscription?plan=${PLAN_TAB[trial.trial_plan] ?? "subscription"}`}

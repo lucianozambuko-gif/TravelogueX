@@ -102,8 +102,8 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
   },
 ];
 
-/** Every new member gets this many days of their portal's plan for free. */
-export const FREE_TRIAL_DAYS = 7;
+/** Every new member gets every feature of every plan free for this many days. */
+export const FREE_TRIAL_DAYS = 6;
 
 export const getPlan = (id: PlanId) => MEMBERSHIP_PLANS.find((p) => p.id === id)!;
 
