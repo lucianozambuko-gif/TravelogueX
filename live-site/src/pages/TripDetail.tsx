@@ -12,6 +12,7 @@ import SiteFooter from "@/components/SiteFooter";
 import TripStarRating from "@/components/TripStarRating";
 import TripInquiryDialog from "@/components/TripInquiryDialog";
 import { useTripById } from "@/hooks/useTrips";
+import { useTripItinerary, useMemberOffers } from "@/hooks/usePlan";
 import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrency } from "@/contexts/CurrencyContext";
@@ -31,6 +32,9 @@ const TripDetail = () => {
   // trip while the request is in flight).
   const { isPaid, loading: subLoading } = useIsViewerPaid();
   const { user } = useAuth();
+  // The full itinerary only comes back for paying members (or the free week), the owner and admins.
+  const { data: itineraryData, isLoading: itineraryLoading } = useTripItinerary(trip?.id);
+  const { data: authorOffers } = useMemberOffers(trip?.is_organised ? trip.member_id : null);
   const { convert, format: fmtCurrency } = useCurrency();
   const tripCostLabel = trip
     ? fmtCurrency(convert(Number(trip.total_cost) || 0, "EUR"))
@@ -63,8 +67,10 @@ const TripDetail = () => {
   }
 
   const member = trip.member;
-  const itinerary = Array.isArray(trip.itinerary) ? trip.itinerary : [];
+  const itinerary = Array.isArray(itineraryData) ? (itineraryData as any[]) : [];
   const isOwnTrip = user?.id === trip.user_id;
+  const itineraryLocked = !isOwnTrip && !isPaid && !subLoading;
+  const showOrganised = !!trip.is_organised && authorOffers?.organised_trips === true;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -77,6 +83,11 @@ const TripDetail = () => {
 
         {/* Header */}
         <div className="mb-8">
+          {showOrganised && (
+            <Badge className="mb-2 bg-[#10B981] text-white hover:bg-[#10B981] font-body text-[10px] uppercase tracking-wider">
+              Organised trip · bookable
+            </Badge>
+          )}
           <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-2">{trip.title}</h1>
 
           {member && (
@@ -214,7 +225,22 @@ const TripDetail = () => {
               {/* Day-by-day Itinerary */}
               <section>
                 <h2 className="font-display text-lg font-semibold text-foreground mb-3">Day-by-Day Itinerary</h2>
-                {itinerary.length > 0 ? (
+                {itineraryLocked ? (
+                  <div className="bg-card border border-accent/40 rounded-lg p-5 text-center">
+                    <Lock className="h-5 w-5 text-accent mx-auto mb-2" />
+                    <p className="text-sm font-semibold text-foreground font-body">The full day-by-day plan is for members on a plan</p>
+                    <p className="text-xs text-muted-foreground font-body mt-1 mb-3">
+                      Every plan includes complete itineraries, costs and maps from experienced travellers.
+                    </p>
+                    <Link to="/subscription">
+                      <Button size="sm" className="bg-accent text-accent-foreground hover:bg-gold-dark font-body text-xs gap-1.5">
+                        <Crown className="h-3 w-3" /> See the plans
+                      </Button>
+                    </Link>
+                  </div>
+                ) : itineraryLoading ? (
+                  <Skeleton className="h-40 w-full" />
+                ) : itinerary.length > 0 ? (
                   <div className="space-y-4">
                     {itinerary.map((day: any, idx: number) => (
                       <div key={idx} className="bg-card border border-border rounded-lg p-4 space-y-3">
@@ -338,7 +364,12 @@ const TripDetail = () => {
               {/* Inquiry */}
               {member && (
                 <div className="bg-card border border-border rounded-lg p-5">
-                  <h3 className="font-display text-sm font-semibold text-foreground mb-3">Interested?</h3>
+                  <h3 className="font-display text-sm font-semibold text-foreground mb-3">
+                    {showOrganised ? "Book this organised trip" : "Interested?"}
+                  </h3>
+                  {showOrganised && trip.organised_info && (
+                    <p className="text-xs text-muted-foreground font-body whitespace-pre-line mb-3">{trip.organised_info}</p>
+                  )}
                   <TripInquiryDialog
                     tripId={trip.id}
                     tripTitle={trip.title}
@@ -346,7 +377,7 @@ const TripDetail = () => {
                     tripAuthorName={member.full_name}
                   >
                     <button className="w-full text-center text-xs font-medium bg-accent text-accent-foreground rounded-md py-2 hover:bg-accent/90 transition-colors">
-                      Ask About This Trip
+                      {showOrganised ? "Enquire to book" : "Ask About This Trip"}
                     </button>
                   </TripInquiryDialog>
                 </div>

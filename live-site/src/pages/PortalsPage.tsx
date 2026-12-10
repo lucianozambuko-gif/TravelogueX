@@ -24,7 +24,8 @@ const STEPS = [
 const PortalsPage = () => {
   const { data: counts } = usePortalCounts();
   const { user } = useAuth();
-  const joinHref = (id: string) => (user ? "/dashboard?section=profile" : `/register?portal=${id}`);
+  // The account type is picked once at sign-up and can't be switched afterwards.
+  const joinHref = (id: string) => `/register?portal=${id}`;
 
   // Worked example for bloggers, using the same rules as the database.
   const exampleGross = 10_000;
@@ -92,9 +93,11 @@ const PortalsPage = () => {
                       </ul>
                     </div>
                     <div className="mt-auto pt-2 flex flex-col gap-2">
-                      <Link to={joinHref(p.id)}>
-                        <Button className="w-full bg-accent text-accent-foreground hover:bg-gold-dark">{user ? "Switch to this portal" : p.cta}</Button>
-                      </Link>
+                      {!user && (
+                        <Link to={joinHref(p.id)}>
+                          <Button className="w-full bg-accent text-accent-foreground hover:bg-gold-dark">{p.cta}</Button>
+                        </Link>
+                      )}
                       {p.id === "travel_blogger" && (
                         <a href="#bloggers" className="text-center text-xs text-accent underline underline-offset-2">How bloggers get paid</a>
                       )}

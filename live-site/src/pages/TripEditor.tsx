@@ -18,6 +18,8 @@ import { COUNTRIES_LIST } from "@/lib/countries";
 import { getCitiesForCountry } from "@/lib/cities";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCreateTrip } from "@/hooks/useTrips";
+import { useMyPlan } from "@/hooks/usePlan";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 
@@ -91,6 +93,11 @@ const TripEditor = () => {
   const [endDate, setEndDate] = useState("");
   const [totalCost, setTotalCost] = useState("");
   const [isPublic, setIsPublic] = useState(true);
+  // Organised trips (Plan 2 Creator & Agent and Plan 3 Business): travellers can book or enquire.
+  const { rank: planRank } = useMyPlan();
+  const canOrganise = planRank >= 2;
+  const [isOrganised, setIsOrganised] = useState(false);
+  const [organisedInfo, setOrganisedInfo] = useState("");
   const [saving, setSaving] = useState(false);
   const [selectedClassifications, setSelectedClassifications] = useState<string[]>([]);
   const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
@@ -187,6 +194,8 @@ const TripEditor = () => {
         transport: allTransport,
         itinerary: itineraryDays,
         is_public: isPublic,
+        is_organised: canOrganise && isOrganised,
+        organised_info: canOrganise && isOrganised ? organisedInfo.trim() || null : null,
       });
 
       if (photos.length > 0 && created?.id) {
@@ -352,6 +361,35 @@ const TripEditor = () => {
                 <Switch checked={isPublic} onCheckedChange={setIsPublic} />
               </div>
             </div>
+          </section>
+
+          {/* Organised trip (Plan 2+) */}
+          <section className="bg-card border border-border rounded-lg p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-base font-semibold text-foreground">Offer this as an organised trip</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Travellers see an "Organised trip" label and can send you an enquiry to book it.
+                </p>
+              </div>
+              {canOrganise ? (
+                <Switch checked={isOrganised} onCheckedChange={setIsOrganised} />
+              ) : (
+                <Link to="/subscription?plan=both" className="text-xs text-accent hover:underline whitespace-nowrap">
+                  Plan 2 or 3
+                </Link>
+              )}
+            </div>
+            {canOrganise && isOrganised && (
+              <Textarea
+                rows={3}
+                value={organisedInfo}
+                onChange={(e) => setOrganisedInfo(e.target.value)}
+                maxLength={600}
+                placeholder="Next dates, price per person, group size, what's included…"
+                className="mt-3 font-body text-base"
+              />
+            )}
           </section>
 
           </div>

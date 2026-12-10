@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { MEMBER_COLUMNS } from "@/lib/dbColumns";
 
 export interface DbMember {
   id: string;
@@ -10,8 +11,9 @@ export interface DbMember {
   countries_visited: string[];
   cities_visited: string[];
   classifications: string[];
-  contact_email: string | null;
-  contact_phone: string | null;
+  /** Not readable directly: use useMemberContact(). */
+  contact_email?: string | null;
+  contact_phone?: string | null;
   website: string | null;
   trip_count: number | null;
   created_at: string;
@@ -34,11 +36,11 @@ export function usePublicMembers() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("members")
-        .select("*")
+        .select(MEMBER_COLUMNS)
         .eq("status", "active")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as DbMember[];
+      return data as unknown as DbMember[];
     },
   });
 }
@@ -50,11 +52,11 @@ export function useMemberById(id: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("members")
-        .select("*")
+        .select(MEMBER_COLUMNS)
         .eq("id", id!)
         .single();
       if (error) throw error;
-      return data as DbMember;
+      return data as unknown as DbMember;
     },
   });
 }

@@ -44,6 +44,10 @@ import { useMyFavoriteTrips } from "@/hooks/useFavoriteTrips";
 import { useUnreadInquiriesCount } from "@/hooks/useMessages";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
 import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
+import { MEMBER_COLUMNS } from "@/lib/dbColumns";
+import { useMyPlan } from "@/hooks/usePlan";
+import SupportTab from "@/components/dashboard/SupportTab";
+import BusinessTab from "@/components/dashboard/BusinessTab";
 import { useFormatFromEur, useCurrency } from "@/contexts/CurrencyContext";
 import { getClassificationLabel } from "@/lib/mockData";
 import {
@@ -367,6 +371,7 @@ const DashboardPage = () => {
   const fmtEur = useFormatFromEur();
   const { convert, format: fmtCcy, currency: displayCcy } = useCurrency();
   const { premium: premiumPrice } = useSubscriptionPackages();
+  const { rank: planRank } = useMyPlan();
 
   // Shield rating
   const [avgRating, setAvgRating] = useState<number>(0);
@@ -384,11 +389,21 @@ const DashboardPage = () => {
     if (!user) return;
     const fetchAll = async () => {
       // Fetch member
-      const { data: memberData } = await supabase
+      const { data: memberRow } = await supabase
         .from("members")
-        .select("*")
+        .select(MEMBER_COLUMNS)
         .eq("user_id", user.id)
         .maybeSingle();
+      // Contact details aren't readable directly; the owner gets them from get_member_contact.
+      let memberData: any = memberRow;
+      if (memberRow) {
+        try {
+          const { data: contactRows } = await (supabase.rpc as any)("get_member_contact", { _member: (memberRow as any).id });
+          memberData = { ...(memberRow as any), ...(contactRows?.[0] ?? {}) };
+        } catch {
+          // Contact details are optional here; the dashboard still works without them.
+        }
+      }
       setMember(memberData);
       setMemberLoading(false);
 
@@ -634,7 +649,12 @@ const DashboardPage = () => {
             badges={{ inquiries: realtimeUnread, groups: (realtimeUnread || unreadMessages) }}
             darkMode={darkMode}
             onToggleDark={() => setDarkMode(!darkMode)}
-            hidden={member.profile_category === "travel_blogger" ? [] : ["creator"]}
+            hidden={[
+              ...(member.profile_category === "travel_blogger" || member.profile_category === "travel_agent" || planRank >= 2
+                ? []
+                : (["creator"] as DashboardSection[])),
+              ...(member.profile_category === "tourism_company" || planRank >= 3 ? [] : (["business"] as DashboardSection[])),
+            ]}
           />
 
           <main className="min-w-0">
@@ -788,8 +808,18 @@ const DashboardPage = () => {
                   <Label className="text-xs font-medium">Available for Consultancy</Label>
                   <p className="text-[10px] text-muted-foreground">Let travellers contact you for trip guidance</p>
                 </div>
-                <Switch checked={consultancyAvailable} onCheckedChange={setConsultancyAvailable} />
+                <Switch
+                  checked={consultancyAvailable}
+                  onCheckedChange={setConsultancyAvailable}
+                  disabled={planRank < 1 && !consultancyAvailable}
+                />
               </div>
+              {planRank < 1 && (
+                <p className="text-[11px] text-muted-foreground font-body">
+                  Offering paid consultancy comes with every plan.{" "}
+                  <Link to="/subscription" className="text-accent hover:underline">See the plans</Link>
+                </p>
+              )}
               {consultancyAvailable && (
                 <>
                   <div className="rounded-md border border-accent/30 bg-accent/5 p-3 text-[11px] font-body text-muted-foreground leading-relaxed">
@@ -1004,6 +1034,8 @@ const DashboardPage = () => {
         </div>
             )}
             {section === "security" && <PasswordChangeCard autoFocus={focusParam === "password"} />}
+            {section === "support" && <SupportTab />}
+            {section === "business" && <BusinessTab goTo={goTo} />}
           </main>
         </div>
         </>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useMyPlan } from "@/hooks/usePlan";
 import { Link } from "react-router-dom";
 import {
   BadgeCheck, Clock, Copy, ExternalLink, Handshake, Link2, Loader2, Megaphone, MousePointerClick, Pencil, Plus,
@@ -187,7 +188,9 @@ const SocialAccountsCard = ({ memberId }: { memberId: string }) => {
 // ------------------------------------------------------------------ main tab
 
 const CreatorStudioTab = ({ member, onMemberUpdated, goTo }: Props) => {
-  const isBlogger = member.profile_category === "travel_blogger";
+  // Creator Studio comes with Plan 2 (Creator & Agent) and Plan 3 (Business), or the free week.
+  const { rank: planRank, loading: planLoading } = useMyPlan();
+  const hasPlan = planRank >= 2;
   const { data: profile, isLoading: profileLoading } = useCreatorProfile(member.id);
   const joined = !!profile;
   const { data: stats } = useMyCreatorStats(joined);
@@ -209,17 +212,19 @@ const CreatorStudioTab = ({ member, onMemberUpdated, goTo }: Props) => {
   const links = useMemo(() => (profile ? creatorLinks(profile.referral_code) : null), [profile]);
   const initials = member.full_name?.split(" ").map((n) => n[0]).join("").slice(0, 2) || "?";
 
-  if (!isBlogger && !joined) {
+  if (!planLoading && !hasPlan) {
     return (
       <Card>
         <CardContent className="p-6 font-body">
           <Megaphone className="h-6 w-6 text-accent" />
-          <p className="mt-2 font-semibold text-foreground">Creator Studio is for the Travel Blogger portal</p>
+          <p className="mt-2 font-semibold text-foreground">Creator Studio comes with Plan 2: Creator & Agent</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            If you publish travel content on social media or a blog, switch your profile category to Travel Blogger to get your own referral links and earn a share of the bookings you inspire.
+            {joined
+              ? "Your referral code is kept. Choose Plan 2 or Plan 3 to use your links, stats and earnings again."
+              : "Get your own referral code and booking links, live stats, and a share of the bookings and memberships you bring in."}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button onClick={() => goTo("profile")} className="bg-accent text-accent-foreground hover:bg-gold-dark">Change my portal</Button>
+            <Link to="/subscription?plan=both"><Button className="bg-accent text-accent-foreground hover:bg-gold-dark">See Plan 2</Button></Link>
             <Link to="/portals#bloggers"><Button variant="outline">How the programme works</Button></Link>
           </div>
         </CardContent>
@@ -238,7 +243,7 @@ const CreatorStudioTab = ({ member, onMemberUpdated, goTo }: Props) => {
             <h3 className="mt-1 font-display text-2xl font-bold text-foreground">Turn your audience into income</h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Get your own referral code and links. You earn {CREATOR_TIERS[0].basePct}% to {CREATOR_TIERS[3].basePct + COBRANDING_BONUS_PCT}% of the commission
-              from bookings through your links, and of Premium and priority listings bought by members you bring in. It's free.
+              from bookings through your links, and of memberships and priority listings bought by members you bring in. Included in your plan.
             </p>
           </div>
           <div className="max-w-sm">

@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
+import { TRIP_COLUMNS, TRIP_WITH_AUTHOR } from "@/lib/dbColumns";
 
 export interface DbTrip {
   id: string;
@@ -18,9 +19,12 @@ export interface DbTrip {
   total_cost: number;
   difficulty: number;
   transport: string[];
-  itinerary: any;
+  /** Not readable directly: load it with useTripItinerary(). */
+  itinerary?: any;
   is_public: boolean;
   status: string;
+  is_organised?: boolean;
+  organised_info?: string | null;
   created_at: string;
   updated_at: string;
   // joined
@@ -35,11 +39,11 @@ export function useMyTrips() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("trips")
-        .select("*, member:members!trips_member_id_fkey(id, full_name, avatar_url)")
+        .select(TRIP_WITH_AUTHOR)
         .eq("user_id", user!.id)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as DbTrip[];
+      return data as unknown as DbTrip[];
     },
   });
 }
@@ -50,13 +54,13 @@ export function usePublicTrips() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("trips")
-        .select("*, member:members!trips_member_id_fkey(id, full_name, avatar_url)")
+        .select(TRIP_WITH_AUTHOR)
         .eq("is_public", true)
         .eq("status", "published")
         .order("created_at", { ascending: false })
         .limit(50);
       if (error) throw error;
-      return data as DbTrip[];
+      return data as unknown as DbTrip[];
     },
   });
 }
@@ -80,14 +84,16 @@ export function useCreateTrip() {
       transport: string[];
       itinerary: any;
       is_public: boolean;
+      is_organised?: boolean;
+      organised_info?: string | null;
     }) => {
       const { data, error } = await supabase
         .from("trips")
         .insert(trip)
-        .select()
+        .select(TRIP_COLUMNS)
         .single();
       if (error) throw error;
-      return data;
+      return data as unknown as DbTrip;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-trips"] });
@@ -122,11 +128,11 @@ export function useTripById(id: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("trips")
-        .select("*, member:members!trips_member_id_fkey(id, full_name, avatar_url)")
+        .select(TRIP_WITH_AUTHOR)
         .eq("id", id!)
         .single();
       if (error) throw error;
-      return data as DbTrip;
+      return data as unknown as DbTrip;
     },
   });
 }

@@ -49,6 +49,7 @@ export function useUpdateMyWhatsAppNumber() {
     },
     onSuccess: (_d, vars) => {
       qc.invalidateQueries({ queryKey: ["member", vars.memberId] });
+      qc.invalidateQueries({ queryKey: ["member-contact", vars.memberId] });
       qc.invalidateQueries({ queryKey: ["all-wallets"] });
     },
   });

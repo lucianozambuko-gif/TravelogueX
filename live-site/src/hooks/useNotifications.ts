@@ -11,7 +11,9 @@ export type NotificationKind =
   | "group_invite"
   | "group_approved"
   | "creator_commission"
-  | "creator_verified";
+  | "creator_verified"
+  | "trial_ending"
+  | "plan_ended";
 
 export interface MemberNotification {
   id: string;

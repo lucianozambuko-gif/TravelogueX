@@ -1,3 +1,4 @@
+import { TRIP_WITH_AUTHOR } from "@/lib/dbColumns";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,7 +25,7 @@ export function useMyFavoriteTrips() {
 
       const { data: trips, error: tErr } = await supabase
         .from("trips")
-        .select("*, member:members!trips_member_id_fkey(id, full_name, avatar_url)")
+        .select(TRIP_WITH_AUTHOR)
         .in("id", ids);
       if (tErr) throw tErr;
 

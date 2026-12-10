@@ -80,7 +80,7 @@ const MyPortalTab = ({ category, goTo }: Props) => {
 
       <div>
         <p className="text-sm font-semibold text-foreground">The other portals</p>
-        <p className="text-xs text-muted-foreground">Wrong fit? You can switch your profile category in your profile at any time.</p>
+        <p className="text-xs text-muted-foreground">Your account type is fixed once you sign up. If it's wrong, contact support from your dashboard and our team will change it.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {PORTALS.filter((p) => p.id !== portal.id).map((p) => (
             <div key={p.id} className="rounded-xl border border-border bg-card p-3">
@@ -90,7 +90,7 @@ const MyPortalTab = ({ category, goTo }: Props) => {
           ))}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => goTo("profile")} className="bg-accent text-accent-foreground hover:bg-gold-dark">Change my portal</Button>
+          <Button size="sm" onClick={() => goTo("support")} className="bg-accent text-accent-foreground hover:bg-gold-dark">Contact support</Button>
           <Link to="/portals"><Button size="sm" variant="outline">Compare all four portals</Button></Link>
         </div>
       </div>
