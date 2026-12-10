@@ -201,7 +201,7 @@ const RegisterPage = () => {
 
           <div className="grid grid-cols-3 gap-2 mb-6 text-center">
             {[
-              { icon: Gift, label: "7 days free" },
+              { icon: Gift, label: "6 days free" },
               { icon: Mail, label: "Email + phone" },
               { icon: CreditCard, label: "No card needed" },
             ].map(({ icon: Icon, label }) => (

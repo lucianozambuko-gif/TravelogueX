@@ -188,7 +188,7 @@ const SocialAccountsCard = ({ memberId }: { memberId: string }) => {
 // ------------------------------------------------------------------ main tab
 
 const CreatorStudioTab = ({ member, onMemberUpdated, goTo }: Props) => {
-  // Creator Studio comes with Plan 2 (Creator & Agent) and Plan 3 (Business), or the free week.
+  // Creator Studio comes with Plan 2 (Creator & Agent) and Plan 3 (Business), or the 6 free days.
   const { rank: planRank, loading: planLoading } = useMyPlan();
   const hasPlan = planRank >= 2;
   const { data: profile, isLoading: profileLoading } = useCreatorProfile(member.id);

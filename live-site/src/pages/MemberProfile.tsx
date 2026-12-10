@@ -41,9 +41,9 @@ const MemberProfile = () => {
   const { data: favoriteTrips } = useMyFavoriteTrips();
   const { currency: displayCurrency, convert, format: formatCcy } = useCurrency();
   const feeRate = useConsultationFeeRate();
-  // Contact details come from the server only for paying members (or the free week) and the owner.
+  // Contact details come from the server only for paying members (or the free days) and the owner.
   const { data: contact } = useMemberContact(member?.id, isSubscriber || isOwnProfile);
-  // Consultancy is only bookable while the consultant's plan (or free week) is active.
+  // Consultancy is only bookable while the consultant's plan (or free days) is active.
   const { data: offers } = useMemberOffers(member?.id);
   const canBook = offers?.consultancy !== false;
 

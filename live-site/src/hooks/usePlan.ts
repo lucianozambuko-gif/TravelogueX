@@ -13,7 +13,7 @@ const rpc = async <T,>(fn: string, args?: Record<string, unknown>): Promise<T> =
 };
 
 /**
- * The signed-in member's effective plan (bought, or their portal's plan during the free week).
+ * The signed-in member's effective plan (bought, or everything (Plan 3) during the 6 free days).
  * rank: 0 none, 1 Traveler, 2 Creator & Agent, 3 Business.
  */
 export function useMyPlan() {
@@ -58,7 +58,7 @@ export function useBusinessMembers() {
   });
 }
 
-/** What another member can offer right now (their plan or free week covers it). */
+/** What another member can offer right now (their plan or free days cover it). */
 export function useMemberOffers(memberId?: string | null) {
   return useQuery({
     queryKey: ["member-offers", memberId ?? null],
