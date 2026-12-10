@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Check, Star, CreditCard, Plus, Trash2, Users, Package, Landmark, Upload, Clock } from "lucide-react";
+import { Check, Star, CreditCard, Plus, Trash2, Users, Landmark, Upload, Clock, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -21,6 +21,7 @@ import ClassificationPicker from "@/components/ClassificationPicker";
 import CountryPicker from "@/components/CountryPicker";
 import PackageUpgradeConfirmDialog, { type UpgradeLineItem } from "@/components/PackageUpgradeConfirmDialog";
 import { useCurrency } from "@/contexts/CurrencyContext";
+import { MEMBERSHIP_PLANS, getPlan, planTotal, type MembershipPlan } from "@/lib/plans";
 
 const AVAILABLE_COUNTRIES = [
   "Peru", "Colombia", "Ecuador", "Bolivia", "Thailand", "Vietnam", "Cambodia",
@@ -39,7 +40,10 @@ interface Slot {
   classifications: string[];
 }
 
-const VALID_PLANS = ["subscription", "priority", "both"] as const;
+// Tabs: the three plans (Traveler, Creator & Agent, Business) plus the
+// "priority" add-on for extra slots. Old ?plan=subscription|priority|both
+// deep links keep working.
+const VALID_PLANS = ["subscription", "both", "business", "priority"] as const;
 type PlanTab = (typeof VALID_PLANS)[number];
 
 const SubscriptionPage = () => {
@@ -84,6 +88,7 @@ const SubscriptionPage = () => {
     premium: subscriptionCost,
     priority: costPerSlot,
     bundle: bundleCost,
+    business: businessCost,
     loading: packagesLoading,
   } = useSubscriptionPackages();
 
@@ -104,14 +109,16 @@ const SubscriptionPage = () => {
   const [isProcessingPriority, setIsProcessingPriority] = useState(false);
   const [isPriorityActive, setIsPriorityActive] = useState(false);
 
-  // Combined state
+  // Plans 2 and 3 (Creator & Agent, Business) include priority slots, so
+  // each keeps its own slot picker. Business starts with its 3 included slots.
+  const emptySlot = (): Slot => ({ countries: [], classifications: [] });
   const [isProcessingBoth, setIsProcessingBoth] = useState(false);
-  const [isBothActive, setIsBothActive] = useState(false);
-  const [bothSlots, setBothSlots] = useState<Slot[]>([{ countries: [], classifications: [] }]);
+  const [creatorSlots, setCreatorSlots] = useState<Slot[]>([emptySlot()]);
+  const [businessSlots, setBusinessSlots] = useState<Slot[]>(() =>
+    Array.from({ length: getPlan("business").includedSlots }, emptySlot),
+  );
 
   const priorityCost = slots.length * COST_PER_SLOT;
-  const bothPriorityCost = bothSlots.length * COST_PER_SLOT;
-  const bothTotalCost = bundleCost + (bothSlots.length > 1 ? (bothSlots.length - 1) * COST_PER_SLOT : 0);
 
   // ── Upgrade confirmation dialog ──────────────────────────────────────
   // A single confirm gate is shown before the user is redirected to
@@ -119,7 +126,7 @@ const SubscriptionPage = () => {
   // the dialog can render an accurate breakdown + immediate-vs-renewal
   // explanation regardless of which tab the user came from.
   interface PendingConfirm {
-    planType: "subscription" | "priority" | "bundle";
+    planType: "subscription" | "priority" | "bundle" | "business";
     planName: string;
     lineItems: UpgradeLineItem[];
     total: number;
@@ -348,10 +355,10 @@ const SubscriptionPage = () => {
   const handleSubscriptionPayment = () => {
     openConfirm({
       planType: "subscription",
-      planName: "Premium Membership",
+      planName: "Plan 1: Traveler",
       lineItems: [
         {
-          label: "Premium Membership — 1 year",
+          label: "Traveler plan — 1 year",
           amount: SUBSCRIPTION_COST,
           detail: "Full access to profiles, itineraries, maps & messaging",
         },
@@ -359,7 +366,7 @@ const SubscriptionPage = () => {
       total: SUBSCRIPTION_COST,
       onProceed: async () => {
         setIsProcessingSubscription(true);
-        await initiatePayFastPayment("subscription", SUBSCRIPTION_COST, "Premium Membership — 1 Year");
+        await initiatePayFastPayment("subscription", SUBSCRIPTION_COST, "Traveler Plan — 1 Year");
         setIsProcessingSubscription(false);
       },
     });
@@ -398,44 +405,58 @@ const SubscriptionPage = () => {
     });
   };
 
-  const handleBothPayment = () => {
-    const hasEmpty = bothSlots.some((s) => s.countries.length === 0 && s.classifications.length === 0);
+  const planPrice = (plan: MembershipPlan) => (plan.id === "business" ? businessCost : bundleCost);
+  const planSlots = (plan: MembershipPlan) => (plan.id === "business" ? businessSlots : creatorSlots);
+  const setPlanSlots = (plan: MembershipPlan) => (plan.id === "business" ? setBusinessSlots : setCreatorSlots);
+  const planCheckoutName = (plan: MembershipPlan, n: number) =>
+    `${plan.name} Plan — ${n} Priority Slot${n > 1 ? "s" : ""}`;
+
+  const slotDetail = (s: Slot) =>
+    [
+      s.countries.length ? `${s.countries.length} country(ies)` : null,
+      s.classifications.length ? `${s.classifications.length} classification(s)` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ") || "Empty slot";
+
+  const checkSlotsFilled = (list: Slot[]) => {
+    const hasEmpty = list.some((s) => s.countries.length === 0 && s.classifications.length === 0);
     if (hasEmpty) {
       toast({
         title: "Selection required",
-        description: "Each slot must have at least one country or classification selected.",
+        description: "Each slot must have at least one country or trip type selected.",
         variant: "destructive",
       });
-      return;
     }
-    const slotLines: UpgradeLineItem[] = bothSlots.map((s, i) => ({
-      label: `Priority slot ${i + 1}`,
-      amount: COST_PER_SLOT,
-      detail:
-        [
-          s.countries.length ? `${s.countries.length} country(ies)` : null,
-          s.classifications.length ? `${s.classifications.length} classification(s)` : null,
-        ]
-          .filter(Boolean)
-          .join(" · ") || "Empty slot",
-    }));
-    // Bundle pricing: bundleCost already includes the first priority slot.
-    const bundleLineAmount = bundleCost - COST_PER_SLOT;
+    return !hasEmpty;
+  };
+
+  /** Checkout for Plan 2 (package "bundle") and Plan 3 (package "business"). */
+  const handlePlanPayment = (plan: MembershipPlan) => {
+    const list = planSlots(plan);
+    if (!checkSlotsFilled(list)) return;
+    const price = planPrice(plan);
+    const total = planTotal(plan, price, COST_PER_SLOT, list.length);
+    const extra = list.slice(plan.includedSlots);
     openConfirm({
-      planType: "bundle",
-      planName: "Premium + Priority Bundle",
+      planType: plan.packageType as "bundle" | "business",
+      planName: `Plan ${plan.number}: ${plan.name}`,
       lineItems: [
         {
-          label: "Premium Membership — 1 year",
-          amount: bundleLineAmount,
-          detail: "Bundled with priority listing for a discount",
+          label: `${plan.name} plan — 1 year`,
+          amount: price,
+          detail: `Includes ${plan.includedSlots} priority slot${plan.includedSlots > 1 ? "s" : ""}`,
         },
-        ...slotLines,
+        ...extra.map((s, i) => ({
+          label: `Extra priority slot ${plan.includedSlots + i + 1}`,
+          amount: COST_PER_SLOT,
+          detail: slotDetail(s),
+        })),
       ],
-      total: bothTotalCost,
+      total,
       onProceed: async () => {
         setIsProcessingBoth(true);
-        await initiatePayFastPayment("bundle", bothTotalCost, `Premium + Priority Bundle — ${bothSlots.length} Slot(s)`, bothSlots);
+        await initiatePayFastPayment(plan.packageType, total, planCheckoutName(plan, list.length), list);
         setIsProcessingBoth(false);
       },
     });
@@ -464,37 +485,211 @@ const SubscriptionPage = () => {
     }
   }, []);
 
-  const toggleBothCountry = (slotIndex: number, country: string) => {
-    setBothSlots((prev) =>
+  const togglePlanSlot = (
+    plan: MembershipPlan,
+    slotIndex: number,
+    key: "countries" | "classifications",
+    value: string,
+  ) => {
+    const max = key === "countries" ? MAX_COUNTRIES_PER_SLOT : MAX_CLASSIFICATIONS_PER_SLOT;
+    setPlanSlots(plan)((prev) =>
       prev.map((slot, i) => {
         if (i !== slotIndex) return slot;
-        const has = slot.countries.includes(country);
-        if (has) return { ...slot, countries: slot.countries.filter((c) => c !== country) };
-        if (slot.countries.length >= MAX_COUNTRIES_PER_SLOT) return slot;
-        return { ...slot, countries: [...slot.countries, country] };
-      })
+        const list = slot[key];
+        if (list.includes(value)) return { ...slot, [key]: list.filter((c) => c !== value) };
+        if (list.length >= max) return slot;
+        return { ...slot, [key]: [...list, value] };
+      }),
     );
   };
 
-  const toggleBothClassification = (slotIndex: number, value: string) => {
-    setBothSlots((prev) =>
-      prev.map((slot, i) => {
-        if (i !== slotIndex) return slot;
-        const has = slot.classifications.includes(value);
-        if (has) return { ...slot, classifications: slot.classifications.filter((c) => c !== value) };
-        if (slot.classifications.length >= MAX_CLASSIFICATIONS_PER_SLOT) return slot;
-        return { ...slot, classifications: [...slot.classifications, value] };
-      })
+  /** Plans 2 and 3: plan summary, slot pickers and checkout. */
+  const renderPlanWithSlots = (plan: MembershipPlan) => {
+    const list = planSlots(plan);
+    const price = planPrice(plan);
+    const total = planTotal(plan, price, COST_PER_SLOT, list.length);
+    const extraCount = Math.max(0, list.length - plan.includedSlots);
+    const Icon = plan.icon;
+    return (
+      <div className="space-y-6">
+        <div className="bg-card border-2 border-accent/30 rounded-lg p-6">
+          <div className="flex items-center gap-2 mb-1">
+            <Icon className="h-5 w-5 text-accent" />
+            <span className="font-display text-lg font-semibold text-foreground">
+              Plan {plan.number}: {plan.name}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground font-body mb-4">
+            {plan.forWho}. {plan.summary}
+          </p>
+
+          <div className="text-center p-4 bg-secondary/50 rounded-lg mb-4">
+            <p className="font-display text-3xl font-bold text-foreground">{eur(price)}</p>
+            <p className="text-xs text-muted-foreground font-body">
+              /year · includes {plan.includedSlots} priority slot{plan.includedSlots > 1 ? "s" : ""} · No auto-renewal
+            </p>
+          </div>
+
+          <ul className="text-xs text-muted-foreground font-body space-y-1.5">
+            {plan.features.map((f) => (
+              <li key={f} className="flex items-start gap-2">
+                <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
+                {f}
+              </li>
+            ))}
+          </ul>
+          {plan.id === "business" && (
+            <p className="text-[11px] text-muted-foreground font-body mt-3">
+              The company portal is being built now. Business members get it as soon as it opens, at no extra cost.
+              Our team contacts you after payment to plan your marketing features.
+            </p>
+          )}
+        </div>
+
+        <p className="text-sm font-body text-foreground">
+          Choose where your trips get top placement. Each slot covers up to {MAX_COUNTRIES_PER_SLOT} countries and{" "}
+          {MAX_CLASSIFICATIONS_PER_SLOT} trip types.
+        </p>
+
+        <div className="space-y-6">
+          {list.map((slot, slotIndex) => {
+            const included = slotIndex < plan.includedSlots;
+            return (
+              <div key={slotIndex} className="bg-card border border-border rounded-lg p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="font-display text-base font-semibold text-foreground">
+                    Slot {slotIndex + 1}
+                    <span className="text-sm font-normal text-muted-foreground ml-2">
+                      — {included ? "included" : `+${eur(COST_PER_SLOT)}/year`}
+                    </span>
+                  </h2>
+                  {!included && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setPlanSlots(plan)((prev) => prev.filter((_, i) => i !== slotIndex))}
+                      className="text-destructive h-7 w-7 p-0"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+
+                <div className="mb-4">
+                  <h3 className="text-xs font-semibold text-foreground mb-1">
+                    Countries{" "}
+                    <span className="text-muted-foreground font-normal">
+                      ({slot.countries.length}/{MAX_COUNTRIES_PER_SLOT})
+                    </span>
+                  </h3>
+                  <CountryPicker
+                    selected={slot.countries}
+                    onToggle={(country) => togglePlanSlot(plan, slotIndex, "countries", country)}
+                    max={MAX_COUNTRIES_PER_SLOT}
+                    countries={AVAILABLE_COUNTRIES.sort()}
+                  />
+                </div>
+
+                <div>
+                  <h3 className="text-xs font-semibold text-foreground mb-1">
+                    Trip types{" "}
+                    <span className="text-muted-foreground font-normal">
+                      ({slot.classifications.length}/{MAX_CLASSIFICATIONS_PER_SLOT})
+                    </span>
+                  </h3>
+                  <ClassificationPicker
+                    selected={slot.classifications}
+                    onToggle={(value) => togglePlanSlot(plan, slotIndex, "classifications", value)}
+                    max={MAX_CLASSIFICATIONS_PER_SLOT}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="text-center">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setPlanSlots(plan)((prev) => [...prev, emptySlot()])}
+            className="font-body text-sm"
+          >
+            <Plus className="h-3.5 w-3.5 mr-1.5" />
+            Add an extra slot (+{eur(COST_PER_SLOT)}/year)
+          </Button>
+        </div>
+
+        <div className="border-t border-border pt-6">
+          <div className="space-y-1 mb-4">
+            <div className="flex items-center justify-between text-sm font-body text-muted-foreground">
+              <span>
+                {plan.name} plan (incl. {plan.includedSlots} slot{plan.includedSlots > 1 ? "s" : ""})
+              </span>
+              <span>{eur(price)}</span>
+            </div>
+            {extraCount > 0 && (
+              <div className="flex items-center justify-between text-sm font-body text-muted-foreground">
+                <span>
+                  {extraCount} extra slot{extraCount > 1 ? "s" : ""} × {eur(COST_PER_SLOT)}
+                </span>
+                <span>{eur(extraCount * COST_PER_SLOT)}</span>
+              </div>
+            )}
+            <Separator className="my-2" />
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-body font-medium text-foreground">Total</span>
+              <p className="font-display text-xl font-bold text-foreground">
+                {eur(total)}
+                <span className="text-sm font-normal text-muted-foreground">/year</span>
+              </p>
+            </div>
+          </div>
+
+          {eftEnabled && (
+            <p className="text-xs font-body font-semibold uppercase tracking-wider text-muted-foreground text-center mb-2">
+              Choose your payment method
+            </p>
+          )}
+          <Button
+            onClick={() => handlePlanPayment(plan)}
+            disabled={isProcessingBoth}
+            className="w-full bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm h-11"
+          >
+            {isProcessingBoth ? (
+              "Processing payment..."
+            ) : (
+              <>
+                <CreditCard className="h-4 w-4 mr-2" />
+                Pay {eur(total)} with PayFast
+              </>
+            )}
+          </Button>
+          {eftEnabled && (
+            <>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (!checkSlotsFilled(list)) return;
+                  openEftDialog(plan.packageType, total, planCheckoutName(plan, list.length), list);
+                }}
+                className="w-full font-body text-sm h-11 mt-2 border-accent/30"
+              >
+                <Landmark className="h-4 w-4 mr-2" />
+                Pay {eur(total)} via EFT
+              </Button>
+              <p className="text-[11px] text-accent font-body text-center mt-2">
+                EFT: you'll need to upload proof of payment on the next step.
+              </p>
+            </>
+          )}
+          <p className="text-[10px] text-muted-foreground font-body text-center mt-3">
+            Secure payment via PayFast{eftEnabled ? " or EFT bank transfer" : ""}.
+          </p>
+        </div>
+      </div>
     );
-  };
-
-  const addBothSlot = () => {
-    setBothSlots((prev) => [...prev, { countries: [], classifications: [] }]);
-  };
-
-  const removeBothSlot = (index: number) => {
-    if (bothSlots.length <= 1) return;
-    setBothSlots((prev) => prev.filter((_, i) => i !== index));
   };
 
   return (
@@ -505,32 +700,55 @@ const SubscriptionPage = () => {
         <div className="max-w-2xl mx-auto">
           <div className="text-center mb-8">
             <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-1">
-              Membership Options
+              Membership Plans
             </p>
             <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-2">
-              Subscription & Priority Listing
+              Choose the plan that fits your portal
             </h1>
             <p className="text-sm text-muted-foreground font-body max-w-md mx-auto">
-              Choose one or both — subscribe for premium access and/or purchase priority slots to boost your trips. They are fully independent.
+              Plan 1 for travellers, Plan 2 for travel bloggers and new travel agents, Plan 3 for tourism companies
+              and agencies who want our help with marketing. One yearly payment, no auto-renewal.
             </p>
           </div>
 
           <Tabs value={activePlan} onValueChange={(v) => setActivePlan(v as PlanTab)} className="w-full" >
             <div ref={upgradeSectionRef} className="scroll-mt-24" />
-            <TabsList className="grid w-full grid-cols-3 mb-6">
-              <TabsTrigger value="subscription" className="font-body text-sm">
-                <Users className="h-3.5 w-3.5 mr-1.5" />
-                Subscription
-              </TabsTrigger>
-              <TabsTrigger value="priority" className="font-body text-sm">
-                <Star className="h-3.5 w-3.5 mr-1.5" />
-                Priority Listing
-              </TabsTrigger>
-              <TabsTrigger value="both" className="font-body text-sm">
-                <Package className="h-3.5 w-3.5 mr-1.5" />
-                Both
-              </TabsTrigger>
-            </TabsList>
+            {activePlan === "priority" ? (
+              <button
+                type="button"
+                onClick={() => setActivePlan("subscription")}
+                className="mb-4 inline-flex items-center gap-1.5 text-sm text-accent font-body hover:underline"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Back to the plans
+              </button>
+            ) : (
+              <TabsList className="grid w-full grid-cols-3 mb-2 h-auto">
+                {MEMBERSHIP_PLANS.map((plan) => {
+                  const Icon = plan.icon;
+                  return (
+                    <TabsTrigger
+                      key={plan.id}
+                      value={plan.tab}
+                      className="font-body text-xs sm:text-sm flex-col sm:flex-row gap-0.5 py-1.5 whitespace-normal"
+                    >
+                      <Icon className="h-3.5 w-3.5 sm:mr-1.5" />
+                      <span>
+                        <span className="hidden sm:inline">{plan.number}. </span>
+                        {plan.name}
+                      </span>
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+            )}
+            {activePlan !== "priority" && (
+              <p className="text-center text-xs text-muted-foreground font-body mb-6">
+                Already a member and need more reach?{" "}
+                <button type="button" onClick={() => setActivePlan("priority")} className="text-accent hover:underline">
+                  Buy extra priority slots
+                </button>
+              </p>
+            )}
 
             {/* ─── SUBSCRIPTION TAB ─── */}
             <TabsContent value="subscription">
@@ -554,8 +772,11 @@ const SubscriptionPage = () => {
                   <div className="bg-card border-2 border-accent/30 rounded-lg p-6">
                     <div className="flex items-center gap-2 mb-3">
                       <Users className="h-5 w-5 text-accent" />
-                      <span className="font-display text-lg font-semibold text-foreground">Premium Membership</span>
+                      <span className="font-display text-lg font-semibold text-foreground">Plan 1: Traveler</span>
                     </div>
+                    <p className="text-sm text-muted-foreground font-body mb-4">
+                      {getPlan("traveler").forWho}. {getPlan("traveler").summary}
+                    </p>
 
                     <div className="text-center p-4 bg-secondary/50 rounded-lg mb-4">
                       <p className="font-display text-3xl font-bold text-foreground">{eur(SUBSCRIPTION_COST)}</p>
@@ -563,22 +784,12 @@ const SubscriptionPage = () => {
                     </div>
 
                     <ul className="text-xs text-muted-foreground font-body space-y-1.5 mb-6">
-                      <li className="flex items-start gap-2">
-                        <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
-                        Full access to <strong className="text-foreground">member profiles</strong> and <strong className="text-foreground">contact details</strong>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
-                        Complete <strong className="text-foreground">itineraries</strong>, travel maps, and trip documentation
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
-                        <strong className="text-foreground">Private messaging</strong> with trip authors and members
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
-                        Independent from priority listing — purchase either or both
-                      </li>
+                      {getPlan("traveler").features.map((f) => (
+                        <li key={f} className="flex items-start gap-2">
+                          <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
+                          {f}
+                        </li>
+                      ))}
                     </ul>
 
                     {eftEnabled && (
@@ -604,7 +815,7 @@ const SubscriptionPage = () => {
                       <>
                         <Button
                           variant="outline"
-                          onClick={() => openEftDialog("premium", SUBSCRIPTION_COST, "Premium Membership — 1 Year")}
+                          onClick={() => openEftDialog("premium", SUBSCRIPTION_COST, "Traveler Plan — 1 Year")}
                           className="w-full font-body text-sm h-11 mt-2 border-accent/30"
                         >
                           <Landmark className="h-4 w-4 mr-2" />
@@ -833,216 +1044,9 @@ const SubscriptionPage = () => {
             </TabsContent>
 
             {/* ─── BOTH TAB ─── */}
-            <TabsContent value="both">
-              {isBothActive ? (
-                <div className="max-w-lg mx-auto text-center py-8">
-                  <div className="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center mx-auto mb-6">
-                    <Check className="h-8 w-8 text-accent" />
-                  </div>
-                  <h2 className="font-display text-2xl font-bold text-foreground mb-3">
-                    Subscription & Priority Listing Active
-                  </h2>
-                  <p className="text-sm text-muted-foreground font-body mb-6">
-                    Your premium membership and priority listing are both active. Valid for one year.
-                  </p>
+            <TabsContent value="both">{renderPlanWithSlots(getPlan("creator"))}</TabsContent>
 
-                  <div className="space-y-4 text-left mb-6">
-                    {bothSlots.map((slot, i) => (
-                      <div key={i} className="bg-card border border-border rounded-lg p-5">
-                        <h3 className="font-display text-sm font-semibold text-foreground mb-2">
-                          Slot {i + 1} — {eur(COST_PER_SLOT)}/year
-                        </h3>
-                        {slot.countries.length > 0 && (
-                          <div className="mb-2">
-                            <p className="text-xs text-muted-foreground mb-1">Countries</p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {slot.countries.map((c) => (
-                                <Badge key={c} variant="secondary" className="text-[10px]">{c}</Badge>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {slot.classifications.length > 0 && (
-                          <div>
-                            <p className="text-xs text-muted-foreground mb-1">Classifications</p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {slot.classifications.map((cls) => (
-                                <Badge key={cls} variant="secondary" className="text-[10px]">
-                                  {TRIP_CLASSIFICATIONS.find((c) => c.value === cls)?.label ?? cls}
-                                </Badge>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-
-                  <p className="text-sm text-muted-foreground font-body">
-                    Total paid: <span className="font-semibold text-foreground">{eur(SUBSCRIPTION_COST + bothSlots.length * COST_PER_SLOT)}</span> · Subscription {eur(SUBSCRIPTION_COST)} + {bothSlots.length} slot{bothSlots.length > 1 ? "s" : ""} × {eur(COST_PER_SLOT)} · Valid for 1 year
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {/* Explanation */}
-                  <div className="bg-card border-2 border-accent/30 rounded-lg p-6">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Package className="h-5 w-5 text-accent" />
-                      <span className="font-display text-lg font-semibold text-foreground">Subscription + Priority Listing</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground font-body leading-relaxed mb-4">
-                      Get the best of both — premium membership <strong className="text-foreground">and</strong> priority listing in a single checkout.
-                    </p>
-
-                    <div className="grid grid-cols-2 gap-4 mb-4">
-                      <div className="text-center p-3 bg-secondary/50 rounded-lg">
-                        <p className="font-display text-2xl font-bold text-foreground">{eur(SUBSCRIPTION_COST)}</p>
-                        <p className="text-xs text-muted-foreground font-body">/year — Subscription</p>
-                      </div>
-                      <div className="text-center p-3 bg-secondary/50 rounded-lg">
-                        <p className="font-display text-2xl font-bold text-foreground">{eur(COST_PER_SLOT)}</p>
-                        <p className="text-xs text-muted-foreground font-body">/slot/year — Priority</p>
-                      </div>
-                    </div>
-
-                    <ul className="text-xs text-muted-foreground font-body space-y-1.5">
-                      <li className="flex items-start gap-2">
-                        <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
-                        Full access to profiles, itineraries, maps, contact info, and private messaging
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
-                        Your trips appear <strong className="text-foreground">at the top</strong> of relevant search results
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
-                        One checkout, one payment — everything activated at once
-                      </li>
-                    </ul>
-                  </div>
-
-                  {/* Slots */}
-                  <div className="space-y-6">
-                    {bothSlots.map((slot, slotIndex) => (
-                      <div key={slotIndex} className="bg-card border border-border rounded-lg p-5">
-                        <div className="flex items-center justify-between mb-4">
-                          <h2 className="font-display text-base font-semibold text-foreground">
-                            Slot {slotIndex + 1}
-                            <span className="text-sm font-normal text-muted-foreground ml-2">— {eur(COST_PER_SLOT)}/year</span>
-                          </h2>
-                          {bothSlots.length > 1 && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => removeBothSlot(slotIndex)}
-                              className="text-destructive h-7 w-7 p-0"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                        </div>
-
-                        <div className="mb-4">
-                          <h3 className="text-xs font-semibold text-foreground mb-1">
-                            Countries <span className="text-muted-foreground font-normal">({slot.countries.length}/{MAX_COUNTRIES_PER_SLOT})</span>
-                          </h3>
-                          <p className="text-[10px] text-muted-foreground font-body mb-2">
-                            Select up to {MAX_COUNTRIES_PER_SLOT} countries for this slot.
-                          </p>
-                          <CountryPicker
-                            selected={slot.countries}
-                            onToggle={(country) => toggleBothCountry(slotIndex, country)}
-                            max={MAX_COUNTRIES_PER_SLOT}
-                            countries={AVAILABLE_COUNTRIES.sort()}
-                          />
-                        </div>
-
-                        <div>
-                          <h3 className="text-xs font-semibold text-foreground mb-1">
-                            Classifications <span className="text-muted-foreground font-normal">({slot.classifications.length}/{MAX_CLASSIFICATIONS_PER_SLOT})</span>
-                          </h3>
-                          <p className="text-[10px] text-muted-foreground font-body mb-2">
-                            Select up to {MAX_CLASSIFICATIONS_PER_SLOT} classifications for this slot.
-                          </p>
-                          <ClassificationPicker
-                            selected={slot.classifications}
-                            onToggle={(value) => toggleBothClassification(slotIndex, value)}
-                            max={MAX_CLASSIFICATIONS_PER_SLOT}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Add slot */}
-                  <div className="text-center">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={addBothSlot}
-                      className="font-body text-sm"
-                    >
-                      <Plus className="h-3.5 w-3.5 mr-1.5" />
-                      Add Another Slot (+{eur(COST_PER_SLOT)}/year)
-                    </Button>
-                  </div>
-
-                  {/* Summary & payment */}
-                  <div className="border-t border-border pt-6">
-                    <div className="space-y-1 mb-4">
-                      <div className="flex items-center justify-between text-sm font-body text-muted-foreground">
-                        <span>Premium subscription</span>
-                        <span>{eur(SUBSCRIPTION_COST)}</span>
-                      </div>
-                      <div className="flex items-center justify-between text-sm font-body text-muted-foreground">
-                        <span>{bothSlots.length} priority slot{bothSlots.length > 1 ? "s" : ""} × {eur(COST_PER_SLOT)}</span>
-                        <span>{eur(bothPriorityCost)}</span>
-                      </div>
-                      <Separator className="my-2" />
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-body font-medium text-foreground">Total</span>
-                        <p className="font-display text-xl font-bold text-foreground">
-                          {eur(bothTotalCost)}<span className="text-sm font-normal text-muted-foreground">/year</span>
-                        </p>
-                      </div>
-                    </div>
-
-                    {eftEnabled && (
-                      <p className="text-xs font-body font-semibold uppercase tracking-wider text-muted-foreground text-center mb-2">
-                        Choose your payment method
-                      </p>
-                    )}
-                    <Button
-                      onClick={handleBothPayment}
-                      disabled={isProcessingBoth}
-                      className="w-full bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm h-11"
-                    >
-                      {isProcessingBoth ? "Processing payment..." : (
-                        <><CreditCard className="h-4 w-4 mr-2" />Pay {eur(bothTotalCost)} with PayFast</>
-                      )}
-                    </Button>
-                    {eftEnabled && (
-                      <>
-                        <Button variant="outline" onClick={() => {
-                          const hasEmpty = bothSlots.some((s) => s.countries.length === 0 && s.classifications.length === 0);
-                          if (hasEmpty) { toast({ title: "Selection required", description: "Each slot needs at least one country or classification.", variant: "destructive" }); return; }
-                          openEftDialog("bundle", bothTotalCost, `Premium + Priority Bundle — ${bothSlots.length} Slot(s)`, bothSlots);
-                        }} className="w-full font-body text-sm h-11 mt-2 border-accent/30">
-                          <Landmark className="h-4 w-4 mr-2" />Pay {eur(bothTotalCost)} via EFT
-                        </Button>
-                        <p className="text-[11px] text-accent font-body text-center mt-2">
-                          EFT: you'll need to upload proof of payment on the next step.
-                        </p>
-                      </>
-                    )}
-                    <p className="text-[10px] text-muted-foreground font-body text-center mt-3">
-                      Secure payment via PayFast{eftEnabled ? " or EFT bank transfer" : ""}.
-                    </p>
-                  </div>
-                </div>
-              )}
-            </TabsContent>
+            <TabsContent value="business">{renderPlanWithSlots(getPlan("business"))}</TabsContent>
           </Tabs>
 
           {/* ─── DETAILED EXPLANATIONS ─── */}
@@ -1292,8 +1296,7 @@ const SubscriptionPage = () => {
           total={pendingConfirm.total}
           nextBillingDate={nextBillingDate}
           isUpgrade={
-            (pendingConfirm.planType === "subscription" ||
-              pendingConfirm.planType === "bundle") &&
+            pendingConfirm.planType !== "priority" &&
             isSubscribed
           }
           currentExpiresAt={

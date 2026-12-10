@@ -382,6 +382,7 @@ export type Database = {
           member_id: string
           package_id: string | null
           payment_id: string | null
+          plan: string | null
           starts_at: string
           status: string
           user_id: string
@@ -395,6 +396,7 @@ export type Database = {
           member_id: string
           package_id?: string | null
           payment_id?: string | null
+          plan?: string | null
           starts_at?: string
           status?: string
           user_id: string
@@ -408,6 +410,7 @@ export type Database = {
           member_id?: string
           package_id?: string | null
           payment_id?: string | null
+          plan?: string | null
           starts_at?: string
           status?: string
           user_id?: string

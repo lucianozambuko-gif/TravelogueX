@@ -447,7 +447,8 @@ const DashboardPage = () => {
         .select("*")
         .eq("is_active", true)
         .order("price", { ascending: true });
-      setPackages(pkgs || []);
+      // Show the three membership plans; extra priority slots are sold on /subscription.
+      setPackages((pkgs || []).filter((p: any) => ["premium", "bundle", "business"].includes(p.package_type)));
     };
     fetchAll();
   }, [user]);
@@ -992,7 +993,7 @@ const DashboardPage = () => {
                     </li>
                   ))}
                 </ul>
-                <Link to="/subscription">
+                <Link to={`/subscription?plan=${pkg.package_type === "premium" ? "subscription" : pkg.package_type === "bundle" ? "both" : "business"}`}>
                   <Button className="w-full bg-accent text-accent-foreground hover:bg-gold-dark font-body text-xs">Get {pkg.name}</Button>
                 </Link>
               </div>

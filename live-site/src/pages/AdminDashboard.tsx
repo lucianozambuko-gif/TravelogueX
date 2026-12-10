@@ -694,9 +694,10 @@ export default function AdminDashboard() {
               <Select value={pkgType} onValueChange={setPkgType}>
                 <SelectTrigger className="mt-1 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-popover z-50">
-                  <SelectItem value="premium">Premium</SelectItem>
-                  <SelectItem value="priority">Priority Listing</SelectItem>
-                  <SelectItem value="bundle">Bundle</SelectItem>
+                  <SelectItem value="premium">Plan 1: Traveler (premium)</SelectItem>
+                  <SelectItem value="priority">Extra priority slot</SelectItem>
+                  <SelectItem value="bundle">Plan 2: Creator &amp; Agent (bundle)</SelectItem>
+                  <SelectItem value="business">Plan 3: Business</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1527,18 +1528,19 @@ function EftSettingsSection({ userId, members, memberMap, formatDate }: { userId
     if (status === "approved") {
       const payment = eftPayments.find((p) => p.id === paymentId);
       if (payment) {
-        if (payment.package_type === "premium" || payment.package_type === "bundle") {
+        if (["premium", "bundle", "business"].includes(payment.package_type)) {
           await (supabase.from("member_subscriptions") as any).insert({
             user_id: payment.user_id,
             member_id: payment.member_id,
             package_id: null,
+            plan: payment.package_type,
             status: "active",
             amount_paid: payment.amount,
             currency: payment.currency,
             payment_id: `eft_${payment.id}`,
           });
         }
-        if ((payment.package_type === "priority" || payment.package_type === "bundle") && payment.slots) {
+        if (["priority", "bundle", "business"].includes(payment.package_type) && payment.slots) {
           const slotsArr = Array.isArray(payment.slots) ? payment.slots : [payment.slots];
           for (const slot of slotsArr) {
             await (supabase.from("priority_subscriptions") as any).insert({

@@ -90,7 +90,28 @@ Deno.serve(async (req: Request) => {
     if (paymentType === "consultancy_session" && consultancySessionId) {
       customStr4 = JSON.stringify({ kind: "consultancy", id: consultancySessionId });
     } else if (slots) {
-      customStr4 = JSON.stringify(slots);
+      // PayFast caps custom_str fields at 255 characters. Small slot lists
+      // ride along in custom_str4; larger ones (Business plan: 3 slots) are
+      // kept in payment_intents and read back by payfast-itn.
+      const slotsStr = JSON.stringify(slots);
+      if (slotsStr.length <= 255) {
+        customStr4 = slotsStr;
+      } else {
+        const { error: intentErr } = await supabase.from("payment_intents").insert({
+          payment_id: paymentId,
+          payment_type: paymentType,
+          user_id: userId,
+          member_id: memberId,
+          slots,
+        });
+        if (intentErr) {
+          console.error("Payment intent insert error:", intentErr);
+          return new Response(JSON.stringify({ error: "Could not start the payment. Please try again." }), {
+            status: 500,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+      }
     }
 
     const pfData: Record<string, string> = {

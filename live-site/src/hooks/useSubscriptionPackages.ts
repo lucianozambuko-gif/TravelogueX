@@ -14,6 +14,8 @@ export interface SubscriptionPackagePrices {
   premium: number;
   priority: number;
   bundle: number;
+  /** Plan 3 (Business): Premium + 3 priority slots + company portal & marketing help. */
+  business: number;
   loading: boolean;
 }
 
@@ -21,6 +23,7 @@ export const useSubscriptionPackages = (): SubscriptionPackagePrices => {
   const [premium, setPremium] = useState(5);
   const [priority, setPriority] = useState(5);
   const [bundle, setBundle] = useState(10);
+  const [business, setBusiness] = useState(120);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -40,6 +43,7 @@ export const useSubscriptionPackages = (): SubscriptionPackagePrices => {
         if (pkg.package_type === "premium") setPremium(value);
         else if (pkg.package_type === "priority") setPriority(value);
         else if (pkg.package_type === "bundle") setBundle(value);
+        else if (pkg.package_type === "business") setBusiness(value);
       }
       setLoading(false);
     };
@@ -49,5 +53,5 @@ export const useSubscriptionPackages = (): SubscriptionPackagePrices => {
     };
   }, []);
 
-  return { premium, priority, bundle, loading };
+  return { premium, priority, bundle, business, loading };
 };
