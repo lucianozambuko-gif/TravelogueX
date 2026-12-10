@@ -11,6 +11,8 @@ import MemberShieldRating from "@/components/MemberShieldRating";
 import CreatorSocialBadges from "@/components/CreatorSocialBadges";
 import MemberAvatar from "@/components/MemberAvatar";
 import ConnectionButton from "@/components/ConnectionButton";
+import BusinessBadge from "@/components/BusinessBadge";
+import { useMemberContact, useMemberOffers } from "@/hooks/usePlan";
 import ConsultancyBookingDialog from "@/components/ConsultancyBookingDialog";
 import { MemberTravelMap } from "@/components/TravelMap";
 import { getCountryFlag } from "@/lib/countryCoords";
@@ -39,6 +41,11 @@ const MemberProfile = () => {
   const { data: favoriteTrips } = useMyFavoriteTrips();
   const { currency: displayCurrency, convert, format: formatCcy } = useCurrency();
   const feeRate = useConsultationFeeRate();
+  // Contact details come from the server only for paying members (or the free week) and the owner.
+  const { data: contact } = useMemberContact(member?.id, isSubscriber || isOwnProfile);
+  // Consultancy is only bookable while the consultant's plan (or free week) is active.
+  const { data: offers } = useMemberOffers(member?.id);
+  const canBook = offers?.consultancy !== false;
 
   const memberTrips = useMemo(() => {
     if (!dbTrips || !member) return [];
@@ -101,6 +108,7 @@ const MemberProfile = () => {
                 <Badge className="text-[10px] bg-accent/10 text-accent border-accent/20 gap-1">
                   <Compass className="h-2.5 w-2.5" /> {getProfileCategoryLabel((member as any).profile_category)}
                 </Badge>
+                <BusinessBadge memberId={member.id} />
                 {(member as any).current_country && (
                   <Badge variant="outline" className="text-[10px] gap-1">
                     <MapPin className="h-2.5 w-2.5" /> Currently in {(member as any).current_country}
@@ -161,7 +169,7 @@ const MemberProfile = () => {
               <CountriesSection countries={member.countries_visited ?? []} />
 
               {/* Consultancy — paid only on TravelogueX */}
-              {member.consultancy_available && member.consultancy_rate && !validateRate(Number(member.consultancy_rate), member.consultancy_currency || "USD") && (() => {
+              {canBook && member.consultancy_available && member.consultancy_rate && !validateRate(Number(member.consultancy_rate), member.consultancy_currency || "USD") && (() => {
                 const rate = Number(member.consultancy_rate);
                 const ccy = member.consultancy_currency || "USD";
                 const payout = getPayout(rate, ccy, feeRate);
@@ -223,7 +231,7 @@ const MemberProfile = () => {
                 );
               })()}
 
-              {member.consultancy_available && member.consultancy_rate && (
+              {canBook && member.consultancy_available && member.consultancy_rate && (
                 <ConsultancyBookingDialog
                   open={bookingOpen}
                   onOpenChange={setBookingOpen}
@@ -240,14 +248,14 @@ const MemberProfile = () => {
               </div>
 
               {/* Contact */}
-              {isSubscriber ? (
+              {isSubscriber || isOwnProfile ? (
                 <div>
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Contact</h3>
-                  {member.contact_email && (
-                    <p className="text-xs text-foreground">{member.contact_email}</p>
+                  {contact?.contact_email && (
+                    <p className="text-xs text-foreground">{contact.contact_email}</p>
                   )}
-                  {member.contact_phone && (
-                    <p className="text-xs text-foreground mt-1">{member.contact_phone}</p>
+                  {contact?.contact_phone && (
+                    <p className="text-xs text-foreground mt-1">{contact.contact_phone}</p>
                   )}
                   {member.website && (
                     <a href={member.website} target="_blank" rel="noopener noreferrer" className="text-xs text-accent hover:underline mt-1 block">

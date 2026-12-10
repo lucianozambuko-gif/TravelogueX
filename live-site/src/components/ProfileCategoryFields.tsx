@@ -23,6 +23,8 @@ interface ProfileCategoryFieldsProps {
   /** Hide the consent block (e.g. when it was already accepted and unchanged). */
   showConsent?: boolean;
   idPrefix?: string;
+  /** The account type is chosen once at sign-up; afterwards it is shown read-only. */
+  locked?: boolean;
 }
 
 /**
@@ -41,6 +43,7 @@ const ProfileCategoryFields = ({
   onConsentChange,
   showConsent = true,
   idPrefix = "profile",
+  locked = false,
 }: ProfileCategoryFieldsProps) => {
   const toggleLanguage = (lang: string) =>
     onLanguagesChange(
@@ -50,7 +53,21 @@ const ProfileCategoryFields = ({
   return (
     <div className="space-y-4">
       <div>
-        <Label className="text-xs font-medium mb-1 block">Profile Category *</Label>
+        <Label className="text-xs font-medium mb-1 block">{locked ? "Account type" : "Account type *"}</Label>
+        {locked ? (
+          <div>
+            <p className="text-sm font-body font-medium text-foreground">
+              {PROFILE_CATEGORIES.find((c) => c.value === category)?.label ?? "Traveler"}
+            </p>
+            <p className="text-[11px] text-muted-foreground font-body">
+              Your account type is fixed once you sign up. Contact support if it needs changing.
+            </p>
+          </div>
+        ) : (
+        <>
+        <p className="text-[11px] text-muted-foreground font-body mb-1">
+          Choose carefully: you can't change it after you sign up.
+        </p>
         <Select value={category} onValueChange={onCategoryChange}>
           <SelectTrigger className="font-body text-sm" aria-label="Profile category">
             <SelectValue placeholder="Select your profile type" />
@@ -63,6 +80,8 @@ const ProfileCategoryFields = ({
             ))}
           </SelectContent>
         </Select>
+        </>
+        )}
       </div>
 
       <div>

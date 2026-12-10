@@ -33,7 +33,7 @@ const RegisterPage = () => {
   const [searchParams] = useSearchParams();
   const portalParam = searchParams.get("portal");
   const [profileCategory, setProfileCategory] = useState(
-    PROFILE_CATEGORIES.some((c) => c.value === portalParam) ? (portalParam as string) : "traveler"
+    PROFILE_CATEGORIES.some((c) => c.value === portalParam) ? (portalParam as string) : ""
   );
   const [currentCountry, setCurrentCountry] = useState("");
   const [languages, setLanguages] = useState<string[]>([]);
@@ -87,6 +87,14 @@ const RegisterPage = () => {
     }
     if (phoneDigits.length < 7 || phoneDigits.length > 15) {
       toast({ title: "Please enter a valid phone number", description: "Include your country code, e.g. +27 82 123 4567.", variant: "destructive" });
+      return;
+    }
+    if (!profileCategory) {
+      toast({
+        title: "Choose your account type",
+        description: "Pick Traveler, Travel Blogger, Travel Agent or Tourism Company. It can't be changed later.",
+        variant: "destructive",
+      });
       return;
     }
     if (!categoryConsent) {
@@ -193,7 +201,7 @@ const RegisterPage = () => {
 
           <div className="grid grid-cols-3 gap-2 mb-6 text-center">
             {[
-              { icon: Gift, label: "2 free trips" },
+              { icon: Gift, label: "7 days free" },
               { icon: Mail, label: "Email + phone" },
               { icon: CreditCard, label: "No card needed" },
             ].map(({ icon: Icon, label }) => (

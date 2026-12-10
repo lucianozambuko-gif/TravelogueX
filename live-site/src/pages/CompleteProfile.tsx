@@ -27,7 +27,7 @@ const CompleteProfile = () => {
   const [description, setDescription] = useState("");
   const [selectedClassifications, setSelectedClassifications] = useState<string[]>([]);
   const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
-  const [profileCategory, setProfileCategory] = useState("traveler");
+  const [profileCategory, setProfileCategory] = useState("");
   const [currentCountry, setCurrentCountry] = useState("");
   const [languages, setLanguages] = useState<string[]>([]);
   const [categoryConsent, setCategoryConsent] = useState(false);
@@ -94,6 +94,14 @@ const CompleteProfile = () => {
 
     if (!firstName.trim() || !lastName.trim()) {
       toast({ title: "Please fill in your name", variant: "destructive" });
+      return;
+    }
+    if (!profileCategory) {
+      toast({
+        title: "Choose your account type",
+        description: "Pick Traveler, Travel Blogger, Travel Agent or Tourism Company. It can't be changed later.",
+        variant: "destructive",
+      });
       return;
     }
     if (!categoryConsent) {

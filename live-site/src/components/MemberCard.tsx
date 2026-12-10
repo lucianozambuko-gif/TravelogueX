@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatMoney, validateRate } from "@/lib/consultancyPricing";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { getProfileCategoryLabel } from "@/lib/profileCategories";
+import BusinessBadge from "@/components/BusinessBadge";
 
 export interface DisplayMember {
   id: string;
@@ -117,6 +118,7 @@ const MemberCard = ({ member, index = 0 }: MemberCardProps) => {
               <Badge className="text-[10px] px-1.5 py-0 bg-accent/10 text-accent border-accent/20">
                 {getProfileCategoryLabel(member.profileCategory)}
               </Badge>
+              <BusinessBadge memberId={member.id} />
               {member.currentCountry && (
                 <Badge variant="outline" className="text-[10px] px-1.5 py-0 gap-1">
                   <MapPin className="h-2.5 w-2.5" /> In {member.currentCountry}

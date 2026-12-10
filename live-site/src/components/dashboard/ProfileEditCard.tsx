@@ -84,7 +84,6 @@ const ProfileEditCard = ({ member, onUpdated }: ProfileEditCardProps) => {
       contact_email: contactEmail.trim() || null,
       contact_phone: contactPhone.trim() || null,
       website: website.trim() || null,
-      profile_category: profileCategory,
       current_country: currentCountry || null,
       languages,
       category_consent: categoryConsent,
@@ -258,6 +257,7 @@ const ProfileEditCard = ({ member, onUpdated }: ProfileEditCardProps) => {
           consent={categoryConsent}
           onConsentChange={setCategoryConsent}
           idPrefix="dashboard"
+          locked
         />
 
 

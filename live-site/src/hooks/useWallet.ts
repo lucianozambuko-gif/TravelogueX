@@ -203,16 +203,27 @@ export function useCancelWithdrawal() {
   });
 }
 
+/** Admin: contact details for every member (contact columns aren't readable directly). */
+async function withAdminContacts<T extends { members: any }>(rows: T[]): Promise<T[]> {
+  const { data } = await (supabase.rpc as any)("admin_member_contacts");
+  const byId = new Map<string, any>((data ?? []).map((c: any) => [c.member_id, c]));
+  return rows.map((r) =>
+    r.members ? { ...r, members: { ...r.members, ...(byId.get(r.members.id) ?? {}) } } : r,
+  );
+}
+
 /** Admin: list every wallet with the member name joined in. */
 export function useAllWallets() {
   return useQuery({
     queryKey: ["all-wallets"],
     queryFn: async () => {
       const { data, error } = await (supabase.from("consultant_wallets") as any)
-        .select("*, members:member_id(id, full_name, avatar_url, whatsapp_number, contact_email)")
+        .select("*, members:member_id(id, full_name, avatar_url)")
         .order("available_balance", { ascending: false });
       if (error) throw error;
-      return (data as (ConsultantWallet & { members: { id: string; full_name: string; avatar_url: string | null; whatsapp_number: string | null; contact_email: string | null } | null })[]) ?? [];
+      return withAdminContacts(
+        (data as (ConsultantWallet & { members: { id: string; full_name: string; avatar_url: string | null; whatsapp_number: string | null; contact_email: string | null } | null })[]) ?? [],
+      );
     },
   });
 }
@@ -238,14 +249,16 @@ export function useAllWithdrawals(statusFilter?: WithdrawalStatus | "all") {
     queryKey: ["all-withdrawals", statusFilter ?? "all"],
     queryFn: async () => {
       let q = (supabase.from("withdrawal_requests") as any)
-        .select("*, members:member_id(id, full_name, avatar_url, contact_email)")
+        .select("*, members:member_id(id, full_name, avatar_url)")
         .order("created_at", { ascending: false });
       if (statusFilter && statusFilter !== "all") {
         q = q.eq("status", statusFilter);
       }
       const { data, error } = await q;
       if (error) throw error;
-      return (data as (WithdrawalRequest & { members: { id: string; full_name: string; avatar_url: string | null; contact_email: string | null } | null })[]) ?? [];
+      return withAdminContacts(
+        (data as (WithdrawalRequest & { members: { id: string; full_name: string; avatar_url: string | null; contact_email: string | null } | null })[]) ?? [],
+      );
     },
   });
 }

@@ -707,7 +707,8 @@ const SubscriptionPage = () => {
             </h1>
             <p className="text-sm text-muted-foreground font-body max-w-md mx-auto">
               Plan 1 for travellers, Plan 2 for travel bloggers and new travel agents, Plan 3 for tourism companies
-              and agencies who want our help with marketing. One yearly payment, no auto-renewal.
+              and agencies who want our help with marketing. New members get 7 days free; after that, one yearly
+              payment, no auto-renewal.
             </p>
           </div>
 

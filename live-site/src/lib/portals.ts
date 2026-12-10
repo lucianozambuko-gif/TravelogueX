@@ -49,7 +49,7 @@ export const PORTALS: Portal[] = [
     gets: [
       "Creator Studio: profile photo, your social platforms and follower counts on your public profile",
       "Your own referral code and ready-made booking links (flights, transfers, tours, tickets, eSIMs)",
-      "Host community group chats for free, without Premium",
+      "Host community group chats for your followers",
       "Live stats: clicks, members you've brought in, earnings",
     ],
     earns: [

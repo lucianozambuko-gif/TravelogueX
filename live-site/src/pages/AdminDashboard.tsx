@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import AdminBusinessSection from "@/components/admin/AdminBusinessSection";
+import AdminSupportSection from "@/components/admin/AdminSupportSection";
+import { BadgeCheck, LifeBuoy } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import {
   Users, MapPin, MessageSquare, CreditCard, Shield, Loader2, Trash2, Ban,
@@ -25,6 +28,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { MEMBER_COLUMNS, TRIP_COLUMNS } from "@/lib/dbColumns";
 import { toast } from "@/hooks/use-toast";
 import { useUnreadInquiriesCount } from "@/hooks/useMessages";
 import RouteHostingCheck from "@/components/admin/RouteHostingCheck";
@@ -37,7 +41,7 @@ import AdminWhatsAppSettingsCard from "@/components/admin/AdminWhatsAppSettingsC
 import { useCurrency } from "@/contexts/CurrencyContext";
 
 
-type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "creators" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
+type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "creators" | "business" | "support" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
 
 interface Stats {
   totalMembers: number;
@@ -59,6 +63,8 @@ const NAV_ITEMS: { key: Section | "profile"; label: string; icon: any }[] = [
   { key: "payments", label: "Payments", icon: CreditCard },
   { key: "wallets", label: "Consultant Wallets", icon: Wallet },
   { key: "creators", label: "Blogger Partners", icon: Megaphone },
+  { key: "business", label: "Business Members", icon: BadgeCheck },
+  { key: "support", label: "Support Inbox", icon: LifeBuoy },
   { key: "messages", label: "Chat", icon: Mail },
   { key: "packages", label: "Packages", icon: Package },
   { key: "gateway", label: "Payment Gateway", icon: Settings },
@@ -155,18 +161,21 @@ export default function AdminDashboard() {
 
   const fetchAllData = async () => {
     setLoading(true);
-    const [membersRes, tripsRes, aiTripsRes, messagesRes, subsRes, reviewsRes, pkgsRes, rolesRes] = await Promise.all([
-      supabase.from("members").select("*").order("created_at", { ascending: false }).limit(500),
-      supabase.from("trips").select("*").order("created_at", { ascending: false }).limit(500),
+    const [membersRes, tripsRes, aiTripsRes, messagesRes, subsRes, reviewsRes, pkgsRes, rolesRes, contactsRes] = await Promise.all([
+      supabase.from("members").select(MEMBER_COLUMNS).order("created_at", { ascending: false }).limit(500),
+      supabase.from("trips").select(TRIP_COLUMNS).order("created_at", { ascending: false }).limit(500),
       supabase.from("ai_trips").select("*").order("created_at", { ascending: false }).limit(500),
       supabase.from("private_messages").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("priority_subscriptions").select("*").order("created_at", { ascending: false }).limit(500),
       supabase.from("trip_reviews").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("subscription_packages").select("*").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("*"),
+      (supabase.rpc as any)("admin_member_contacts"),
     ]);
 
-    const mems = membersRes.data || [];
+    // Contact details come from admin_member_contacts (not readable directly).
+    const contactById = new Map<string, any>(((contactsRes as any).data || []).map((c: any) => [c.member_id, c]));
+    const mems = ((membersRes.data || []) as any[]).map((m) => ({ ...m, ...(contactById.get(m.id) ?? {}) }));
     const trps = tripsRes.data || [];
     const aiTrps = aiTripsRes.data || [];
     const msgs = messagesRes.data || [];
@@ -609,6 +618,8 @@ export default function AdminDashboard() {
                 </div>
               )}
               {section === "creators" && <AdminCreatorsSection />}
+              {section === "business" && <AdminBusinessSection />}
+              {section === "support" && <AdminSupportSection />}
               {section === "messages" && (
                 <MessagesSection
                   messages={messages}

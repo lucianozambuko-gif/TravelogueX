@@ -1,4 +1,5 @@
 import { useState } from "react";
+import TrialBanner from "@/components/TrialBanner";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Search, User, Globe, LogOut, Shield, Menu, X, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -77,6 +78,7 @@ const SiteHeader = () => {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 shadow-sm">
+      <TrialBanner />
       <div className="container flex h-20 md:h-24 items-center justify-between py-2">
         <Link to="/" className="flex flex-col items-center justify-center leading-none" aria-label="TravelogueX home">
           <img src="/brand/logo-mark-on-dark.png" alt="" className="h-10 md:h-12 w-auto object-contain" />

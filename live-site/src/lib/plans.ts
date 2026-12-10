@@ -91,9 +91,9 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
     features: [
       "Everything in Creator & Agent",
       "3 priority listing slots (6 countries, 6 trip types)",
-      "Company portal to manage your listings and leads",
+      "Company portal for listings and leads (coming soon)",
       "Marketing help: homepage and social media features",
-      "Verified business profile and priority support",
+      "Verified business badge and priority support",
     ],
     includedSlots: 3,
     cta: "Choose Business",
@@ -101,6 +101,9 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
     badge: "Everything included",
   },
 ];
+
+/** Every new member gets this many days of their portal's plan for free. */
+export const FREE_TRIAL_DAYS = 7;
 
 export const getPlan = (id: PlanId) => MEMBERSHIP_PLANS.find((p) => p.id === id)!;
 

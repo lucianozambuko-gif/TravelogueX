@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useMemberContact } from "@/hooks/usePlan";
 import { ArrowDownCircle, ArrowUpCircle, Coins, Loader2, MinusCircle, Wallet, Ban, CheckCircle2, Clock, XCircle, FileDown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -60,6 +61,7 @@ const WalletTab = ({ memberId }: Props) => {
   const { data: withdrawals } = useMyWithdrawals(memberId);
   const cancelMut = useCancelWithdrawal();
   const { data: member } = useMemberById(memberId);
+  const { data: contact } = useMemberContact(memberId);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [ledgerFrom, setLedgerFrom] = useState("");
   const [ledgerTo, setLedgerTo] = useState("");
@@ -69,8 +71,8 @@ const WalletTab = ({ memberId }: Props) => {
   const { data: fx } = useFxRates();
 
   const memberMeta = useMemo(
-    () => ({ full_name: member?.full_name ?? null, contact_email: (member as any)?.contact_email ?? null }),
-    [member],
+    () => ({ full_name: member?.full_name ?? null, contact_email: contact?.contact_email ?? null }),
+    [member, contact],
   );
 
   const downloadWithdrawalPdf = (w: typeof filteredWithdrawals[number]) => {

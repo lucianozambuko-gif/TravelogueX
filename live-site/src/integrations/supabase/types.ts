@@ -961,6 +961,8 @@ export type Database = {
           end_date: string | null
           id: string
           is_public: boolean
+          is_organised: boolean
+          organised_info: string | null
           itinerary: Json | null
           locations: string[]
           member_id: string | null
@@ -982,6 +984,8 @@ export type Database = {
           end_date?: string | null
           id?: string
           is_public?: boolean
+          is_organised?: boolean
+          organised_info?: string | null
           itinerary?: Json | null
           locations?: string[]
           member_id?: string | null
@@ -1003,6 +1007,8 @@ export type Database = {
           end_date?: string | null
           id?: string
           is_public?: boolean
+          is_organised?: boolean
+          organised_info?: string | null
           itinerary?: Json | null
           locations?: string[]
           member_id?: string | null

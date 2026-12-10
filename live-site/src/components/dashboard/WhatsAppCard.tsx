@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useMemberContact } from "@/hooks/usePlan";
 import { Loader2, MessageCircle, Save } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,8 @@ export default function WhatsAppCard({ memberId }: Props) {
   const { data: supportNumber } = useWhatsAppSupportNumber();
   const save = useUpdateMyWhatsAppNumber();
 
-  const stored = (member as any)?.whatsapp_number ?? "";
+  const { data: contact } = useMemberContact(memberId);
+  const stored = contact?.whatsapp_number ?? "";
   const [value, setValue] = useState<string>(stored);
   useEffect(() => setValue(stored), [stored]);
 
