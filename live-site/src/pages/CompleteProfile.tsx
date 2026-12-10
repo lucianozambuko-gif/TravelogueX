@@ -17,6 +17,7 @@ import CountryPicker from "@/components/CountryPicker";
 import ProfileCategoryFields from "@/components/ProfileCategoryFields";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { readPendingProfile, clearPendingProfile } from "@/lib/pendingProfile";
+import { SUPPORTED_CONSULTANCY_CURRENCIES, CONSULTANCY_CURRENCY_LABELS, toConsultancyCurrency } from "@/lib/consultancyPricing";
 
 
 const CompleteProfile = () => {
@@ -35,10 +36,10 @@ const CompleteProfile = () => {
 
   const [consultancyType, setConsultancyType] = useState("paid");
   const [consultancyRate, setConsultancyRate] = useState("");
-  const [consultancyCurrency, setConsultancyCurrency] = useState(detectedCurrency || "EUR");
+  const [consultancyCurrency, setConsultancyCurrency] = useState<string>(toConsultancyCurrency(detectedCurrency));
   const [currencyTouched, setCurrencyTouched] = useState(false);
   useEffect(() => {
-    if (!currencyTouched && detectedCurrency) setConsultancyCurrency(detectedCurrency);
+    if (!currencyTouched && detectedCurrency) setConsultancyCurrency(toConsultancyCurrency(detectedCurrency));
   }, [detectedCurrency, currencyTouched]);
   const [consultancyDescription, setConsultancyDescription] = useState("");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -267,13 +268,9 @@ const CompleteProfile = () => {
                         <Select value={consultancyCurrency} onValueChange={(v) => { setCurrencyTouched(true); setConsultancyCurrency(v); }}>
                           <SelectTrigger className="mt-1 font-body text-sm"><SelectValue /></SelectTrigger>
                           <SelectContent className="bg-popover z-50">
-                            <SelectItem value="EUR">EUR (€)</SelectItem>
-                            <SelectItem value="USD">USD ($)</SelectItem>
-                            <SelectItem value="GBP">GBP (£)</SelectItem>
-                            <SelectItem value="CHF">CHF</SelectItem>
-                            <SelectItem value="AUD">AUD (A$)</SelectItem>
-                            <SelectItem value="CAD">CAD (C$)</SelectItem>
-                            <SelectItem value="JPY">JPY (¥)</SelectItem>
+                            {SUPPORTED_CONSULTANCY_CURRENCIES.map((c) => (
+                              <SelectItem key={c} value={c}>{CONSULTANCY_CURRENCY_LABELS[c]}</SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                       </div>

@@ -56,6 +56,8 @@ import {
   BOOKING_LINK_REL,
   BOOKING_IS_CONFIGURED,
   type BookingCurrency,
+  BOOKING_CURRENCIES,
+  isBookingCurrency,
   type BookingNflt,
 } from "@/lib/booking";
 import { COUNTRY_CODES as COUNTRIES } from "@/lib/countryCodes";
@@ -63,14 +65,14 @@ import { COUNTRY_CODES as COUNTRIES } from "@/lib/countryCodes";
 
 const CURRENCY_STORAGE_KEY = "tx.accommodation.currency";
 const LOCALE_CURRENCY: Record<string, BookingCurrency> = {
-  US: "USD", CA: "CAD", GB: "GBP", AU: "AUD", JP: "JPY",
+  ZA: "ZAR", US: "USD", CA: "CAD", GB: "GBP", AU: "AUD", JP: "JPY",
   FR: "EUR", DE: "EUR", IT: "EUR", ES: "EUR", PT: "EUR", NL: "EUR", IE: "EUR", BE: "EUR", AT: "EUR", FI: "EUR", GR: "EUR",
 };
 function detectCurrency(): BookingCurrency {
   if (typeof window === "undefined") return "USD";
   try {
-    const stored = window.localStorage.getItem(CURRENCY_STORAGE_KEY) as BookingCurrency | null;
-    if (stored) return stored;
+    const stored = window.localStorage.getItem(CURRENCY_STORAGE_KEY);
+    if (isBookingCurrency(stored)) return stored;
     const region = new Intl.Locale(navigator.language || "en-US").maximize().region || "US";
     return LOCALE_CURRENCY[region] ?? "USD";
   } catch {
@@ -402,7 +404,7 @@ export default function AccommodationPage() {
                 <Select value={currency} onValueChange={(v) => setCurrency(v as BookingCurrency)}>
                   <SelectTrigger className="mt-1 h-10 bg-card"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {(["USD", "EUR", "GBP", "AUD", "CAD", "JPY"] as BookingCurrency[]).map((c) => (
+                    {BOOKING_CURRENCIES.map((c) => (
                       <SelectItem key={c} value={c}>{c}</SelectItem>
                     ))}
                   </SelectContent>

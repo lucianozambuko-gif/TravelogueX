@@ -30,7 +30,10 @@ export const BOOKING_AFFILIATE_ID = ENV_AID || "0000000";
 export const BOOKING_LABEL_PREFIX = ENV_LABEL_PREFIX;
 export const BOOKING_IS_CONFIGURED = BOOKING_AFFILIATE_ID !== "0000000";
 
-export type BookingCurrency = "USD" | "EUR" | "GBP" | "AUD" | "CAD" | "JPY";
+export const BOOKING_CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "AUD", "CAD", "JPY"] as const;
+export type BookingCurrency = (typeof BOOKING_CURRENCIES)[number];
+export const isBookingCurrency = (c: unknown): c is BookingCurrency =>
+  typeof c === "string" && (BOOKING_CURRENCIES as readonly string[]).includes(c);
 export type BookingLanguage = "en-us" | "en-gb" | "es" | "fr" | "de" | "it" | "pt";
 
 /**

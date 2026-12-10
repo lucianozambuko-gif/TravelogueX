@@ -52,6 +52,8 @@ import { useFormatFromEur, useCurrency } from "@/contexts/CurrencyContext";
 import { getClassificationLabel } from "@/lib/mockData";
 import {
   SUPPORTED_CONSULTANCY_CURRENCIES,
+  CONSULTANCY_CURRENCY_LABELS,
+  toConsultancyCurrency,
   formatFeePct,
   formatMoney,
   getConversionNote,
@@ -498,7 +500,7 @@ const DashboardPage = () => {
     if (!member) return;
     setConsultancyAvailable(member.consultancy_available ?? false);
     setConsultancyRate(member.consultancy_rate?.toString() ?? "");
-    setConsultancyCurrency(member.consultancy_currency ?? "USD");
+    setConsultancyCurrency(toConsultancyCurrency(member.consultancy_currency, "USD"));
     setConsultancyDescription(member.consultancy_description ?? "");
     setRateError(null);
   }, [member]);
@@ -851,7 +853,7 @@ const DashboardPage = () => {
                         <SelectTrigger className="mt-1 font-body text-sm"><SelectValue /></SelectTrigger>
                         <SelectContent className="bg-popover z-50">
                           {SUPPORTED_CONSULTANCY_CURRENCIES.map((c) => (
-                            <SelectItem key={c} value={c}>{c}</SelectItem>
+                            <SelectItem key={c} value={c}>{CONSULTANCY_CURRENCY_LABELS[c]}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>

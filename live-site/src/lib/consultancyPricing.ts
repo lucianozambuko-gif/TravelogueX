@@ -26,6 +26,31 @@ export const SUPPORTED_CONSULTANCY_CURRENCIES = [
 
 export type ConsultancyCurrency = (typeof SUPPORTED_CONSULTANCY_CURRENCIES)[number];
 
+/** Labels shown in the consultancy currency pickers. */
+export const CONSULTANCY_CURRENCY_LABELS: Record<ConsultancyCurrency, string> = {
+  EUR: "EUR (€)",
+  USD: "USD ($)",
+  GBP: "GBP (£)",
+  CHF: "CHF",
+  AUD: "AUD (A$)",
+  CAD: "CAD (C$)",
+  JPY: "JPY (¥)",
+  ZAR: "ZAR (R)",
+};
+
+export const isConsultancyCurrency = (c: unknown): c is ConsultancyCurrency =>
+  typeof c === "string" && (SUPPORTED_CONSULTANCY_CURRENCIES as readonly string[]).includes(c);
+
+/**
+ * Pick a currency the consultancy picker can show. The site-wide display
+ * currency can be anything (e.g. INR); if it is not supported for
+ * consultancy rates, fall back so the picker never shows a blank value.
+ */
+export const toConsultancyCurrency = (
+  c: string | null | undefined,
+  fallback: ConsultancyCurrency = "EUR",
+): ConsultancyCurrency => (isConsultancyCurrency(c) ? c : fallback);
+
 // "1 EUR = X target". Conservative figures so the converted minimum never
 // dips below the €3 EUR floor.
 const EUR_PER_UNIT: Record<ConsultancyCurrency, number> = {

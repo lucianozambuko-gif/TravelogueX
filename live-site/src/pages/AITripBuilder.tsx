@@ -100,7 +100,9 @@ const AITripBuilder = () => {
   const [totalDays, setTotalDays] = useState("");
   const [tourismTypes, setTourismTypes] = useState<string[]>([]);
   const [maxBudget, setMaxBudget] = useState("");
-  const [currency, setCurrency] = useState(detectedCurrency || "EUR");
+  const [currency, setCurrency] = useState(
+    detectedCurrency && COMMON_CURRENCIES.some((c) => c.code === detectedCurrency) ? detectedCurrency : "EUR",
+  );
   const [additionalNotes, setAdditionalNotes] = useState("");
 
   // Result state
