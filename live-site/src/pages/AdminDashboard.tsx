@@ -705,7 +705,7 @@ export default function AdminDashboard() {
                 <Select value={pkgCurrency} onValueChange={setPkgCurrency}>
                   <SelectTrigger className="mt-1 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-popover z-50">
-                    {["EUR", "USD", "GBP"].map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                    {["ZAR", "EUR", "USD", "GBP"].map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
