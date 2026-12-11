@@ -37,8 +37,12 @@ export function chooseFields(available: string[] | null): string[] {
   const wanted = ["action_id", "sub_id", "state", "price_eur", "date", "updated_at"];
   if (!available || available.length === 0) return wanted;
   const have = new Set(available);
-  return wanted.filter((f) => have.has(f));
+  // The confirmed commission ("paid profit") is asked for only when the account offers it.
+  return [...wanted, ...PROFIT_FIELDS].filter((f) => have.has(f));
 }
+
+/** Travelpayouts' names for the commission TravelogueX earns on a booking, in euros. */
+export const PROFIT_FIELDS = ["paid_profit_eur", "profit_eur"];
 
 /** Field names from get_fields_list, whatever wrapper the answer comes in. */
 export function fieldNames(json: unknown): string[] {
@@ -121,4 +125,77 @@ export function statsQuery(fields: string[], since: string, offset = 0, limit = 
     offset,
     limit,
   };
+}
+
+// ------------------------------------------------------------------ creator bookings and payouts
+
+/** A creator's own referral code used as the sub_id on their personal Travelpayouts links. */
+export const CREATOR_CODE_SUB_ID = /^[a-z0-9_]{3,24}$/;
+
+export interface CreatorActionRow {
+  action_id: string;
+  sub_id: string;
+  state: BookingState | null;
+  price_eur: number | null;
+  profit_eur: number | null;
+  booked_on: string | null;
+  updated_at: string | null;
+}
+
+const num = (v: unknown) => {
+  if (v === undefined || v === null || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
+};
+
+/**
+ * One report row for the creator ledger (sync_creator_partner_actions), keeping every booking, not
+ * one per click. The database decides whether the sub_id belongs to a creator; rows without an
+ * action id or with a sub_id that can't be ours are dropped here.
+ */
+export function toCreatorAction(row: Record<string, unknown>): CreatorActionRow | null {
+  const subId = String(row.sub_id ?? "").trim().toLowerCase();
+  const actionId = row.action_id === undefined || row.action_id === null ? "" : String(row.action_id).trim().slice(0, 100);
+  if (!actionId || !(TRAVELOGUEX_SUB_ID.test(subId) || CREATOR_CODE_SUB_ID.test(subId))) return null;
+  const profit = PROFIT_FIELDS.map((f) => num(row[f])).find((v) => v !== null) ?? null;
+  return {
+    action_id: actionId,
+    sub_id: subId,
+    state: normaliseState(row.state),
+    price_eur: num(row.price_eur),
+    profit_eur: profit,
+    booked_on: toDate(row.date),
+    updated_at: toTimestamp(row.updated_at),
+  };
+}
+
+export const TP_PAYMENTS_URL = "https://api.travelpayouts.com/finance/v2/get_user_payments";
+export const TP_PAYMENT_ACTIONS_URL = "https://api.travelpayouts.com/finance/v2/get_user_actions_affecting_payment";
+
+export interface TpPayment {
+  payment_uuid: string;
+  paid_at: string | null;
+  amount: number | null;
+  currency: string;
+}
+
+/** Payouts from get_user_payments (Travelpayouts paying TravelogueX). */
+export function paymentsFrom(json: unknown): TpPayment[] {
+  return pickArray(json, ["payments", "results", "data"])
+    .filter((p): p is Record<string, unknown> => !!p && typeof p === "object")
+    .map((p) => ({
+      payment_uuid: String(p.payment_uuid ?? "").trim(),
+      paid_at: toDate(p.paid_at),
+      amount: num(p.amount),
+      currency: String(p.currency ?? "eur").trim().toLowerCase().slice(0, 3),
+    }))
+    .filter((p) => /^[a-zA-Z0-9-]{8,64}$/.test(p.payment_uuid));
+}
+
+/** Bookings in one payout (get_user_actions_affecting_payment), with the amount in the payout's currency. */
+export function paymentActionsFrom(json: unknown): { action_id: string; amount: number | null }[] {
+  return pickArray(json, ["actions", "results", "data"])
+    .filter((a): a is Record<string, unknown> => !!a && typeof a === "object")
+    .map((a) => ({ action_id: String(a.action_id ?? "").trim().slice(0, 100), amount: num(a.finished_amount ?? a.amount) }))
+    .filter((a) => a.action_id !== "");
 }

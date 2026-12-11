@@ -5,3 +5,5 @@ verify_jwt = false
 
 [functions.ai-quick-trip]
 verify_jwt = false
+[functions.creator-payouts-paystack-webhook]
+verify_jwt = false

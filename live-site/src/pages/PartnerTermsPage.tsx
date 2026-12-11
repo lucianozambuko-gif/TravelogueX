@@ -24,9 +24,9 @@ const Section = ({ n, title, children }: { n: number; title: string; children: R
 
 const PartnerTermsPage = () => {
   const { data: w } = useWithdrawalSettings();
-  const minWithdrawal = w?.min_withdrawal_eur ?? 50;
-  const methods = (w?.enabled_methods ?? ["eft", "paypal", "payfast"])
-    .map((m) => ({ eft: "bank transfer (EFT)", paypal: "PayPal", payfast: "PayFast" } as Record<string, string>)[m] ?? m);
+  // Partner payouts run monthly by EFT from the creator payout minimum (Admin > Creator Payouts).
+  const minWithdrawal = w?.creator_payout_min_zar ?? 200;
+  const methods = ["bank transfer (EFT)"];
   const holding = PARTNER_PAYOUT_RULES.holdingPeriod ?? "a period TravelogueX confirms before your first payout";
   const schedule = PARTNER_PAYOUT_RULES.payoutSchedule ?? "on a schedule TravelogueX confirms before your first payout";
 

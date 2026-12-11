@@ -40,6 +40,7 @@ import WalletTab from "@/components/dashboard/WalletTab";
 import MyBookingsTab from "@/components/dashboard/MyBookingsTab";
 import PasswordChangeCard from "@/components/dashboard/PasswordChangeCard";
 import CreatorStudioTab from "@/components/dashboard/CreatorStudioTab";
+import CreatorPayoutsTab from "@/components/dashboard/CreatorPayoutsTab";
 import MyPortalTab from "@/components/dashboard/MyPortalTab";
 import { getProfileCategoryLabel } from "@/lib/profileCategories";
 import { useMyTrips, useDeleteTrip } from "@/hooks/useTrips";
@@ -665,7 +666,7 @@ const DashboardPage = () => {
             hidden={[
               ...(member.profile_category === "travel_blogger" || member.profile_category === "travel_agent" || planRank >= 2
                 ? []
-                : (["creator"] as DashboardSection[])),
+                : (["creator", "payouts"] as DashboardSection[])),
               ...(member.profile_category === "tourism_company" || planRank >= 3 ? [] : (["business"] as DashboardSection[])),
             ]}
           />
@@ -779,6 +780,7 @@ const DashboardPage = () => {
                 goTo={goTo}
               />
             )}
+            {section === "payouts" && <CreatorPayoutsTab memberId={member.id} />}
             {section === "trips" && <MyTripsSection aiTrips={aiTrips} handleDeleteAiTrip={handleDeleteAiTrip} isPaidUser={isPaidUser} userId={user?.id} />}
             {section === "bookings" && <MyBookingsTab />}
             {section === "inquiries" && <TripInquiriesTab memberId={member.id} />}
