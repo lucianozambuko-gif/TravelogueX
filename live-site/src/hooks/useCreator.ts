@@ -21,8 +21,14 @@ export interface CreatorProfile {
   brand_name: string;
   niche: string;
   cobranding: boolean;
-  status: "active" | "paused" | "suspended";
+  status: "active" | "paused" | "suspended" | "left";
   created_at: string;
+  /** Partner terms version the member agreed to (null for members who joined before consent was recorded). */
+  terms_version: string | null;
+  terms_agreed_at: string | null;
+  cobrand_terms_version: string | null;
+  cobrand_agreed_at: string | null;
+  left_at: string | null;
 }
 
 export interface SocialAccount {
@@ -163,13 +169,15 @@ const useInvalidateCreator = () => {
   };
 };
 
+/** Join, rejoin, or confirm the current terms. The points shown on screen are recorded with the agreement. */
 export const useJoinCreatorProgram = () => {
   const invalidate = useInvalidateCreator();
   return useMutation({
-    mutationFn: (code?: string) => rpc<string>("join_creator_program", { _code: code?.trim() || null }),
+    mutationFn: (a: { code?: string; termsVersion: string; summary: string[] }) =>
+      rpc<string>("join_creator_program", { _code: a.code?.trim() || null, _terms_version: a.termsVersion, _summary: a.summary }),
     onSuccess: (code) => {
       invalidate();
-      toast({ title: "Welcome to the partner programme", description: `Your referral code is ${code}` });
+      toast({ title: "You're in the partner programme", description: `Your referral code is ${code}` });
     },
     onError: fail("Could not join the programme"),
   });
@@ -178,14 +186,40 @@ export const useJoinCreatorProgram = () => {
 export const useUpdateCreatorProfile = () => {
   const invalidate = useInvalidateCreator();
   return useMutation({
-    mutationFn: async (p: { memberId: string; brand_name: string; niche: string; cobranding: boolean }) => {
+    mutationFn: async (p: { memberId: string; brand_name: string; niche: string }) => {
       const { error } = await db.from("creator_profiles")
-        .update({ brand_name: p.brand_name.trim(), niche: p.niche.trim(), cobranding: p.cobranding })
+        .update({ brand_name: p.brand_name.trim(), niche: p.niche.trim() })
         .eq("member_id", p.memberId);
       if (error) throw error;
     },
     onSuccess: () => { invalidate(); toast({ title: "Creator profile saved" }); },
     onError: fail("Could not save"),
+  });
+};
+
+/** Turn co-branding on (needs the co-branding agreement) or off. */
+export const useSetCobranding = () => {
+  const invalidate = useInvalidateCreator();
+  return useMutation({
+    mutationFn: (a: { on: boolean; termsVersion?: string; summary?: string[] }) =>
+      rpc<void>("set_creator_cobranding", { _on: a.on, _terms_version: a.termsVersion ?? null, _summary: a.summary ?? [] }),
+    onSuccess: (_d, a) => {
+      invalidate();
+      toast({ title: a.on ? "Co-branding is on" : "Co-branding is off" });
+    },
+    onError: fail("Could not change co-branding"),
+  });
+};
+
+export const useLeaveCreatorProgram = () => {
+  const invalidate = useInvalidateCreator();
+  return useMutation({
+    mutationFn: (reason: string) => rpc<void>("leave_creator_program", { _reason: reason.trim().slice(0, 500) }),
+    onSuccess: () => {
+      invalidate();
+      toast({ title: "You've left the partner programme", description: "Earnings already recorded will still be reviewed and paid." });
+    },
+    onError: fail("Could not leave the programme"),
   });
 };
 
@@ -231,6 +265,9 @@ export interface AdminCreatorRow {
   created_at: string;
   info: CreatorStats;
   clicks_30d: number;
+  terms_version: string | null;
+  terms_agreed_at: string | null;
+  left_at: string | null;
 }
 
 export const useAdminCreators = () =>

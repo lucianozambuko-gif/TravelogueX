@@ -532,7 +532,7 @@ const ResetPasswordPage = () => {
                       type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
+                      placeholder="New password"
                       className="font-body pr-10"
                       autoComplete="new-password"
                       disabled={status === "submitting"}
@@ -555,7 +555,7 @@ const ResetPasswordPage = () => {
                     type={showPassword ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder="Re-enter new password"
                     className="mt-1 font-body"
                     autoComplete="new-password"
                     disabled={status === "submitting"}

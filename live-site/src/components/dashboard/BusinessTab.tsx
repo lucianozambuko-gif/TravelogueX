@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTrialStatus } from "@/hooks/usePlan";
 import type { DashboardSection } from "@/components/dashboard/DashboardSidebar";
+import { formatDay } from "@/lib/formatDay";
 
 type Props = { goTo: (s: DashboardSection) => void };
 
@@ -70,7 +71,7 @@ const BusinessTab = ({ goTo }: Props) => {
 
       {paidBusiness && (
         <p className="text-sm text-muted-foreground">
-          Your Business plan runs until {new Date(subPlan!.expires_at).toLocaleDateString()}.
+          Your Business plan runs until {formatDay(subPlan!.expires_at)}.
         </p>
       )}
 
@@ -96,7 +97,7 @@ const BusinessTab = ({ goTo }: Props) => {
           title="Social media feature"
           text={
             profile?.social_featured_at
-              ? `Featured on TravelogueX social media on ${new Date(profile.social_featured_at).toLocaleDateString()}.`
+              ? `Featured on TravelogueX social media on ${formatDay(profile.social_featured_at)}.`
               : "Our team features your company on TravelogueX social media. We'll contact you to plan it."
           }
           done={!!profile?.social_featured_at}

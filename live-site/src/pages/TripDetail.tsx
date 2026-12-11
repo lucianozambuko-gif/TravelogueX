@@ -18,6 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { getClassificationLabel } from "@/lib/mockData";
 import { format } from "date-fns";
+import TripBookingsPanel from "@/components/trips/TripBookingsPanel";
 
 const difficultyLabel = (d: number) =>
   ["Very Easy", "Easy", "Moderate", "Challenging", "Extreme"][Math.min(d, 5) - 1] || "—";
@@ -37,7 +38,7 @@ const TripDetail = () => {
   const { data: authorOffers } = useMemberOffers(trip?.is_organised ? trip.member_id : null);
   const { convert, format: fmtCurrency } = useCurrency();
   const tripCostLabel = trip
-    ? fmtCurrency(convert(Number(trip.total_cost) || 0, "EUR"))
+    ? fmtCurrency(Math.round(convert(Number(trip.total_cost) || 0, "USD")))
     : "";
 
   if (isLoading) {
@@ -149,10 +150,17 @@ const TripDetail = () => {
           )}
         </div>
 
+        {/* The owner's own bookings for this trip (private: only the owner sees them) */}
+        {isOwnTrip && (
+          <div className="mt-6">
+            <TripBookingsPanel tripId={trip.id} />
+          </div>
+        )}
+
         {/* Gated content for guests only (signed-in users get full access; own trip always full) */}
         {!subLoading && !user && !isOwnTrip ? (
           <div className="relative mt-4">
-            {/* Blurred fake content matching community trips tab */}
+            {/* Blurred stand-in text; no made-up price or difficulty that could contradict the badges above */}
             <div className="blur-sm select-none pointer-events-none space-y-4">
               <div className="bg-card border border-border rounded-lg p-4 space-y-2">
                 <p className="text-xs text-muted-foreground font-body">
@@ -169,12 +177,6 @@ const TripDetail = () => {
                 <p className="text-xs text-muted-foreground font-body">
                   Accommodation details, route maps, costs breakdown, and more...
                 </p>
-              </div>
-              <div className="flex gap-2">
-                <Badge variant="outline" className="text-[10px]">
-                  <DollarSign className="h-2.5 w-2.5" /> $$
-                </Badge>
-                <Badge variant="outline" className="text-[10px]">Difficulty: 3/5</Badge>
               </div>
             </div>
 

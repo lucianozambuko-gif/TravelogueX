@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import Index from "./pages/Index";
@@ -26,6 +26,7 @@ import CompleteProfile from "./pages/CompleteProfile";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import DevResetTestPage from "./pages/DevResetTestPage";
 import TermsPage from "./pages/TermsPage";
+import PartnerTermsPage from "./pages/PartnerTermsPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import AccommodationPage from "./pages/AccommodationPage";
 import CommunityTourismPage from "./pages/CommunityTourismPage";
@@ -33,6 +34,7 @@ import PortalsPage from "./pages/PortalsPage";
 import GoPage from "./pages/GoPage";
 import NotFound from "./pages/NotFound";
 import NotFoundRoute from "./components/NotFoundRoute";
+import TravelpayoutsLoader from "./components/TravelpayoutsLoader";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RecoveryRouteGuard from "./components/RecoveryRouteGuard";
 import ScrollToTop from "./components/ScrollToTop";
@@ -74,6 +76,7 @@ const App = () => (
               <Route path="/portals" element={<PortalsPage />} />
               <Route path="/go/:partner" element={<GoPage />} />
               <Route path="/terms" element={<TermsPage />} />
+              <Route path="/partner-terms" element={<PartnerTermsPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/accommodation" element={<AccommodationPage />} />
               <Route path="/community-tourism" element={<CommunityTourismPage />} />
@@ -84,6 +87,7 @@ const App = () => (
                 <Route path="/dev/reset-test" element={<DevResetTestPage />} />
               )}
               <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/bookings" element={<Navigate to="/dashboard?section=bookings" replace />} />
               <Route path="/messages" element={<MessagesPage />} />
               <Route path="/subscription" element={<SubscriptionPage />} />
               <Route path="/leaderboard" element={<LeaderboardPage />} />
@@ -95,6 +99,7 @@ const App = () => (
               <Route path="*" element={<NotFoundRoute />} />
             </Routes>
             <ReferralCapture />
+            <TravelpayoutsLoader />
             <ScrollToTop />
             <InstallPrompt />
             

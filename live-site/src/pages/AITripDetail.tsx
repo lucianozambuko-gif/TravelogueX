@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMyAiTripById } from "@/hooks/useAiTrips";
 import { TripPlanResult } from "@/pages/AITripBuilder";
+import { formatDay } from "@/lib/formatDay";
+import { BookingTripContext } from "@/components/trips/BookingTripContext";
+import TripBookingsPanel from "@/components/trips/TripBookingsPanel";
 
 const AITripDetail = () => {
   const { id } = useParams();
@@ -47,14 +50,19 @@ const AITripDetail = () => {
         ) : (
           <>
             <p className="text-xs text-muted-foreground font-body mb-4">
-              Generated {new Date(trip.created_at).toLocaleDateString()} — visible only to you.
+              Generated {formatDay(trip.created_at)} — visible only to you.
             </p>
-            <TripPlanResult
-              plan={trip.trip_data}
-              currency={currency}
-              transportType={transportType}
-              onReset={() => navigate("/dashboard")}
-            />
+            <div className="mb-6">
+              <TripBookingsPanel aiTripId={trip.id} />
+            </div>
+            <BookingTripContext.Provider value={trip.id}>
+              <TripPlanResult
+                plan={trip.trip_data}
+                currency={currency}
+                transportType={transportType}
+                onReset={() => navigate("/dashboard")}
+              />
+            </BookingTripContext.Provider>
           </>
         )}
       </div>

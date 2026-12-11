@@ -197,7 +197,7 @@ const RegisterPage = () => {
         <div className="bg-card border border-border rounded-lg p-8 w-full max-w-lg">
           <h1 className="font-display text-xl font-bold text-foreground mb-1">Start free</h1>
           <p className="text-sm text-muted-foreground font-body mb-4">
-            Your first 2 trip plans are on us.
+            Plus your first 2 AI trip plans are on us.
           </p>
 
           <div className="grid grid-cols-3 gap-2 mb-6 text-center">
@@ -241,7 +241,7 @@ const RegisterPage = () => {
 
             <div>
               <Label htmlFor="password" className="text-xs font-medium">Password *</Label>
-              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="mt-1 font-body" />
+              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" autoComplete="new-password" className="mt-1 font-body" />
               <p className="text-[10px] text-muted-foreground mt-1">Minimum 6 characters</p>
             </div>
 
@@ -260,6 +260,13 @@ const RegisterPage = () => {
                 </details>
               </span>
             </div>
+
+            <p className="text-[11px] text-muted-foreground font-body leading-snug">
+              By creating an account you agree to our{" "}
+              <Link to="/terms" target="_blank" rel="noopener" className="text-accent underline">Terms of Service</Link>{" "}
+              and{" "}
+              <Link to="/privacy" target="_blank" rel="noopener" className="text-accent underline">Privacy Policy</Link>.
+            </p>
 
             <details className="group rounded-md border border-border">
               <summary className="flex cursor-pointer list-none items-center justify-between p-3 text-xs font-medium text-foreground">

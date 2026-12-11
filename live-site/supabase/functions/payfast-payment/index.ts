@@ -1,4 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.2";
+import {
+  FALLBACK_ZAR_PER_EUR,
+  countSlots,
+  expectedEurTotal,
+  fetchZarPerEur,
+  isMembershipPaymentType,
+  pricesFromRows,
+  toCents,
+} from "../_shared/membershipPricing.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -83,10 +92,42 @@ Deno.serve(async (req: Request) => {
     const notifyUrl = `${supabaseUrl}/functions/v1/payfast-itn`;
     const paymentId = crypto.randomUUID();
 
+    // Membership plans and priority slots are priced here, from the
+    // subscription_packages table, never from the amount the browser sends.
+    // The expected amount is saved with the payment so payfast-itn can refuse
+    // to activate anything PayFast settled for less.
+    let chargeAmount = Number(amount);
+    let expectedAmount: number | null = null;
+    if (isMembershipPaymentType(paymentType)) {
+      const { data: pkgRows, error: pkgErr } = await supabase
+        .from("subscription_packages")
+        .select("package_type, price")
+        .eq("is_active", true);
+      const eurTotal = pkgErr ? null : expectedEurTotal(paymentType, countSlots(slots), pricesFromRows(pkgRows));
+      if (eurTotal === null) {
+        console.error("Could not price membership payment:", paymentType, pkgErr);
+        return new Response(JSON.stringify({ error: "Could not work out the price. Please try again." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const liveRate = await fetchZarPerEur();
+      const storedRate = Number(settingsMap.eur_zar_rate);
+      const zarPerEur = liveRate ?? (Number.isFinite(storedRate) && storedRate > 0 ? storedRate : FALLBACK_ZAR_PER_EUR);
+      expectedAmount = toCents(eurTotal * zarPerEur);
+      if (!Number.isFinite(chargeAmount) || Math.abs(chargeAmount - expectedAmount) > expectedAmount * 0.05) {
+        console.warn(
+          `Browser amount ${amount} differs from server price ${expectedAmount} ZAR for ${paymentType}; charging the server price.`,
+        );
+      }
+      chargeAmount = expectedAmount;
+    }
+
     // custom_str4 carries either the priority slots payload OR a marker
     // pointing at the consultancy session row that should be marked paid
     // when the ITN webhook fires.
     let customStr4 = "";
+    let needsIntent = expectedAmount !== null;
     if (paymentType === "consultancy_session" && consultancySessionId) {
       customStr4 = JSON.stringify({ kind: "consultancy", id: consultancySessionId });
     } else if (slots) {
@@ -97,20 +138,25 @@ Deno.serve(async (req: Request) => {
       if (slotsStr.length <= 255) {
         customStr4 = slotsStr;
       } else {
-        const { error: intentErr } = await supabase.from("payment_intents").insert({
-          payment_id: paymentId,
-          payment_type: paymentType,
-          user_id: userId,
-          member_id: memberId,
-          slots,
+        needsIntent = true;
+      }
+    }
+
+    if (needsIntent) {
+      const { error: intentErr } = await supabase.from("payment_intents").insert({
+        payment_id: paymentId,
+        payment_type: paymentType,
+        user_id: userId,
+        member_id: memberId,
+        slots: slots ?? null,
+        expected_amount: expectedAmount,
+      });
+      if (intentErr) {
+        console.error("Payment intent insert error:", intentErr);
+        return new Response(JSON.stringify({ error: "Could not start the payment. Please try again." }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
-        if (intentErr) {
-          console.error("Payment intent insert error:", intentErr);
-          return new Response(JSON.stringify({ error: "Could not start the payment. Please try again." }), {
-            status: 500,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
-        }
       }
     }
 
@@ -121,7 +167,7 @@ Deno.serve(async (req: Request) => {
       cancel_url: cancelUrl || "",
       notify_url: notifyUrl,
       m_payment_id: paymentId,
-      amount: Number(amount).toFixed(2),
+      amount: chargeAmount.toFixed(2),
       item_name: itemName || "Subscription",
       custom_str1: paymentType,
       custom_str2: userId,

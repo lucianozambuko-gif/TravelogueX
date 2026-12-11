@@ -25,15 +25,17 @@ const ENV_LABEL_PREFIX =
     (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_BOOKING_LABEL_PREFIX) ||
   "traveloguex";
 
-/** Booking.com partner "aid". Replace via .env when approved. */
-export const BOOKING_AFFILIATE_ID = ENV_AID || "0000000";
+/**
+ * Booking.com partner "aid", set with VITE_BOOKING_AFFILIATE_ID in the
+ * hosting provider's environment settings (it is built into the site, so
+ * redeploy after setting it). Empty until then: links still work, they just
+ * earn no commission, and no placeholder id is sent to Booking.com.
+ */
+export const BOOKING_AFFILIATE_ID = ENV_AID.trim();
 export const BOOKING_LABEL_PREFIX = ENV_LABEL_PREFIX;
-export const BOOKING_IS_CONFIGURED = BOOKING_AFFILIATE_ID !== "0000000";
+export const BOOKING_IS_CONFIGURED = /^\d+$/.test(BOOKING_AFFILIATE_ID);
 
-export const BOOKING_CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "AUD", "CAD", "JPY"] as const;
-export type BookingCurrency = (typeof BOOKING_CURRENCIES)[number];
-export const isBookingCurrency = (c: unknown): c is BookingCurrency =>
-  typeof c === "string" && (BOOKING_CURRENCIES as readonly string[]).includes(c);
+export type BookingCurrency = "USD" | "EUR" | "GBP" | "AUD" | "CAD" | "JPY" | "ZAR";
 export type BookingLanguage = "en-us" | "en-gb" | "es" | "fr" | "de" | "it" | "pt";
 
 /**
@@ -99,7 +101,7 @@ function baseParams({
   label,
 }: Pick<BookingSearchParams, "currency" | "language" | "source" | "label">) {
   const q = new URLSearchParams();
-  q.set("aid", BOOKING_AFFILIATE_ID);
+  if (BOOKING_IS_CONFIGURED) q.set("aid", BOOKING_AFFILIATE_ID);
   q.set("label", buildBookingLabel(source, label));
   q.set("selected_currency", currency);
   q.set("lang", language);

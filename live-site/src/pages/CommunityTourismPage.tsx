@@ -93,9 +93,11 @@ const CommunityTourismPage = () => {
             <span className="inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-accent">
               <Compass className="h-3.5 w-3.5" /> Discovery
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-              <Radio className="h-3.5 w-3.5 text-accent" /> Live directory
-            </span>
+            {listings.length > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+                <Radio className="h-3.5 w-3.5 text-accent" /> Live directory
+              </span>
+            )}
           </div>
           <h1 className="mt-4 max-w-3xl font-display text-3xl sm:text-4xl md:text-6xl font-semibold leading-[1.05]">
             Community-owned journeys, region by region.
@@ -177,7 +179,7 @@ const CommunityTourismPage = () => {
               <option value="free">Community listings</option>
             </select>
           </div>
-          {!loading && (
+          {!loading && listings.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               <span>
                 {filtered.length} of {listings.length} project{listings.length === 1 ? "" : "s"} shown
@@ -307,7 +309,19 @@ const CommunityTourismPage = () => {
           />
         )}
 
-        {!loading && filtered.length === 0 && (
+        {!loading && listings.length === 0 && (
+          <section className="mx-auto max-w-3xl px-4 py-16 text-center">
+            <p className="font-medium">No community projects are listed yet.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              We're adding village cooperatives, women-led ventures and local operators. Run one? Ask us to list it.
+            </p>
+            <Button asChild variant="outline" className="mt-4 rounded-full">
+              <Link to="/dashboard?section=support">Ask to list your project</Link>
+            </Button>
+          </section>
+        )}
+
+        {!loading && listings.length > 0 && filtered.length === 0 && (
           <section className="mx-auto max-w-3xl px-4 py-16 text-center">
             <p className="font-medium">Nothing matches those filters yet.</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -333,7 +347,7 @@ const CommunityTourismPage = () => {
             </div>
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg" className="rounded-full">
-                <Link to="/dashboard">List your project</Link>
+                <Link to="/dashboard?section=support">Ask to list your project</Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="rounded-full">
                 <Link to="/subscription">See visibility tiers</Link>

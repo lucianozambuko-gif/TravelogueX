@@ -69,7 +69,7 @@ const PortalsPage = () => {
                         <h3 className="mt-1 font-display text-xl font-bold">{p.name}</h3>
                       </div>
                       {typeof n === "number" && n > 0 && (
-                        <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-body">{n} members</span>
+                        <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-body">{n} {n === 1 ? "member" : "members"}</span>
                       )}
                     </div>
                   </div>
@@ -194,7 +194,13 @@ const PortalsPage = () => {
             </p>
           </div>
 
-          <div className="mt-6 flex flex-wrap gap-3">
+          <p className="mt-6 max-w-3xl text-xs text-muted-foreground font-body">
+            Before you join, Creator Studio shows a short summary of what you're agreeing to, and you join only by ticking to agree.
+            Co-branding is a separate choice. You can turn co-branding off, or leave the programme, at any time from Creator Studio;
+            earnings already recorded are still paid. Read the{" "}
+            <Link to="/partner-terms" className="underline underline-offset-2">Partner Programme Terms</Link>.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
             <Link to={user ? "/dashboard?section=creator" : "/register?portal=travel_blogger"}>
               <Button className="bg-accent text-accent-foreground hover:bg-gold-dark">
                 {user ? "Open Creator Studio" : "Join as a Travel Blogger"} <ArrowRight className="ml-1 h-4 w-4" />

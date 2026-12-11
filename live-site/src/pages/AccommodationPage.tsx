@@ -56,23 +56,31 @@ import {
   BOOKING_LINK_REL,
   BOOKING_IS_CONFIGURED,
   type BookingCurrency,
-  BOOKING_CURRENCIES,
-  isBookingCurrency,
   type BookingNflt,
 } from "@/lib/booking";
 import { COUNTRY_CODES as COUNTRIES } from "@/lib/countryCodes";
+import { useCurrency } from "@/contexts/CurrencyContext";
+import { useFxRates, convertAmount } from "@/hooks/useFxRates";
+import { useStayClickLogger } from "@/hooks/useBookings";
 
 
 const CURRENCY_STORAGE_KEY = "tx.accommodation.currency";
 const LOCALE_CURRENCY: Record<string, BookingCurrency> = {
-  ZA: "ZAR", US: "USD", CA: "CAD", GB: "GBP", AU: "AUD", JP: "JPY",
+  US: "USD", CA: "CAD", GB: "GBP", AU: "AUD", JP: "JPY", ZA: "ZAR",
   FR: "EUR", DE: "EUR", IT: "EUR", ES: "EUR", PT: "EUR", NL: "EUR", IE: "EUR", BE: "EUR", AT: "EUR", FI: "EUR", GR: "EUR",
 };
-function detectCurrency(): BookingCurrency {
+const BOOKING_CURRENCIES: BookingCurrency[] = ["ZAR", "USD", "EUR", "GBP", "AUD", "CAD", "JPY"];
+const isBookingCurrency = (c: string | null | undefined): c is BookingCurrency =>
+  !!c && (BOOKING_CURRENCIES as string[]).includes(c);
+
+/** Stored choice first, then the currency picked in the site header, then the browser's region. */
+function detectCurrency(siteCurrency?: string): BookingCurrency {
   if (typeof window === "undefined") return "USD";
   try {
     const stored = window.localStorage.getItem(CURRENCY_STORAGE_KEY);
     if (isBookingCurrency(stored)) return stored;
+    const site = siteCurrency?.toUpperCase();
+    if (isBookingCurrency(site)) return site;
     const region = new Intl.Locale(navigator.language || "en-US").maximize().region || "US";
     return LOCALE_CURRENCY[region] ?? "USD";
   } catch {
@@ -102,7 +110,9 @@ const ACCOMMODATION_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Is the price the same as booking directly?",
-    a: "Yes. Prices, taxes and fees are identical to what you'd see going direct. As an affiliate partner we may earn a small commission at no extra cost to you.",
+    a: BOOKING_IS_CONFIGURED
+      ? "Yes. Prices, taxes and fees are identical to what you'd see going direct. As an affiliate partner we may earn a small commission at no extra cost to you."
+      : "Yes. You book on Booking.com itself, so prices, taxes and fees are exactly what you'd see going direct.",
   },
   {
     q: "Can I cancel or change my reservation?",
@@ -110,7 +120,7 @@ const ACCOMMODATION_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "How are ratings and reviews generated?",
-    a: "Every review comes from a verified guest who actually completed a stay at that property. Ratings are aggregated on a 10-point scale.",
+    a: "The stays shown on this page are examples to give you ideas; their ratings and prices are indicative. When you check availability, Booking.com shows the live rating and reviews from guests who stayed there.",
   },
   {
     q: "Does TravelogueX offer community-based tourism stays too?",
@@ -123,6 +133,7 @@ const ACCOMMODATION_FAQ: { q: string; a: string }[] = [
 ];
 
 export default function AccommodationPage() {
+  const logStayClick = useStayClickLogger();
   // ─── Search state ───
   const [destination, setDestination] = useState("");
   const [checkin, setCheckin] = useState(todayPlus(14));
@@ -135,7 +146,8 @@ export default function AccommodationPage() {
   const [travelPurpose, setTravelPurpose] = useState<"leisure" | "business">("leisure");
 
   // Auto-detect currency once on mount, then persist any change.
-  useEffect(() => { setCurrency(detectCurrency()); }, []);
+  const { currency: siteCurrency } = useCurrency();
+  useEffect(() => { setCurrency(detectCurrency(siteCurrency)); }, [siteCurrency]);
   useEffect(() => {
     if (typeof window !== "undefined") window.localStorage.setItem(CURRENCY_STORAGE_KEY, currency);
   }, [currency]);
@@ -375,7 +387,7 @@ export default function AccommodationPage() {
               </div>
               <div className="flex items-end">
                 <Button size="lg" className="h-11 w-full md:w-auto" asChild>
-                  <a href={heroSearchUrl} target="_blank" rel={BOOKING_LINK_REL}>
+                  <a href={heroSearchUrl} target="_blank" rel={BOOKING_LINK_REL} onClick={logStayClick}>
                     <Search className="h-4 w-4" /> Search stays
                   </a>
                 </Button>
@@ -476,7 +488,8 @@ export default function AccommodationPage() {
               </div>
             </div>
 
-            {!BOOKING_IS_CONFIGURED && (
+            {/* Setup reminder for local development only; visitors never see it. */}
+            {!BOOKING_IS_CONFIGURED && import.meta.env.DEV && (
               <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">
                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-600">
@@ -495,7 +508,7 @@ export default function AccommodationPage() {
         <div className="flex items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="font-display text-2xl font-semibold">
-              {results.length} stays{destination ? ` in "${destination}"` : ""}
+              {results.length} example stays{destination ? ` in "${destination}"` : ""}
             </h2>
             {activeFilterCount > 0 && (
               <p className="text-xs text-muted-foreground">{activeFilterCount} filter{activeFilterCount > 1 ? "s" : ""} applied</p>
@@ -690,7 +703,7 @@ export default function AccommodationPage() {
 
             <div className="mt-4 border-t border-border pt-4">
               <Button asChild variant="outline" size="sm" className="w-full">
-                <a href={heroSearchUrl} target="_blank" rel={BOOKING_LINK_REL}>
+                <a href={heroSearchUrl} target="_blank" rel={BOOKING_LINK_REL} onClick={logStayClick}>
                   <Sparkles className="h-3.5 w-3.5" /> Apply filters to full search
                 </a>
               </Button>
@@ -719,7 +732,7 @@ export default function AccommodationPage() {
                   Millions more properties are available — send your filtered search to see them all.
                 </p>
                 <Button asChild className="mt-4">
-                  <a href={heroSearchUrl} target="_blank" rel={BOOKING_LINK_REL}>
+                  <a href={heroSearchUrl} target="_blank" rel={BOOKING_LINK_REL} onClick={logStayClick}>
                     Search all stays with these filters <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </Button>
@@ -770,10 +783,20 @@ export default function AccommodationPage() {
           <p className="flex items-start gap-2 text-xs text-muted-foreground">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
-              <strong className="text-foreground">Affiliate disclosure:</strong> TravelogueX is a
-              Booking.com affiliate partner. Search results, prices, availability and the final
-              booking are provided and handled by Booking.com; we may earn a commission at no
-              extra cost to you. This never changes the price you pay.
+              {BOOKING_IS_CONFIGURED ? (
+                <>
+                  <strong className="text-foreground">Affiliate disclosure:</strong> TravelogueX is a
+                  Booking.com affiliate partner. Search results, prices, availability and the final
+                  booking are provided and handled by Booking.com; we may earn a commission at no
+                  extra cost to you. This never changes the price you pay.
+                </>
+              ) : (
+                <>
+                  <strong className="text-foreground">How booking works:</strong> searches open on
+                  Booking.com, which provides the live prices and availability and handles the booking.
+                  The stays above are examples with indicative prices.
+                </>
+              )}
             </span>
           </p>
         </div>
@@ -854,6 +877,12 @@ function PropertyCard({
   currency: BookingCurrency;
   travelPurpose: "leisure" | "business";
 }) {
+  const logStayClick = useStayClickLogger();
+  // Sample prices are in US dollars: convert them into the chosen currency, or keep dollars if no rate.
+  const { data: fx } = useFxRates();
+  const canConvert = currency !== "USD" && !!fx?.rates?.[currency] && !!fx?.rates?.USD;
+  const shownCurrency: BookingCurrency = canConvert ? currency : "USD";
+  const shownPrice = canConvert ? convertAmount(a.pricePerNight, "USD", currency, fx!.rates) : a.pricePerNight;
   const url = bookingPropertyUrl({
     destination: `${a.name} ${a.city}`,
     hotelName: `${a.name} ${a.city}`,
@@ -926,12 +955,12 @@ function PropertyCard({
         <div className="mt-5 flex items-end justify-between gap-3 pt-4 border-t border-border">
           <div>
             <span className="font-display text-2xl font-semibold">
-              {new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(a.pricePerNight)}
+              {new Intl.NumberFormat(undefined, { style: "currency", currency: shownCurrency, maximumFractionDigits: 0 }).format(shownPrice)}
             </span>
             <span className="text-xs text-muted-foreground"> / night · indicative</span>
           </div>
           <Button asChild size="sm">
-            <a href={url} target="_blank" rel={BOOKING_LINK_REL}>
+            <a href={url} target="_blank" rel={BOOKING_LINK_REL} onClick={logStayClick}>
               Check availability <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </Button>

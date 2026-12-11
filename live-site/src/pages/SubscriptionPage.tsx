@@ -22,6 +22,7 @@ import CountryPicker from "@/components/CountryPicker";
 import PackageUpgradeConfirmDialog, { type UpgradeLineItem } from "@/components/PackageUpgradeConfirmDialog";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { MEMBERSHIP_PLANS, getPlan, planTotal, type MembershipPlan } from "@/lib/plans";
+import { formatDay } from "@/lib/formatDay";
 
 const AVAILABLE_COUNTRIES = [
   "Peru", "Colombia", "Ecuador", "Bolivia", "Thailand", "Vietnam", "Cambodia",
@@ -51,7 +52,9 @@ const SubscriptionPage = () => {
   const { isPaid: alreadySubscribed, subscription: existingSub, loading: subLoading } = useSubscriptionStatus();
   const { currency: activeCurrency, convert, format, toZar } = useCurrency();
   // Helper: format an EUR-priced amount in the visitor's active currency.
-  const eur = (amount: number) => format(convert(amount, "EUR"));
+  // Until the real prices have loaded, show a placeholder instead of the
+  // hook's starting numbers (which don't match the real prices).
+  const eur = (amount: number) => (packagesReady ? format(convert(amount, "EUR")) : "…");
   const [searchParams] = useSearchParams();
 
   // Deep-link: ?plan=subscription|priority|both pre-selects the tab and
@@ -89,7 +92,7 @@ const SubscriptionPage = () => {
     priority: costPerSlot,
     bundle: bundleCost,
     business: businessCost,
-    loading: packagesLoading,
+    ready: packagesReady,
   } = useSubscriptionPackages();
 
   const SUBSCRIPTION_COST = subscriptionCost;
@@ -178,6 +181,10 @@ const SubscriptionPage = () => {
   }, [user]);
 
   const openEftDialog = (paymentType: string, amount: number, itemName: string, paymentSlots?: Slot[]) => {
+    if (!packagesReady) {
+      toast({ title: "Prices are still loading", description: "Please wait a moment and try again.", variant: "destructive" });
+      return;
+    }
     if (!user) {
       toast({ title: "Please log in", variant: "destructive" });
       return;
@@ -287,6 +294,10 @@ const SubscriptionPage = () => {
   };
 
   const initiatePayFastPayment = async (paymentType: string, amount: number, itemName: string, paymentSlots?: Slot[]) => {
+    if (!packagesReady) {
+      toast({ title: "Prices are still loading", description: "Please wait a moment and try again.", variant: "destructive" });
+      return;
+    }
     if (!user) {
       toast({ title: "Please log in", description: "You need to be logged in to subscribe.", variant: "destructive" });
       return;
@@ -307,8 +318,8 @@ const SubscriptionPage = () => {
     try {
       const currentUrl = window.location.origin;
       // PayFast is a ZAR-only merchant. We convert the EUR list price to its
-      // ZAR equivalent at live rates so the visitor pays exactly the amount
-      // they saw in their detected currency (translated via EUR -> ZAR).
+      // ZAR equivalent at live rates. For plans and priority slots this is
+      // only a hint: payfast-payment prices them itself from the database.
       const zarAmount = Number(toZar(amount, "EUR").toFixed(2));
       const { data, error } = await supabase.functions.invoke("payfast-payment", {
         body: {
@@ -654,7 +665,7 @@ const SubscriptionPage = () => {
           )}
           <Button
             onClick={() => handlePlanPayment(plan)}
-            disabled={isProcessingBoth}
+            disabled={isProcessingBoth || !packagesReady}
             className="w-full bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm h-11"
           >
             {isProcessingBoth ? (
@@ -800,7 +811,7 @@ const SubscriptionPage = () => {
                     )}
                     <Button
                       onClick={handleSubscriptionPayment}
-                      disabled={isProcessingSubscription}
+                      disabled={isProcessingSubscription || !packagesReady}
                       className="w-full bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm h-11"
                     >
                       {isProcessingSubscription ? (
@@ -1015,7 +1026,7 @@ const SubscriptionPage = () => {
                     )}
                     <Button
                       onClick={handlePriorityPayment}
-                      disabled={isProcessingPriority}
+                      disabled={isProcessingPriority || !packagesReady}
                       className="w-full bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm h-11"
                     >
                       {isProcessingPriority ? "Processing payment..." : (
@@ -1054,14 +1065,14 @@ const SubscriptionPage = () => {
           <Separator className="my-10" />
 
           <div className="space-y-8">
-            {/* What is Premium Subscription */}
+            {/* What a plan unlocks */}
             <section className="bg-card border border-border rounded-lg p-6">
               <div className="flex items-center gap-2 mb-3">
                 <Users className="h-5 w-5 text-accent" />
-                <h2 className="font-display text-lg font-semibold text-foreground">What is Premium Subscription?</h2>
+                <h2 className="font-display text-lg font-semibold text-foreground">What does a plan unlock?</h2>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed font-body mb-4">
-                The Premium Subscription is an annual membership that unlocks full access to TravelogueX's content and communication features. It is designed for travelers who want to explore detailed trip documentation created by experienced members.
+                Every plan is a yearly membership that unlocks full access to TravelogueX's content and communication features. Plan 1: Traveler is the simplest; Plans 2 and 3 add priority listing slots and tools for creators, agents and tourism companies.
               </p>
               <h3 className="font-body text-sm font-semibold text-foreground mb-2">What You Get</h3>
               <ul className="space-y-2 text-sm text-muted-foreground font-body mb-4">
@@ -1086,11 +1097,11 @@ const SubscriptionPage = () => {
               <ul className="space-y-2 text-sm text-muted-foreground font-body">
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span>Costs <strong className="text-foreground">{eur(SUBSCRIPTION_COST)}/year</strong> — a single annual payment with <strong className="text-foreground">no auto-renewal</strong>.</span>
+                  <span>Plan 1 costs <strong className="text-foreground">{eur(SUBSCRIPTION_COST)}/year</strong> — a single annual payment with <strong className="text-foreground">no auto-renewal</strong>.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span>Completely <strong className="text-foreground">independent</strong> from Priority Listing — you can subscribe without purchasing any priority slots.</span>
+                  <span>Plan 1 includes <strong className="text-foreground">no priority slots</strong>; Plan 2 includes 1 and Plan 3 includes 3. You can add more slots to any plan.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
@@ -1202,7 +1213,7 @@ const SubscriptionPage = () => {
                         <span className="text-xs text-muted-foreground font-normal ml-1">(billed {p.currency} {p.amount})</span>
                       )}
                     </p>
-                    <p className="text-xs text-muted-foreground">Ref: {p.reference} · {new Date(p.created_at).toLocaleDateString()}</p>
+                    <p className="text-xs text-muted-foreground">Ref: {p.reference} · {formatDay(p.created_at)}</p>
                   </div>
                   <Badge variant={p.status === "approved" ? "default" : p.status === "rejected" ? "destructive" : "secondary"} className="text-xs">
                     {p.status}

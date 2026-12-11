@@ -3,6 +3,7 @@ import { Lock, Star, User } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { formatDay } from "@/lib/formatDay";
 
 interface CommunityReview {
   id: string;
@@ -114,7 +115,7 @@ const CommunityReviewsTab = ({ isPaidUser }: CommunityReviewsTabProps) => {
                     by {review.author_name}
                   </span>
                   <span className="text-[10px] text-muted-foreground">
-                    {new Date(review.created_at).toLocaleDateString()}
+                    {formatDay(review.created_at)}
                   </span>
                 </div>
               </div>

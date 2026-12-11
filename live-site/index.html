@@ -36,9 +36,15 @@
   <meta property="og:description" content="Travel Guide">
   <meta name="twitter:description" content="Travel Guide">
 
-  <!-- Travelpayouts affiliate script -->
+  <!-- Travelpayouts affiliate script. Skipped on account pages (it opened partner sites from
+       dashboard buttons); src/components/TravelpayoutsLoader.tsx loads it when the visitor
+       moves on to a public page. Keep the prefixes in sync with src/lib/travelpayouts.ts. -->
   <script nowprocket data-noptimize="1" data-cfasync="false" data-wpfc-render="false" seraph-accel-crit="1" data-no-defer="1" data-cmp-ab="2">
     (function () {
+      var p = window.location.pathname;
+      var skip = ["/dashboard", "/admin", "/messages", "/login", "/register", "/reset-password",
+        "/complete-profile", "/subscription", "/ai-trip", "/trip/new", "/dev/"];
+      for (var i = 0; i < skip.length; i++) { if (p.indexOf(skip[i]) === 0) return; }
       var script = document.createElement("script");
       script.async = 1;
       script.setAttribute("data-cmp-ab", "2");

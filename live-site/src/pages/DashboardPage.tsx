@@ -7,7 +7,7 @@ import {
   FileText, User, MessageSquare, Settings, Plus, Star, TrendingUp,
   DollarSign, Users, Shield, Pencil, Package, Sparkles, Trash2,
   Calendar, Search, Image, ClipboardList, Moon, Sun, Globe, Lock, Crown, Award, MapPin, Heart, Wallet,
-  Megaphone, DoorOpen
+  Megaphone, DoorOpen, Ticket
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,8 @@ import SiteHeader from "@/components/SiteHeader";
 import DashboardGroupsCard from "@/components/groups/DashboardGroupsCard";
 import DashboardSidebar, { ALL_SECTIONS, type DashboardSection } from "@/components/dashboard/DashboardSidebar";
 import SiteFooter from "@/components/SiteFooter";
+import { addTripStats } from "@/lib/memberStats";
+import type { DbMember } from "@/hooks/useMembers";
 import TripCard from "@/components/TripCard";
 import MemberAvatar from "@/components/MemberAvatar";
 import { toast } from "@/hooks/use-toast";
@@ -35,6 +37,7 @@ import TripInquiriesTab from "@/components/dashboard/TripInquiriesTab";
 import FavoriteTripsTab from "@/components/dashboard/FavoriteTripsTab";
 import ProfileEditCard from "@/components/dashboard/ProfileEditCard";
 import WalletTab from "@/components/dashboard/WalletTab";
+import MyBookingsTab from "@/components/dashboard/MyBookingsTab";
 import PasswordChangeCard from "@/components/dashboard/PasswordChangeCard";
 import CreatorStudioTab from "@/components/dashboard/CreatorStudioTab";
 import MyPortalTab from "@/components/dashboard/MyPortalTab";
@@ -63,6 +66,7 @@ import {
   validateRate,
 } from "@/lib/consultancyPricing";
 import { useConsultationFeeRate } from "@/hooks/useWallet";
+import { formatDay } from "@/lib/formatDay";
 
 const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { aiTrips: any[]; handleDeleteAiTrip: (id: string) => void; isPaidUser: boolean; userId?: string }) => {
   const { data: myTrips, isLoading } = useMyTrips();
@@ -209,7 +213,7 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
                     {trip.classifications.length > 0 && (
                       <span>{trip.classifications.slice(0, 2).map(getClassificationLabel).join(", ")}</span>
                     )}
-                    <span>{new Date(trip.created_at).toLocaleDateString()}</span>
+                    <span>{formatDay(trip.created_at)}</span>
                   </div>
                 </div>
               );
@@ -268,7 +272,7 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
                 {trip.trip_data?.countries && <p className="text-xs text-muted-foreground mb-1">{trip.trip_data.countries.join(", ")}</p>}
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                    <Calendar className="h-2.5 w-2.5" /> Generated {new Date(trip.created_at).toLocaleDateString()}
+                    <Calendar className="h-2.5 w-2.5" /> Generated {formatDay(trip.created_at)}
                   </p>
                   <Link to={`/ai-trip/${trip.id}`}>
                     <Button variant="outline" size="sm" className="h-7 text-[10px] font-body">View plan</Button>
@@ -298,6 +302,13 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
 
     </div>
   );
+};
+
+/** Complimentary owner plans run for decades: say so instead of showing a date 100 years away. */
+const planExpiryLabel = (expiresAt: string) => {
+  const d = new Date(expiresAt);
+  if (d.getFullYear() - new Date().getFullYear() > 20) return "No expiry";
+  return `Expires ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
 };
 
 const DashboardPage = () => {
@@ -372,7 +383,7 @@ const DashboardPage = () => {
   const [packages, setPackages] = useState<any[]>([]);
   const fmtEur = useFormatFromEur();
   const { convert, format: fmtCcy, currency: displayCcy } = useCurrency();
-  const { premium: premiumPrice } = useSubscriptionPackages();
+  const { premium: premiumPrice, ready: premiumReady } = useSubscriptionPackages();
   const { rank: planRank } = useMyPlan();
 
   // Shield rating
@@ -397,11 +408,11 @@ const DashboardPage = () => {
         .eq("user_id", user.id)
         .maybeSingle();
       // Contact details aren't readable directly; the owner gets them from get_member_contact.
-      let memberData: any = memberRow;
+      let memberData: any = memberRow ? (await addTripStats([memberRow as unknown as DbMember]))[0] : memberRow;
       if (memberRow) {
         try {
           const { data: contactRows } = await (supabase.rpc as any)("get_member_contact", { _member: (memberRow as any).id });
-          memberData = { ...(memberRow as any), ...(contactRows?.[0] ?? {}) };
+          memberData = { ...memberData, ...(contactRows?.[0] ?? {}) };
         } catch {
           // Contact details are optional here; the dashboard still works without them.
         }
@@ -716,6 +727,7 @@ const DashboardPage = () => {
                       : actionCard({ section: "portal", icon: DoorOpen, title: "My portal", text: "What your portal gives you and how you earn." })}
                     {actionCard({ to: "/trip/new", icon: Plus, title: "Share a trip", text: "Add a trip report for other travellers.", highlight: true })}
                     {actionCard({ to: "/ai-trip-builder", icon: Sparkles, title: "Plan with AI", text: "Get a full travel plan in seconds.", locked: !isPaidUser })}
+                    {actionCard({ section: "bookings", icon: Ticket, title: "My bookings", text: "Keep your tickets and confirmations with your trips." })}
                     {actionCard({ to: "/search", icon: Search, title: "Find travellers", text: "Search members by country and interest." })}
                     {actionCard({ section: "groups", icon: Users, title: "Messages & groups", text: "Chat with members and join travel groups.", badge: (realtimeUnread || unreadMessages) })}
                     {actionCard({ section: "browse", icon: MapPin, title: "Browse trips", text: "Get ideas from other members' trips." })}
@@ -727,7 +739,7 @@ const DashboardPage = () => {
           <div className="bg-accent/10 border border-accent/30 rounded-lg p-5 flex items-center justify-between">
             <div>
               <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
-                <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {fmtEur(premiumPrice)}/year
+                <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {premiumReady ? fmtEur(premiumPrice) : "…"}/year
               </h3>
               <p className="text-sm text-muted-foreground font-body mt-1">
                 Unlock AI Trip Builder, community posts, private messaging, and full member profiles.
@@ -746,7 +758,7 @@ const DashboardPage = () => {
                 <div>
                   <p className="text-sm font-semibold text-foreground font-body">Premium Subscriber</p>
                   <p className="text-xs text-muted-foreground font-body">
-                    Expires {new Date(activeSubscription.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                    {planExpiryLabel(activeSubscription.expires_at)}
                   </p>
                 </div>
               </div>
@@ -768,6 +780,7 @@ const DashboardPage = () => {
               />
             )}
             {section === "trips" && <MyTripsSection aiTrips={aiTrips} handleDeleteAiTrip={handleDeleteAiTrip} isPaidUser={isPaidUser} userId={user?.id} />}
+            {section === "bookings" && <MyBookingsTab />}
             {section === "inquiries" && <TripInquiriesTab memberId={member.id} />}
             {section === "favorites" && <FavoriteTripsTab />}
             {section === "reviews" && <TripReviewsTab />}
@@ -930,7 +943,7 @@ const DashboardPage = () => {
           <div className="bg-accent/10 border border-accent/30 rounded-lg p-5 flex items-center justify-between">
             <div>
               <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
-                <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {fmtEur(premiumPrice)}/year
+                <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {premiumReady ? fmtEur(premiumPrice) : "…"}/year
               </h3>
               <p className="text-sm text-muted-foreground font-body mt-1">
                 Unlock AI Trip Builder, community posts, private messaging, and full member profiles.
@@ -949,7 +962,7 @@ const DashboardPage = () => {
                 <div>
                   <p className="text-sm font-semibold text-foreground font-body">Premium Subscriber</p>
                   <p className="text-xs text-muted-foreground font-body">
-                    Expires {new Date(activeSubscription.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                    {planExpiryLabel(activeSubscription.expires_at)}
                   </p>
                 </div>
               </div>

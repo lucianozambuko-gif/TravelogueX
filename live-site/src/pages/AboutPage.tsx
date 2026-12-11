@@ -9,8 +9,10 @@ import { useFormatFromEur } from "@/contexts/CurrencyContext";
 const AboutPage = () => {
   // Pull live prices from the database so the About page always mirrors the
   // current subscription_packages table (and therefore the Subscription page).
-  const { premium: premiumPrice, priority: priorityPrice } = useSubscriptionPackages();
-  const fmtEur = useFormatFromEur();
+  const { premium: premiumPrice, priority: priorityPrice, ready: pricesReady } = useSubscriptionPackages();
+  const fmtEurNow = useFormatFromEur();
+  // Show a placeholder until the real prices have loaded.
+  const fmtEur = (amount: number) => (pricesReady ? fmtEurNow(amount) : "…");
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />

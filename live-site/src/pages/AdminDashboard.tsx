@@ -39,6 +39,7 @@ import AdminWalletsSection from "@/components/admin/AdminWalletsSection";
 import AdminCreatorsSection from "@/components/admin/AdminCreatorsSection";
 import AdminWhatsAppSettingsCard from "@/components/admin/AdminWhatsAppSettingsCard";
 import { useCurrency } from "@/contexts/CurrencyContext";
+import { addTripStats } from "@/lib/memberStats";
 
 
 type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "creators" | "business" | "support" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
@@ -100,6 +101,7 @@ export default function AdminDashboard() {
   const [aiTrips, setAiTrips] = useState<any[]>([]);
   const [messages, setMessages] = useState<any[]>([]);
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
+  const [planMemberIds, setPlanMemberIds] = useState<Set<string>>(new Set());
   const [reviews, setReviews] = useState<any[]>([]);
   const [packages, setPackages] = useState<any[]>([]);
   const [userRoles, setUserRoles] = useState<any[]>([]);
@@ -161,7 +163,7 @@ export default function AdminDashboard() {
 
   const fetchAllData = async () => {
     setLoading(true);
-    const [membersRes, tripsRes, aiTripsRes, messagesRes, subsRes, reviewsRes, pkgsRes, rolesRes, contactsRes] = await Promise.all([
+    const [membersRes, tripsRes, aiTripsRes, messagesRes, subsRes, reviewsRes, pkgsRes, rolesRes, contactsRes, plansRes] = await Promise.all([
       supabase.from("members").select(MEMBER_COLUMNS).order("created_at", { ascending: false }).limit(500),
       supabase.from("trips").select(TRIP_COLUMNS).order("created_at", { ascending: false }).limit(500),
       supabase.from("ai_trips").select("*").order("created_at", { ascending: false }).limit(500),
@@ -171,11 +173,14 @@ export default function AdminDashboard() {
       supabase.from("subscription_packages").select("*").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("*"),
       (supabase.rpc as any)("admin_member_contacts"),
+      // Membership plans (Plan 1-3, free week, complimentary) live in member_subscriptions,
+      // separate from the priority slots above.
+      supabase.from("member_subscriptions").select("member_id, status, expires_at"),
     ]);
 
     // Contact details come from admin_member_contacts (not readable directly).
     const contactById = new Map<string, any>(((contactsRes as any).data || []).map((c: any) => [c.member_id, c]));
-    const mems = ((membersRes.data || []) as any[]).map((m) => ({ ...m, ...(contactById.get(m.id) ?? {}) }));
+    const mems = await addTripStats(((membersRes.data || []) as any[]).map((m) => ({ ...m, ...(contactById.get(m.id) ?? {}) })));
     const trps = tripsRes.data || [];
     const aiTrps = aiTripsRes.data || [];
     const msgs = messagesRes.data || [];
@@ -204,7 +209,13 @@ export default function AdminDashboard() {
     const now = new Date().toISOString();
     const activeSubs = subs.filter((s: any) => s.expires_at > now && s.payment_status === "completed");
     const totalRevenue = subs.filter((s: any) => s.payment_status === "completed").reduce((sum: number, s: any) => sum + Number(s.amount_paid), 0);
-    const subscribedMemberIds = new Set(activeSubs.map((s: any) => s.member_id));
+    type PlanRow = { member_id: string; status: string; expires_at: string };
+    const planRows = ((plansRes as { data: PlanRow[] | null }).data ?? []);
+    const planIds = new Set<string>(
+      planRows.filter((p) => p.status === "active" && p.expires_at > now).map((p) => p.member_id),
+    );
+    setPlanMemberIds(planIds);
+    const subscribedMemberIds = new Set([...activeSubs.map((s: any) => s.member_id), ...planIds]);
 
     setStats({
       totalMembers: mems.length,
@@ -466,7 +477,10 @@ export default function AdminDashboard() {
   const getUserName = (userId: string) => userMemberMap[userId] || userId.slice(0, 8) + "…";
 
   const now = new Date().toISOString();
-  const subscribedMemberIds = new Set(subscriptions.filter((s) => s.expires_at > now && s.payment_status === "completed").map((s) => s.member_id));
+  const subscribedMemberIds = new Set([
+    ...subscriptions.filter((s) => s.expires_at > now && s.payment_status === "completed").map((s) => s.member_id),
+    ...planMemberIds,
+  ]);
 
   const filteredMembers = members.filter((m) =>
     m.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -745,7 +759,7 @@ export default function AdminDashboard() {
                 </Avatar>
                 <div>
                   <p className="font-semibold text-sm text-foreground">{roleTargetMember.full_name}</p>
-                  <p className="text-xs text-muted-foreground">{roleTargetMember.contact_email || "No email"}</p>
+                  <p className="text-xs text-muted-foreground">{roleTargetMember.contact_email || "No contact email"}</p>
                 </div>
               </div>
               <div>
@@ -890,7 +904,7 @@ function OverviewSection({
     { icon: MapPin, label: "Trips", value: stats?.totalTrips ?? 0 },
     { icon: MapPin, label: "AI Trips", value: stats?.totalAiTrips ?? 0 },
     { icon: MessageSquare, label: "Messages", value: stats?.totalMessages ?? 0 },
-    { icon: CreditCard, label: "Active Subs", value: stats?.activeSubscriptions ?? 0, accent: true },
+    { icon: CreditCard, label: "Priority slots", value: stats?.activeSubscriptions ?? 0, accent: true },
     { icon: DollarSign, label: "Revenue (€)", value: stats?.totalRevenue ?? 0, accent: true },
     { icon: FileText, label: "Reviews", value: stats?.totalReviews ?? 0 },
   ];
@@ -989,7 +1003,7 @@ function MembersSection({ members, searchQuery, setSearchQuery, subscribedMember
                       <div className="pt-10 px-4 pb-4 space-y-3">
                         <div>
                           <h3 className="font-semibold text-sm text-foreground cursor-pointer hover:text-accent transition-colors" onClick={() => navigate(`/member/${m.id}`)}>{m.full_name}</h3>
-                          <p className="text-xs text-muted-foreground truncate">{m.contact_email || "No email"}</p>
+                          <p className="text-xs text-muted-foreground truncate">{m.contact_email || "No contact email"}</p>
                         </div>
                         {m.description && <p className="text-xs text-muted-foreground line-clamp-2">{m.description}</p>}
                         <div className="grid grid-cols-3 gap-2 text-center">
@@ -1140,7 +1154,7 @@ function PaymentsSection({ subscriptions, stats, getMemberName, formatDate }: an
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Active Subscriptions</p>
+            <p className="text-xs text-muted-foreground">Active priority slots</p>
             <p className="text-2xl font-bold text-foreground">{stats?.activeSubscriptions ?? 0}</p>
           </CardContent>
         </Card>

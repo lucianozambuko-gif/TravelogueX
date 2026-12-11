@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
+import { formatDay } from "@/lib/formatDay";
 
 interface HistoryItem {
   id: string;
@@ -90,7 +91,7 @@ const SearchHistoryTab = () => {
                     </Badge>
                     <span className="text-[10px] text-muted-foreground flex items-center gap-1">
                       <Clock className="h-2.5 w-2.5" />
-                      {new Date(item.created_at).toLocaleDateString()}
+                      {formatDay(item.created_at)}
                     </span>
                   </div>
                 </div>
