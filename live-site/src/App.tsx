@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import Index from "./pages/Index";
@@ -85,6 +85,7 @@ const App = () => (
                 <Route path="/dev/reset-test" element={<DevResetTestPage />} />
               )}
               <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/bookings" element={<Navigate to="/dashboard?section=bookings" replace />} />
               <Route path="/messages" element={<MessagesPage />} />
               <Route path="/subscription" element={<SubscriptionPage />} />
               <Route path="/leaderboard" element={<LeaderboardPage />} />

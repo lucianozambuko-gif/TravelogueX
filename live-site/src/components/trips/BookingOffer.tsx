@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { AFFILIATE_REL, BOOK_ORANGE, type AffiliatePartner } from "@/lib/affiliates";
-import { partnerHref } from "@/lib/creatorProgram";
+import { usePartnerHref } from "@/components/trips/BookingTripContext";
 
 /** Small coloured tag naming the partner a booking goes through. */
 export const PartnerTag = ({ partner }: { partner: AffiliatePartner }) => (
@@ -13,9 +13,11 @@ export const PartnerTag = ({ partner }: { partner: AffiliatePartner }) => (
 );
 
 /** Orange booking button, the same on every bookable item. */
-export const BookButton = ({ partner, label = "Book" }: { partner: AffiliatePartner; label?: string }) => (
+export const BookButton = ({ partner, label = "Book" }: { partner: AffiliatePartner; label?: string }) => {
+  const hrefFor = usePartnerHref();
+  return (
   <a
-    href={partnerHref(partner)}
+    href={hrefFor(partner)}
     target="_blank"
     rel={AFFILIATE_REL}
     className="inline-flex items-center justify-center gap-1 rounded-md px-3 min-h-[36px] text-xs font-semibold text-white shadow-sm hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 shrink-0"
@@ -23,7 +25,8 @@ export const BookButton = ({ partner, label = "Book" }: { partner: AffiliatePart
   >
     {label} <ExternalLink className="h-3 w-3" />
   </a>
-);
+  );
+};
 
 interface BookingOfferProps {
   title: string;

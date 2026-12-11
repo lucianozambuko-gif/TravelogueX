@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -30,7 +30,9 @@ import { useCurrency } from "@/contexts/CurrencyContext";
 import PriceCurrencyBar from "@/components/trips/PriceCurrencyBar";
 import { AFFILIATE_REL, BOOKING_PARTNERS, AFFILIATES, attractionPartner, transportPartner, cleanSourceTitle } from "@/lib/affiliates";
 import BookingOffer, { PartnerTag, BookButton } from "@/components/trips/BookingOffer";
-import { partnerHref } from "@/lib/creatorProgram";
+import { BookingTripContext, usePartnerHref } from "@/components/trips/BookingTripContext";
+import { logPartnerClick } from "@/hooks/useBookings";
+import { isBookingComUrl } from "@/lib/bookings";
 
 const TRANSPORT_TYPES = [
   { value: "flight", label: "Flight" },
@@ -551,6 +553,8 @@ const AITripBuilder = () => {
 /* ─── Result Display ─── */
 
 export const TripPlanResult = ({ plan, currency, transportType, onReset }: { plan: TripPlan; currency: string; transportType: string; onReset: () => void }) => {
+  const hrefFor = usePartnerHref();
+  const bookingTripId = useContext(BookingTripContext);
   const { convert, format, currency: displayCcy } = useCurrency();
   const fmt = (n: number) => {
     if (!Number.isFinite(n)) return format(0, displayCcy);
@@ -676,7 +680,7 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
             {BOOKING_PARTNERS.map((p) => (
               <a
                 key={p.id}
-                href={partnerHref(p)}
+                href={hrefFor(p)}
                 target="_blank"
                 rel={AFFILIATE_REL}
                 className="group rounded-md border bg-card p-3 min-h-[72px] transition-colors hover:brightness-110"
@@ -827,7 +831,14 @@ export const TripPlanResult = ({ plan, currency, transportType, onReset }: { pla
                               <p className="text-muted-foreground">{acc.location} · {fmt(acc.pricePerNight)}/night</p>
                             </div>
                             {acc.url && (
-                              <a href={acc.url} target="_blank" rel="noopener noreferrer" className="text-accent hover:text-accent/80 ml-2 shrink-0" title="Booking link">
+                              <a
+                                href={acc.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-accent hover:text-accent/80 ml-2 shrink-0"
+                                title="Booking link"
+                                onClick={() => { if (isBookingComUrl(acc.url)) void logPartnerClick("booking", { aiTripId: bookingTripId }); }}
+                              >
                                 <ExternalLink className="h-3.5 w-3.5" />
                               </a>
                             )}

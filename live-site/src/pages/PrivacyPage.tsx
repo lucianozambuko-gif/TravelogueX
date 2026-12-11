@@ -141,6 +141,7 @@ const PrivacyPage = () => {
             <h2 className="font-display text-lg font-semibold text-foreground mb-2">11. Third-Party Links</h2>
             <p>The Platform may contain links to external websites and services.</p>
             <p className="mt-2">We are not responsible for the privacy practices or content of third-party websites. Users are encouraged to review the privacy policies of any external sites they visit.</p>
+            <p className="mt-2">When you are signed in and open a booking partner from TravelogueX, we note which partner you opened so it can appear in My bookings. Links to our Travelpayouts partners also carry a random code that contains no name, email or other personal detail; the partner network reports bookings back against that code so we can show their status to you. Tickets and confirmations you upload to My bookings are stored privately and are visible only to you.</p>
           </section>
 
           <section>
