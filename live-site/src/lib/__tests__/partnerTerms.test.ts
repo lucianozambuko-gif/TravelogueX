@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import {
+  COBRAND_TERMS_VERSION, PARTNER_TERMS_VERSION, cobrandTermsSections, hasCurrentConsent, partnerTermsSections,
+  termsSummaryLines,
+} from "@/lib/partnerTerms";
+import { COBRANDING_BONUS_PCT, CREATOR_TIERS } from "@/lib/creatorProgram";
+
+const payout = { minWithdrawal: 50, processingDays: 5, methods: ["eft", "paypal"] };
+const undecided = { holdingDays: null, payoutSchedule: null, fullTermsUrl: null };
+
+describe("partner terms summary", () => {
+  it("covers what joining means, pay, privacy and leaving", () => {
+    const titles = partnerTermsSections(payout, undecided).map((s) => s.title);
+    expect(titles).toEqual([
+      "What you do", "What TravelogueX does", "How your share works", "When and how you get paid",
+      "What others can see, and what we keep", "Leaving",
+    ]);
+  });
+
+  it("uses the same share range as the tiers", () => {
+    const text = termsSummaryLines(partnerTermsSections(payout, undecided)).join("\n");
+    expect(text).toContain(`${CREATOR_TIERS[0].basePct}% to ${CREATOR_TIERS[3].basePct}%`);
+  });
+
+  it("does not promise payout timing that isn't decided", () => {
+    const text = termsSummaryLines(partnerTermsSections(payout, undecided)).join("\n");
+    expect(text).toContain("TravelogueX will confirm how long this takes");
+    expect(text).toContain("bank transfer (EFT) or PayPal");
+    expect(text).toMatch(/about 5 business days/);
+  });
+
+  it("uses decided values once they are filled in", () => {
+    const text = termsSummaryLines(
+      partnerTermsSections(payout, { holdingDays: 30, payoutSchedule: "once a month", fullTermsUrl: null }),
+    ).join("\n");
+    expect(text).toContain("30 days have passed after the trip date");
+    expect(text).toContain("Payouts run once a month");
+    expect(text).not.toContain("will confirm how long");
+  });
+
+  it("explains the co-branding bonus in percentage points", () => {
+    const text = termsSummaryLines(cobrandTermsSections()).join("\n");
+    expect(text).toContain(`${COBRANDING_BONUS_PCT} percentage points`);
+    expect(text).toContain("turn co-branding off at any time");
+  });
+
+  it("labels each recorded line with its section", () => {
+    expect(termsSummaryLines([{ title: "A", points: ["one", "two"] }])).toEqual(["A: one", "A: two"]);
+  });
+
+  it("asks members who never agreed, or agreed to an older version, to agree again", () => {
+    expect(hasCurrentConsent(null)).toBe(false);
+    expect(hasCurrentConsent({ terms_version: null })).toBe(false);
+    expect(hasCurrentConsent({ terms_version: "2000-01-01" })).toBe(false);
+    expect(hasCurrentConsent({ terms_version: PARTNER_TERMS_VERSION })).toBe(true);
+  });
+
+  it("keeps versions in step with the migration", () => {
+    expect(PARTNER_TERMS_VERSION).toBe("2026-12-11");
+    expect(COBRAND_TERMS_VERSION).toBe("2026-12-11");
+  });
+});
