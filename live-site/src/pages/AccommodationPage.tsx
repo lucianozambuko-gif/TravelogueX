@@ -61,6 +61,7 @@ import {
 import { COUNTRY_CODES as COUNTRIES } from "@/lib/countryCodes";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { useFxRates, convertAmount } from "@/hooks/useFxRates";
+import { useStayClickLogger } from "@/hooks/useBookings";
 
 
 const CURRENCY_STORAGE_KEY = "tx.accommodation.currency";
@@ -132,6 +133,7 @@ const ACCOMMODATION_FAQ: { q: string; a: string }[] = [
 ];
 
 export default function AccommodationPage() {
+  const logStayClick = useStayClickLogger();
   // ─── Search state ───
   const [destination, setDestination] = useState("");
   const [checkin, setCheckin] = useState(todayPlus(14));
@@ -385,7 +387,7 @@ export default function AccommodationPage() {
               </div>
               <div className="flex items-end">
                 <Button size="lg" className="h-11 w-full md:w-auto" asChild>
-                  <a href={heroSearchUrl} target="_blank" rel={BOOKING_LINK_REL}>
+                  <a href={heroSearchUrl} target="_blank" rel={BOOKING_LINK_REL} onClick={logStayClick}>
                     <Search className="h-4 w-4" /> Search stays
                   </a>
                 </Button>
@@ -701,7 +703,7 @@ export default function AccommodationPage() {
 
             <div className="mt-4 border-t border-border pt-4">
               <Button asChild variant="outline" size="sm" className="w-full">
-                <a href={heroSearchUrl} target="_blank" rel={BOOKING_LINK_REL}>
+                <a href={heroSearchUrl} target="_blank" rel={BOOKING_LINK_REL} onClick={logStayClick}>
                   <Sparkles className="h-3.5 w-3.5" /> Apply filters to full search
                 </a>
               </Button>
@@ -730,7 +732,7 @@ export default function AccommodationPage() {
                   Millions more properties are available — send your filtered search to see them all.
                 </p>
                 <Button asChild className="mt-4">
-                  <a href={heroSearchUrl} target="_blank" rel={BOOKING_LINK_REL}>
+                  <a href={heroSearchUrl} target="_blank" rel={BOOKING_LINK_REL} onClick={logStayClick}>
                     Search all stays with these filters <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </Button>
@@ -875,6 +877,7 @@ function PropertyCard({
   currency: BookingCurrency;
   travelPurpose: "leisure" | "business";
 }) {
+  const logStayClick = useStayClickLogger();
   // Sample prices are in US dollars: convert them into the chosen currency, or keep dollars if no rate.
   const { data: fx } = useFxRates();
   const canConvert = currency !== "USD" && !!fx?.rates?.[currency] && !!fx?.rates?.USD;
@@ -957,7 +960,7 @@ function PropertyCard({
             <span className="text-xs text-muted-foreground"> / night · indicative</span>
           </div>
           <Button asChild size="sm">
-            <a href={url} target="_blank" rel={BOOKING_LINK_REL}>
+            <a href={url} target="_blank" rel={BOOKING_LINK_REL} onClick={logStayClick}>
               Check availability <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </Button>

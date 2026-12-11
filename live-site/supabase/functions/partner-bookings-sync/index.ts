@@ -1,0 +1,128 @@
+// Fills in the state of bookings members made through TravelogueX's Travelpayouts partner links.
+//
+// Every signed-in partner click carries an anonymous sub_id (log_partner_click). This function
+// reads Travelpayouts' booking report and copies each booking's state (processing / paid /
+// canceled), date and price onto the matching click, so My bookings can show it.
+//
+// Setting: the TRAVELPAYOUTS_API_TOKEN secret (Travelpayouts > Profile > API token). Without it
+// the function does nothing and answers { configured: false }, and the site shows clicks only.
+//
+// Any signed-in member's visit to My bookings may call it; Travelpayouts is asked at most once
+// every 15 minutes for the whole site (claim_partner_sync), and all members' clicks are updated.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.2";
+import {
+  TP_FIELDS_URL,
+  TP_STATS_URL,
+  chooseFields,
+  fieldNames,
+  latestPerSubId,
+  resultRows,
+  statsQuery,
+  toActionUpdate,
+  type ActionUpdate,
+} from "../_shared/travelpayoutsStats.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+/** Clicks older than this are no longer checked. */
+const LOOKBACK_DAYS = 120;
+const PAGE_SIZE = 1000;
+const MAX_PAGES = 10;
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Use POST" }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+  // Only signed-in members may start a sync.
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const asUser = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } } });
+  const { data: who } = await asUser.auth.getUser();
+  if (!who?.user) return json({ error: "Sign in first" }, 401);
+
+  const token = (Deno.env.get("TRAVELPAYOUTS_API_TOKEN") ?? "").trim();
+  if (!token) return json({ configured: false });
+
+  const admin = createClient(url, serviceKey);
+  const { data: claimed, error: claimErr } = await admin.rpc("claim_partner_sync");
+  if (claimErr) return json({ configured: true, error: "Could not start the sync" }, 500);
+  if (!claimed) return json({ configured: true, skipped: true });
+
+  try {
+    // Oldest click still worth checking: has a code, not settled (paid or canceled), recent enough.
+    const cutoff = new Date(Date.now() - LOOKBACK_DAYS * 86_400_000).toISOString();
+    const { data: oldest } = await admin
+      .from("partner_clicks")
+      .select("created_at")
+      .not("sub_id", "is", null)
+      .or("tp_state.is.null,tp_state.eq.processing")
+      .gte("created_at", cutoff)
+      .order("created_at", { ascending: true })
+      .limit(1);
+    if (!oldest || oldest.length === 0) {
+      await admin.from("partner_sync_state").update({ last_ok_at: new Date().toISOString(), last_error: "", last_matched: 0 }).eq("id", 1);
+      return json({ configured: true, matched: 0 });
+    }
+    const since = String(oldest[0].created_at).slice(0, 10);
+
+    const headers = { "X-Access-Token": token, "Content-Type": "application/json" };
+
+    // Ask only for fields this account has (the field list differs between accounts).
+    let available: string[] | null = null;
+    const fieldsRes = await fetch(TP_FIELDS_URL, { headers });
+    if (fieldsRes.ok) available = fieldNames(await fieldsRes.json());
+    const fields = chooseFields(available);
+    if (!fields.includes("sub_id")) throw new Error("Travelpayouts did not offer the sub_id field");
+
+    const updates: ActionUpdate[] = [];
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const res = await fetch(TP_STATS_URL, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(statsQuery(fields, since, page * PAGE_SIZE, PAGE_SIZE)),
+      });
+      if (!res.ok) throw new Error(`Travelpayouts answered ${res.status}`);
+      const rows = resultRows(await res.json());
+      for (const row of rows) {
+        const u = toActionUpdate(row);
+        if (u) updates.push(u);
+      }
+      if (rows.length < PAGE_SIZE) break;
+    }
+
+    const bySub = latestPerSubId(updates);
+    let matched = 0;
+    for (const u of bySub.values()) {
+      const { data, error } = await admin
+        .from("partner_clicks")
+        .update({
+          tp_action_id: u.actionId,
+          tp_state: u.state,
+          tp_price_eur: u.priceEur,
+          tp_booked_on: u.bookedOn,
+          tp_updated_at: u.updatedAt ?? new Date().toISOString(),
+        })
+        .eq("sub_id", u.subId)
+        .select("id");
+      if (!error && data && data.length) matched += data.length;
+    }
+
+    await admin.from("partner_sync_state")
+      .update({ last_ok_at: new Date().toISOString(), last_error: "", last_matched: matched })
+      .eq("id", 1);
+    return json({ configured: true, matched });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    await admin.from("partner_sync_state").update({ last_error: message.slice(0, 300) }).eq("id", 1);
+    return json({ configured: true, error: "Travelpayouts could not be read just now" }, 502);
+  }
+});

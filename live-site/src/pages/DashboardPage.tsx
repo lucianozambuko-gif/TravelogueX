@@ -7,7 +7,7 @@ import {
   FileText, User, MessageSquare, Settings, Plus, Star, TrendingUp,
   DollarSign, Users, Shield, Pencil, Package, Sparkles, Trash2,
   Calendar, Search, Image, ClipboardList, Moon, Sun, Globe, Lock, Crown, Award, MapPin, Heart, Wallet,
-  Megaphone, DoorOpen
+  Megaphone, DoorOpen, Ticket
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +37,7 @@ import TripInquiriesTab from "@/components/dashboard/TripInquiriesTab";
 import FavoriteTripsTab from "@/components/dashboard/FavoriteTripsTab";
 import ProfileEditCard from "@/components/dashboard/ProfileEditCard";
 import WalletTab from "@/components/dashboard/WalletTab";
+import MyBookingsTab from "@/components/dashboard/MyBookingsTab";
 import PasswordChangeCard from "@/components/dashboard/PasswordChangeCard";
 import CreatorStudioTab from "@/components/dashboard/CreatorStudioTab";
 import MyPortalTab from "@/components/dashboard/MyPortalTab";
@@ -724,6 +725,7 @@ const DashboardPage = () => {
                       : actionCard({ section: "portal", icon: DoorOpen, title: "My portal", text: "What your portal gives you and how you earn." })}
                     {actionCard({ to: "/trip/new", icon: Plus, title: "Share a trip", text: "Add a trip report for other travellers.", highlight: true })}
                     {actionCard({ to: "/ai-trip-builder", icon: Sparkles, title: "Plan with AI", text: "Get a full travel plan in seconds.", locked: !isPaidUser })}
+                    {actionCard({ section: "bookings", icon: Ticket, title: "My bookings", text: "Keep your tickets and confirmations with your trips." })}
                     {actionCard({ to: "/search", icon: Search, title: "Find travellers", text: "Search members by country and interest." })}
                     {actionCard({ section: "groups", icon: Users, title: "Messages & groups", text: "Chat with members and join travel groups.", badge: (realtimeUnread || unreadMessages) })}
                     {actionCard({ section: "browse", icon: MapPin, title: "Browse trips", text: "Get ideas from other members' trips." })}
@@ -776,6 +778,7 @@ const DashboardPage = () => {
               />
             )}
             {section === "trips" && <MyTripsSection aiTrips={aiTrips} handleDeleteAiTrip={handleDeleteAiTrip} isPaidUser={isPaidUser} userId={user?.id} />}
+            {section === "bookings" && <MyBookingsTab />}
             {section === "inquiries" && <TripInquiriesTab memberId={member.id} />}
             {section === "favorites" && <FavoriteTripsTab />}
             {section === "reviews" && <TripReviewsTab />}

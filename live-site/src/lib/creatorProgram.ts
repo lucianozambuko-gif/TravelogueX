@@ -117,12 +117,22 @@ export const getPartner = (id: string): AffiliatePartner | undefined =>
   (AFFILIATES as Record<string, AffiliatePartner>)[id];
 
 /**
- * Where a booking button should point. Visitors who came through a blogger go via
- * /go/<partner>, which logs the click for that blogger and then forwards to the partner.
- * Everyone else goes straight to TravelogueX's own partner link.
+ * Where a booking button should point. Visitors who came through a blogger, and signed-in
+ * members, go via /go/<partner>: it logs the click (for the blogger, and in the member's
+ * My bookings) and then forwards to the partner. Everyone else goes straight to
+ * TravelogueX's own partner link.
  */
-export function partnerHref(partner: AffiliatePartner, code: string | null = readReferral()): string {
-  return code ? `/go/${partner.id}?ref=${encodeURIComponent(code)}` : partner.url;
+export function partnerHref(
+  partner: AffiliatePartner,
+  code: string | null = readReferral(),
+  opts: { signedIn?: boolean; aiTripId?: string | null } = {},
+): string {
+  if (!code && !opts.signedIn) return partner.url;
+  const q = new URLSearchParams();
+  if (code) q.set("ref", code);
+  if (opts.signedIn && opts.aiTripId && /^[0-9a-f-]{36}$/i.test(opts.aiTripId)) q.set("trip", opts.aiTripId);
+  const qs = q.toString();
+  return `/go/${partner.id}${qs ? `?${qs}` : ""}`;
 }
 
 /** Absolute links a blogger shares on their own channels. */

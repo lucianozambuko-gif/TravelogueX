@@ -18,6 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { getClassificationLabel } from "@/lib/mockData";
 import { format } from "date-fns";
+import TripBookingsPanel from "@/components/trips/TripBookingsPanel";
 
 const difficultyLabel = (d: number) =>
   ["Very Easy", "Easy", "Moderate", "Challenging", "Extreme"][Math.min(d, 5) - 1] || "—";
@@ -148,6 +149,13 @@ const TripDetail = () => {
             </div>
           )}
         </div>
+
+        {/* The owner's own bookings for this trip (private: only the owner sees them) */}
+        {isOwnTrip && (
+          <div className="mt-6">
+            <TripBookingsPanel tripId={trip.id} />
+          </div>
+        )}
 
         {/* Gated content for guests only (signed-in users get full access; own trip always full) */}
         {!subLoading && !user && !isOwnTrip ? (
