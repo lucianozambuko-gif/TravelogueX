@@ -47,7 +47,7 @@ export default function PayoutPreferencesCard({ memberId }: Props) {
 
   useEffect(() => {
     if (prefs) {
-      setCurrency(prefs.default_currency);
+      setCurrency(CURRENCIES.includes(prefs.default_currency) ? prefs.default_currency : "EUR");
       setMethod(prefs.default_method);
       setEft(prefs.eft_details ?? {});
       setPaypal(prefs.paypal_details ?? {});

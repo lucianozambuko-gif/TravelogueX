@@ -17,10 +17,13 @@ import CountryPicker from "@/components/CountryPicker";
 import ProfileCategoryFields from "@/components/ProfileCategoryFields";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { readPendingProfile, clearPendingProfile } from "@/lib/pendingProfile";
+import { SUPPORTED_CONSULTANCY_CURRENCIES, CONSULTANCY_CURRENCY_LABELS, toConsultancyCurrency } from "@/lib/consultancyPricing";
 
 
 const CompleteProfile = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const { currency: detectedCurrency } = useCurrency();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -35,15 +38,36 @@ const CompleteProfile = () => {
 
   const [consultancyType, setConsultancyType] = useState("paid");
   const [consultancyRate, setConsultancyRate] = useState("");
-  const [consultancyCurrency, setConsultancyCurrency] = useState(detectedCurrency || "EUR");
+  const [consultancyCurrency, setConsultancyCurrency] = useState<string>(toConsultancyCurrency(detectedCurrency));
   const [currencyTouched, setCurrencyTouched] = useState(false);
   useEffect(() => {
-    if (!currencyTouched && detectedCurrency) setConsultancyCurrency(detectedCurrency);
+    if (!currencyTouched && detectedCurrency) setConsultancyCurrency(toConsultancyCurrency(detectedCurrency));
   }, [detectedCurrency, currencyTouched]);
   const [consultancyDescription, setConsultancyDescription] = useState("");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // A member who already has a profile has nothing to complete: send them to the dashboard.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    supabase
+      .from("members")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled && data) {
+          clearPendingProfile();
+          navigate("/dashboard", { replace: true });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   // Prefill from the registration form saved before email confirmation.
   useEffect(() => {
@@ -62,8 +86,6 @@ const CompleteProfile = () => {
     setCategoryConsent(!!p.category_consent);
   }, [user]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const navigate = useNavigate();
-  const { toast } = useToast();
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -148,6 +170,14 @@ const CompleteProfile = () => {
 
 
     setLoading(false);
+
+    // 23505 = unique violation: this account already has a profile (e.g. created on first sign-in).
+    if (memberError?.code === "23505") {
+      clearPendingProfile();
+      toast({ title: "You already have a profile", description: "Taking you to your dashboard." });
+      navigate("/dashboard");
+      return;
+    }
 
     if (memberError) {
       toast({ title: "Profile creation failed", description: memberError.message, variant: "destructive" });
@@ -267,13 +297,9 @@ const CompleteProfile = () => {
                         <Select value={consultancyCurrency} onValueChange={(v) => { setCurrencyTouched(true); setConsultancyCurrency(v); }}>
                           <SelectTrigger className="mt-1 font-body text-sm"><SelectValue /></SelectTrigger>
                           <SelectContent className="bg-popover z-50">
-                            <SelectItem value="EUR">EUR (€)</SelectItem>
-                            <SelectItem value="USD">USD ($)</SelectItem>
-                            <SelectItem value="GBP">GBP (£)</SelectItem>
-                            <SelectItem value="CHF">CHF</SelectItem>
-                            <SelectItem value="AUD">AUD (A$)</SelectItem>
-                            <SelectItem value="CAD">CAD (C$)</SelectItem>
-                            <SelectItem value="JPY">JPY (¥)</SelectItem>
+                            {SUPPORTED_CONSULTANCY_CURRENCIES.map((c) => (
+                              <SelectItem key={c} value={c}>{CONSULTANCY_CURRENCY_LABELS[c]}</SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                       </div>
