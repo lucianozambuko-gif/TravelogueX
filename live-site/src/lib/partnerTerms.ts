@@ -14,21 +14,21 @@ export const PARTNER_TERMS_VERSION = "2026-12-11";
 export const COBRAND_TERMS_VERSION = "2026-12-11";
 
 /**
- * TO DECIDE (TravelogueX): these are not set anywhere in the code yet. While a value is null, the summary
- * says plainly that TravelogueX will confirm it, rather than promising something that isn't decided.
- * Fill them in, then bump the versions above so members agree to the new wording.
+ * Payout rules TravelogueX decided (11 Dec 2026: earnings held one month, paid monthly). If a value is set
+ * to null, the summary says TravelogueX will confirm it rather than promising something undecided.
+ * Change a value only together with the version above, so members agree to the new wording.
  */
-export const PARTNER_TERMS_TO_DECIDE: {
-  /** Days an earning stays pending after the trip date before it can be approved (covers refunds). */
-  holdingDays: number | null;
-  /** How often payouts run, e.g. "once a month". null = members ask for a withdrawal when they want. */
+export const PARTNER_PAYOUT_RULES: {
+  /** How long an earning stays pending after the trip date (or payment) before it can be approved. */
+  holdingPeriod: string | null;
+  /** How often approved earnings are paid out, e.g. "once a month". */
   payoutSchedule: string | null;
-  /** Link to the full written terms, if you publish them. */
+  /** Link to the full written terms. */
   fullTermsUrl: string | null;
 } = {
-  holdingDays: null,
-  payoutSchedule: null,
-  fullTermsUrl: null,
+  holdingPeriod: "one month",
+  payoutSchedule: "once a month",
+  fullTermsUrl: "/partner-terms",
 };
 
 export interface TermsSection {
@@ -51,7 +51,7 @@ const METHOD_LABELS: Record<string, string> = { eft: "bank transfer (EFT)", payp
 const listWords = (items: string[]) =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;
 
-export function partnerTermsSections(payout: PayoutFacts, decide = PARTNER_TERMS_TO_DECIDE): TermsSection[] {
+export function partnerTermsSections(payout: PayoutFacts, decide = PARTNER_PAYOUT_RULES): TermsSection[] {
   const low = CREATOR_TIERS[0].basePct;
   const high = CREATOR_TIERS[CREATOR_TIERS.length - 1].basePct;
   const currency = payout.currency ?? "ZAR";
@@ -84,11 +84,11 @@ export function partnerTermsSections(payout: PayoutFacts, decide = PARTNER_TERMS
     {
       title: "When and how you get paid",
       points: [
-        decide.holdingDays != null
-          ? `Earnings stay pending until the booking partner confirms them and ${decide.holdingDays} days have passed after the trip date. TravelogueX then approves them and adds them to your wallet.`
+        decide.holdingPeriod
+          ? `Earnings stay pending until the booking partner confirms them and ${decide.holdingPeriod} has passed after the trip date (for memberships and listings, after the payment). TravelogueX then approves them and adds them to your wallet.`
           : "Earnings stay pending until the booking partner confirms them. TravelogueX then reviews and approves them and adds them to your wallet. TravelogueX will confirm how long this takes before your first payout.",
         decide.payoutSchedule
-          ? `Payouts run ${decide.payoutSchedule}, once your wallet holds at least ${formatMoney(payout.minWithdrawal, currency)}, by ${methods}, to an account in your own name.`
+          ? `Approved earnings are paid out ${decide.payoutSchedule} by ${methods}, to an account in your own name, when your wallet holds at least ${formatMoney(payout.minWithdrawal, currency)}.`
           : `You ask for a withdrawal from your wallet once it holds at least ${formatMoney(payout.minWithdrawal, currency)}. TravelogueX checks it and pays by ${methods} within about ${payout.processingDays} business days, to an account in your own name.`,
         "You are responsible for declaring your earnings for tax. TravelogueX may ask for your ID and tax number before paying you.",
       ],

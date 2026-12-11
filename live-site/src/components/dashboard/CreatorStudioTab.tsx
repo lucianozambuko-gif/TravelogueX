@@ -35,7 +35,7 @@ import {
 } from "@/hooks/useCreator";
 import { useWithdrawalSettings } from "@/hooks/useWallet";
 import {
-  COBRAND_TERMS_VERSION, PARTNER_TERMS_TO_DECIDE, PARTNER_TERMS_VERSION, cobrandTermsSections, hasCurrentConsent,
+  COBRAND_TERMS_VERSION, PARTNER_PAYOUT_RULES, PARTNER_TERMS_VERSION, cobrandTermsSections, hasCurrentConsent,
   partnerTermsSections, termsSummaryLines,
 } from "@/lib/partnerTerms";
 
@@ -284,7 +284,7 @@ const JoinCard = ({ profile }: { profile: CreatorProfile | null }) => {
           agreed={agreed}
           onAgreedChange={setAgreed}
           version={PARTNER_TERMS_VERSION}
-          fullTermsUrl={PARTNER_TERMS_TO_DECIDE.fullTermsUrl}
+          fullTermsUrl={PARTNER_PAYOUT_RULES.fullTermsUrl}
           agreeLabel={
             mode === "confirm"
               ? "I've read this and agree to these partner programme terms."
@@ -353,6 +353,7 @@ const CobrandSection = ({ profile }: { profile: CreatorProfile }) => {
             agreed={agreed}
             onAgreedChange={setAgreed}
             version={COBRAND_TERMS_VERSION}
+            fullTermsUrl={PARTNER_PAYOUT_RULES.fullTermsUrl}
             agreeLabel="I've read this and agree to co-brand with TravelogueX on these terms."
           />
           <DialogFooter>
@@ -441,7 +442,7 @@ const AgreementCard = ({ profile }: { profile: CreatorProfile }) => {
       <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 font-body text-sm">
         <p className="text-muted-foreground">
           You agreed to the partner terms on {longDate(profile.terms_agreed_at)} (version {profile.terms_version}).{" "}
-          <Link to="/portals#bloggers" className="underline underline-offset-2">How the programme works</Link>
+          <Link to="/partner-terms" className="underline underline-offset-2">Read the full terms</Link>
         </p>
         <Button variant="outline" size="sm" className="text-destructive" onClick={() => setOpen(true)}>Leave the partner programme</Button>
       </CardContent>

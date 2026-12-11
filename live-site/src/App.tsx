@@ -26,6 +26,7 @@ import CompleteProfile from "./pages/CompleteProfile";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import DevResetTestPage from "./pages/DevResetTestPage";
 import TermsPage from "./pages/TermsPage";
+import PartnerTermsPage from "./pages/PartnerTermsPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import AccommodationPage from "./pages/AccommodationPage";
 import CommunityTourismPage from "./pages/CommunityTourismPage";
@@ -75,6 +76,7 @@ const App = () => (
               <Route path="/portals" element={<PortalsPage />} />
               <Route path="/go/:partner" element={<GoPage />} />
               <Route path="/terms" element={<TermsPage />} />
+              <Route path="/partner-terms" element={<PartnerTermsPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/accommodation" element={<AccommodationPage />} />
               <Route path="/community-tourism" element={<CommunityTourismPage />} />

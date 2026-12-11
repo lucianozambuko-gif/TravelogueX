@@ -6,7 +6,7 @@ import {
 import { COBRANDING_BONUS_PCT, CREATOR_TIERS } from "@/lib/creatorProgram";
 
 const payout = { minWithdrawal: 50, processingDays: 5, methods: ["eft", "paypal"] };
-const undecided = { holdingDays: null, payoutSchedule: null, fullTermsUrl: null };
+const undecided = { holdingPeriod: null, payoutSchedule: null, fullTermsUrl: null };
 
 describe("partner terms summary", () => {
   it("covers what joining means, pay, privacy and leaving", () => {
@@ -31,10 +31,10 @@ describe("partner terms summary", () => {
 
   it("uses decided values once they are filled in", () => {
     const text = termsSummaryLines(
-      partnerTermsSections(payout, { holdingDays: 30, payoutSchedule: "once a month", fullTermsUrl: null }),
+      partnerTermsSections(payout, { holdingPeriod: "one month", payoutSchedule: "once a month", fullTermsUrl: null }),
     ).join("\n");
-    expect(text).toContain("30 days have passed after the trip date");
-    expect(text).toContain("Payouts run once a month");
+    expect(text).toContain("one month has passed after the trip date");
+    expect(text).toContain("paid out once a month");
     expect(text).not.toContain("will confirm how long");
   });
 
@@ -53,6 +53,13 @@ describe("partner terms summary", () => {
     expect(hasCurrentConsent({ terms_version: null })).toBe(false);
     expect(hasCurrentConsent({ terms_version: "2000-01-01" })).toBe(false);
     expect(hasCurrentConsent({ terms_version: PARTNER_TERMS_VERSION })).toBe(true);
+  });
+
+  it("uses the payout rules TravelogueX decided", () => {
+    const text = termsSummaryLines(partnerTermsSections(payout)).join("\n");
+    expect(text).toContain("one month has passed");
+    expect(text).toContain("paid out once a month");
+    expect(text).not.toContain("will confirm");
   });
 
   it("keeps versions in step with the migration", () => {

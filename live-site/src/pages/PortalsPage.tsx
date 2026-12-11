@@ -197,7 +197,8 @@ const PortalsPage = () => {
           <p className="mt-6 max-w-3xl text-xs text-muted-foreground font-body">
             Before you join, Creator Studio shows a short summary of what you're agreeing to, and you join only by ticking to agree.
             Co-branding is a separate choice. You can turn co-branding off, or leave the programme, at any time from Creator Studio;
-            earnings already recorded are still paid.
+            earnings already recorded are still paid. Read the{" "}
+            <Link to="/partner-terms" className="underline underline-offset-2">Partner Programme Terms</Link>.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link to={user ? "/dashboard?section=creator" : "/register?portal=travel_blogger"}>
