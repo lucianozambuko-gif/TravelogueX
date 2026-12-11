@@ -134,10 +134,12 @@ export function getLocalizedCostRange(
   convert: (amount: number, from: string) => number,
   format: (amount: number) => string,
 ): string {
+  // Round the band edges so cards read "ZAR 87,800+" rather than "ZAR 87,763.49+".
+  const nice = (n: number) => (n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n));
   const v = convert(costUsd, "USD");
-  const t1 = convert(1000, "USD");
-  const t2 = convert(2500, "USD");
-  const t3 = convert(5000, "USD");
+  const t1 = nice(convert(1000, "USD"));
+  const t2 = nice(convert(2500, "USD"));
+  const t3 = nice(convert(5000, "USD"));
   if (v < t1) return `Under ${format(t1)}`;
   if (v < t2) return `${format(t1)} – ${format(t2)}`;
   if (v < t3) return `${format(t2)} – ${format(t3)}`;

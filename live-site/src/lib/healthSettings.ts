@@ -22,10 +22,14 @@ export const ORIGINS_KEY = "health_monitor_origins";
 export const ROUTES_KEY = "health_monitor_routes";
 const CACHE_KEY = "tx.healthSettings.v1";
 
-/** Built-in defaults. Used until an admin saves explicit values. */
-export const DEFAULT_ORIGINS: string[] = [
-  "https://traveloguex.com",
-];
+/**
+ * Built-in defaults. Used until an admin saves explicit values. The site's own
+ * address comes first: it is the one the browser can always probe (another
+ * domain is blocked by CORS and reads as "inconclusive").
+ */
+export const DEFAULT_ORIGINS: string[] = Array.from(
+  new Set([SITE_URL, "https://traveloguex.com"].map((o) => o.replace(/\/+$/, ""))),
+);
 
 export const DEFAULT_ROUTES: string[] = [
   "/",

@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
+import { formatDay } from "@/lib/formatDay";
 
 interface Review {
   id: string;
@@ -168,7 +169,7 @@ const TripReviewsTab = () => {
                       ))}
                     </div>
                     <span className="text-[10px] text-muted-foreground">
-                      {new Date(review.created_at).toLocaleDateString()}
+                      {formatDay(review.created_at)}
                     </span>
                   </div>
                 </div>

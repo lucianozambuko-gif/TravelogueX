@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Search, SlidersHorizontal, ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,6 +16,8 @@ interface SearchFiltersProps {
 const SearchFilters = ({ onSearch, onFilterChange, initialQuery = "" }: SearchFiltersProps) => {
   const [query, setQuery] = useState(initialQuery);
   const [selectedCountry, setSelectedCountry] = useState("all");
+  // On phones the filters start folded so trips show on the first screen; computers always show them.
+  const [showFilters, setShowFilters] = useState(false);
   const cities = selectedCountry !== "all" ? getCitiesForCountry(selectedCountry) : [];
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -25,7 +27,7 @@ const SearchFilters = ({ onSearch, onFilterChange, initialQuery = "" }: SearchFi
 
   return (
     <div className="bg-card border border-border rounded-lg p-5">
-      <form onSubmit={handleSubmit} className="mb-4">
+      <form onSubmit={handleSubmit} className="mb-3 lg:mb-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -37,8 +39,21 @@ const SearchFilters = ({ onSearch, onFilterChange, initialQuery = "" }: SearchFi
         </div>
       </form>
 
-      <div className="space-y-3">
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Filters</h4>
+      <button
+        type="button"
+        onClick={() => setShowFilters((v) => !v)}
+        aria-expanded={showFilters}
+        aria-controls="search-filters-panel"
+        className="lg:hidden flex w-full items-center justify-between rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground"
+      >
+        <span className="inline-flex items-center gap-2">
+          <SlidersHorizontal className="h-4 w-4 text-accent" /> Filters
+        </span>
+        <ChevronDown className={`h-4 w-4 transition-transform ${showFilters ? "rotate-180" : ""}`} />
+      </button>
+
+      <div id="search-filters-panel" className={`space-y-3 ${showFilters ? "mt-4" : "hidden"} lg:mt-0 lg:block`}>
+        <h4 className="hidden lg:block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Filters</h4>
         
         <div>
           <label className="text-xs font-medium text-foreground mb-1 block">Country</label>

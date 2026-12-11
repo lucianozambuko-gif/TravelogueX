@@ -142,9 +142,13 @@ const MemberProfile = () => {
                 </span>
               </div>
 
-              <p className="text-sm text-muted-foreground leading-relaxed font-body mb-4">
-                {isSubscriber ? (member.description ?? "") : (member.description ?? "").slice(0, 120) + "..."}
-              </p>
+              {member.description && (
+                <p className="text-sm text-muted-foreground leading-relaxed font-body mb-4">
+                  {isSubscriber || member.description.length <= 120
+                    ? member.description
+                    : member.description.slice(0, 120) + "..."}
+                </p>
+              )}
 
               <div className="flex items-center gap-1 text-xs text-muted-foreground mb-4">
                 <Calendar className="h-3 w-3" />
@@ -152,6 +156,7 @@ const MemberProfile = () => {
               </div>
 
               {/* Classifications */}
+              {(member.classifications ?? []).length > 0 && (
               <div className="mb-4">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Specializations</h3>
                 <div className="flex flex-wrap gap-1.5">
@@ -164,6 +169,7 @@ const MemberProfile = () => {
                   ))}
                 </div>
               </div>
+              )}
 
               {/* Countries */}
               <CountriesSection countries={member.countries_visited ?? []} />
@@ -312,7 +318,11 @@ const MemberProfile = () => {
             {/* Map */}
             <div className="mt-8">
               <h2 className="font-display text-lg font-semibold text-foreground mb-1">Travel Map</h2>
-              <p className="text-xs text-muted-foreground mb-4">Countries currently visited by {member.full_name}. Click a flag to zoom in.</p>
+              <p className="text-xs text-muted-foreground mb-4">
+                {(member.countries_visited ?? []).length > 0
+                  ? `Countries visited by ${member.full_name}. Click a flag to zoom in.`
+                  : `${member.full_name} hasn't added any countries yet.`}
+              </p>
               <MemberTravelMap countries={member.countries_visited ?? []} />
             </div>
           </main>
@@ -330,6 +340,7 @@ function CountriesSection({ countries }: { countries: string[] }) {
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? countries : countries.slice(0, INITIAL_SHOW);
   const remaining = countries.length - INITIAL_SHOW;
+  if (countries.length === 0) return null;
 
   return (
     <div className="mb-4">
