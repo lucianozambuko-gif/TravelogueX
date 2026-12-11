@@ -66,6 +66,11 @@ const SiteFooter = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/partner-terms" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Partner Programme Terms
+                </Link>
+              </li>
+              <li>
                 <Link
                   to="/messages#groups"
                   className="text-sm text-card-foreground/70 hover:text-accent transition-colors"

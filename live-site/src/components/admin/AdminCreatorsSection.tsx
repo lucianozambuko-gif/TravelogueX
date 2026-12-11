@@ -116,6 +116,11 @@ export default function AdminCreatorsSection() {
                       <td className="text-right text-xs">{zar(c.info.revenue_90d)}</td>
                       <td className="text-right text-xs">{c.clicks_30d}</td>
                       <td>
+                        {c.status === "left" ? (
+                          <span className="text-xs text-muted-foreground" title="Only the member can rejoin, by agreeing to the terms again">
+                            Left {c.left_at ? new Date(c.left_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""}
+                          </span>
+                        ) : (
                         <Select value={c.status} onValueChange={(v) => setStatus.mutate({ creator: c.member_id, status: v as CreatorProfile["status"] })}>
                           <SelectTrigger className="h-8 w-28 text-xs"><SelectValue /></SelectTrigger>
                           <SelectContent className="bg-popover z-50">
@@ -124,6 +129,12 @@ export default function AdminCreatorsSection() {
                             <SelectItem value="suspended">Suspended</SelectItem>
                           </SelectContent>
                         </Select>
+                        )}
+                        <p className="mt-0.5 text-[10px] text-muted-foreground">
+                          {c.terms_agreed_at
+                            ? `Agreed ${new Date(c.terms_agreed_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`
+                            : "Not agreed yet"}
+                        </p>
                       </td>
                       <td className="text-right">
                         <Button size="sm" variant="ghost" className="text-xs" onClick={() => setOpenLinks(openLinks === c.member_id ? null : c.member_id)}>Sub-ID links</Button>
