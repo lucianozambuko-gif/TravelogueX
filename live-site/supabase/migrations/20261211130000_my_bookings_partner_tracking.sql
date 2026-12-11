@@ -43,6 +43,9 @@ CREATE POLICY "Members read their partner clicks" ON public.partner_clicks
 DROP POLICY IF EXISTS "Members hide their partner clicks" ON public.partner_clicks;
 CREATE POLICY "Members hide their partner clicks" ON public.partner_clicks
   FOR UPDATE TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+-- Supabase grants new tables to anon and authenticated by default; narrow that to reading and
+-- the hidden flag, so a member can't write a booking state onto their own click.
+REVOKE ALL ON public.partner_clicks FROM anon, authenticated;
 GRANT SELECT ON public.partner_clicks TO authenticated;
 GRANT UPDATE (hidden) ON public.partner_clicks TO authenticated;
 GRANT ALL ON public.partner_clicks TO service_role;
@@ -167,6 +170,7 @@ CREATE POLICY "Members change their bookings" ON public.traveler_bookings
 DROP POLICY IF EXISTS "Members delete their bookings" ON public.traveler_bookings;
 CREATE POLICY "Members delete their bookings" ON public.traveler_bookings
   FOR DELETE TO authenticated USING (user_id = auth.uid());
+REVOKE ALL ON public.traveler_bookings FROM anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.traveler_bookings TO authenticated;
 GRANT ALL ON public.traveler_bookings TO service_role;
 
@@ -207,6 +211,7 @@ CREATE TABLE IF NOT EXISTS public.partner_sync_state (
 INSERT INTO public.partner_sync_state (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 ALTER TABLE public.partner_sync_state ENABLE ROW LEVEL SECURITY;
 -- No policies: only the sync function (service role) reads and writes it.
+REVOKE ALL ON public.partner_sync_state FROM anon, authenticated;
 GRANT ALL ON public.partner_sync_state TO service_role;
 
 -- Claims a sync run if the last one started more than 15 minutes ago (true = go ahead).
