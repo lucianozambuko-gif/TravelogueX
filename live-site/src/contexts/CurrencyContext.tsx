@@ -78,11 +78,15 @@ async function detectGeo(): Promise<GeoInfo> {
 const formatMoney = (amount: number, ccy: string): string => {
   try {
     const zeroDecimal = ["JPY", "KRW", "VND", "IDR", "HUF", "CLP", "ISK", "XOF", "XAF", "XPF", "RWF", "UGX", "VUV", "DJF", "BIF", "KMF", "GNF"].includes(ccy);
+    // Whole amounts show no cents ("$5"); anything else shows both digits
+    // ("ZAR 663.90", not "ZAR 663.9").
+    const whole = Math.abs(amount - Math.round(amount)) < 0.005;
+    const digits = zeroDecimal || whole ? 0 : 2;
     return new Intl.NumberFormat(undefined, {
       style: "currency",
       currency: ccy,
-      maximumFractionDigits: zeroDecimal ? 0 : 2,
-      minimumFractionDigits: zeroDecimal ? 0 : 0,
+      maximumFractionDigits: digits,
+      minimumFractionDigits: digits,
     }).format(amount);
   } catch {
     return `${ccy} ${amount.toFixed(2)}`;

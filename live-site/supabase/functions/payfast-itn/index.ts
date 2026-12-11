@@ -1,4 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.2";
+import {
+  MIN_ZAR_PER_EUR,
+  countSlots,
+  expectedEurTotal,
+  isMembershipPaymentType,
+  isPaidInFull,
+  pricesFromRows,
+  toCents,
+} from "../_shared/membershipPricing.ts";
 
 export function md5(input: string): string {
   const data = new TextEncoder().encode(input);
@@ -119,17 +128,48 @@ export async function handlePayfastItn(
     const startsAt = new Date().toISOString();
     const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
 
-    // Slots that don't fit PayFast's 255-character custom_str4 (e.g. the
-    // Business plan's 3 included slots) are saved by payfast-payment in
-    // payment_intents, keyed by m_payment_id.
-    if (!slotsJson && (paymentType === "priority" || paymentType === "bundle" || paymentType === "business")) {
+    if (isMembershipPaymentType(paymentType)) {
+      // payfast-payment saves each membership payment in payment_intents with
+      // the amount it priced on the server, plus any slots that don't fit in
+      // PayFast's 255-character custom_str4 (e.g. the Business plan's 3 slots).
       const { data: intent, error: intentErr } = await supabase
         .from("payment_intents")
-        .select("slots")
+        .select("slots, expected_amount")
         .eq("payment_id", paymentId)
         .maybeSingle();
-      if (intentErr) console.error("Payment intent lookup error:", intentErr);
-      if (intent?.slots) slotsJson = JSON.stringify(intent.slots);
+      if (intentErr) {
+        console.error("Payment intent lookup error:", intentErr);
+        return new Response("Internal error", { status: 500 });
+      }
+      if (!slotsJson && intent?.slots) slotsJson = JSON.stringify(intent.slots);
+
+      // Never activate a plan or slots that PayFast settled for less than
+      // the price. Payments started before expected amounts were saved are
+      // checked against the package price at a deliberately low rate.
+      let expected = Number(intent?.expected_amount);
+      if (!(Number.isFinite(expected) && expected > 0)) {
+        const { data: pkgRows, error: pkgErr } = await supabase
+          .from("subscription_packages")
+          .select("package_type, price")
+          .eq("is_active", true);
+        if (pkgErr) {
+          console.error("Package price lookup error:", pkgErr);
+          return new Response("Internal error", { status: 500 });
+        }
+        const eur = expectedEurTotal(paymentType, countSlots(slotsJson), pricesFromRows(pkgRows));
+        if (eur === null) {
+          console.error(`Cannot price ${paymentType} payment ${paymentId}; refusing to activate.`);
+          return new Response("Unknown price", { status: 400 });
+        }
+        expected = toCents(eur * MIN_ZAR_PER_EUR);
+      }
+      if (!isPaidInFull(amountGross, expected)) {
+        console.error(
+          `Membership payment ${paymentId} (${paymentType}) underpaid: expected ${expected} ZAR, ` +
+          `received ${amountGross} ZAR. Refusing to activate.`,
+        );
+        return new Response("Amount mismatch", { status: 400 });
+      }
     }
 
     // Membership plans: subscription = Plan 1 Traveler, bundle = Plan 2

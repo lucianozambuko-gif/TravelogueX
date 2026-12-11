@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -82,6 +82,41 @@ const createEmptyDay = (): ItineraryDayForm => ({
   accommodation: { name: "", country: "", location: "", nights: "", url: "" },
 });
 
+/**
+ * Signed-out visitors can fill in the form, so their answers are kept on this
+ * device (photos excepted) while they sign in, and restored when they return.
+ */
+const DRAFT_KEY = "txl_trip_draft_v1";
+
+interface TripDraft {
+  title: string;
+  description: string;
+  locations: string;
+  startDate: string;
+  endDate: string;
+  totalCost: string;
+  isPublic: boolean;
+  selectedClassifications: string[];
+  selectedCountries: string[];
+  selectedTransport: string[];
+  transportOther: string;
+  itineraryDays: ItineraryDayForm[];
+  difficulty: number;
+}
+
+const readDraft = (): TripDraft | null => {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as TripDraft) : null;
+  } catch {
+    return null;
+  }
+};
+
+const clearDraft = () => {
+  try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+};
+
 const TripEditor = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -108,6 +143,38 @@ const TripEditor = () => {
   const [step, setStep] = useState(0);
   const [photos, setPhotos] = useState<DraftPhoto[]>([]);
   const lastStep = STEPS.length - 1;
+
+  // Restore a draft saved before the visitor went to sign in.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    const d = readDraft();
+    if (!d) return;
+    setTitle(d.title ?? "");
+    setDescription(d.description ?? "");
+    setLocations(d.locations ?? "");
+    setStartDate(d.startDate ?? "");
+    setEndDate(d.endDate ?? "");
+    setTotalCost(d.totalCost ?? "");
+    setIsPublic(d.isPublic ?? true);
+    setSelectedClassifications(d.selectedClassifications ?? []);
+    setSelectedCountries(d.selectedCountries ?? []);
+    setSelectedTransport(d.selectedTransport ?? []);
+    setTransportOther(d.transportOther ?? "");
+    if (Array.isArray(d.itineraryDays) && d.itineraryDays.length > 0) setItineraryDays(d.itineraryDays);
+    setDifficulty(d.difficulty ?? 1);
+    toast({ title: "Welcome back", description: "Your trip is as you left it. Photos need adding again." });
+  }, []);
+
+  const saveDraft = () => {
+    const draft: TripDraft = {
+      title, description, locations, startDate, endDate, totalCost, isPublic,
+      selectedClassifications, selectedCountries, selectedTransport, transportOther,
+      itineraryDays, difficulty,
+    };
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* ignore */ }
+  };
 
   const goToStep = (next: number) => {
     if (next > 0 && !title.trim()) {
@@ -147,7 +214,10 @@ const TripEditor = () => {
       return;
     }
     if (!user) {
-      toast({ title: "Please sign in first", variant: "destructive" });
+      // Keep everything they typed, then bring them back here after sign-in.
+      saveDraft();
+      toast({ title: "Sign in to share your trip", description: "Your answers are kept on this device. Photos need adding again." });
+      navigate("/login", { state: { from: "/trip/new" } });
       return;
     }
     if (!title.trim()) {
@@ -205,6 +275,7 @@ const TripEditor = () => {
         }
       }
 
+      clearDraft();
       navigate("/dashboard");
     } catch {
       // error handled in hook
@@ -224,6 +295,12 @@ const TripEditor = () => {
 
         <h1 className="font-display text-2xl font-bold text-foreground mb-1">Share a trip</h1>
         <p className="text-sm text-muted-foreground font-body mb-5">Five short steps. Only the title is required.</p>
+        {!user && (
+          <p className="text-sm font-body mb-5 rounded-md border border-accent/30 bg-accent/10 px-3 py-2 text-foreground">
+            You'll need to <Link to="/login" state={{ from: "/trip/new" }} onClick={saveDraft} className="text-accent underline">sign in</Link> or{" "}
+            <Link to="/register" onClick={saveDraft} className="text-accent underline">register free</Link> to share a trip. Your answers are kept while you do.
+          </p>
+        )}
 
         {/* Step tracker: tap a step to jump to it */}
         <ol className="mb-6 grid grid-cols-5 gap-2" aria-label="Steps">

@@ -34,6 +34,18 @@ interface StubState {
   selects: SelectRecord[];
 }
 
+/** Active package prices in EUR, as in subscription_packages. */
+const PACKAGE_ROWS = [
+  { package_type: "premium", price: 5, is_active: true },
+  { package_type: "priority", price: 35, is_active: true },
+  { package_type: "bundle", price: 38, is_active: true },
+  { package_type: "business", price: 120, is_active: true },
+];
+
+function newState(extra: Record<string, any[]> = {}): StubState {
+  return { rows: { subscription_packages: [...PACKAGE_ROWS], ...extra }, inserts: [], selects: [] };
+}
+
 function makeStubSupabase(state: StubState) {
   const buildSelectChain = (table: string) => {
     const filters: Record<string, unknown> = {};
@@ -95,7 +107,7 @@ function makeStubSupabase(state: StubState) {
 
 // ── ITN payload builder ───────────────────────────────────────────────
 function buildItnPayload(opts: {
-  paymentType: "subscription" | "priority" | "bundle";
+  paymentType: "subscription" | "priority" | "bundle" | "business";
   paymentId: string;
   userId: string;
   memberId: string;
@@ -137,7 +149,7 @@ function buildRequest(body: string): Request {
 // ── Tests ─────────────────────────────────────────────────────────────
 
 Deno.test("ITN: subscription is activated exactly once on first delivery", async () => {
-  const state: StubState = { rows: {}, inserts: [], selects: [] };
+  const state = newState();
   const supabaseClient = makeStubSupabase(state);
 
   const body = buildItnPayload({
@@ -164,7 +176,7 @@ Deno.test("ITN: subscription is activated exactly once on first delivery", async
 });
 
 Deno.test("ITN: duplicate subscription delivery is a no-op (no double activation)", async () => {
-  const state: StubState = { rows: {}, inserts: [], selects: [] };
+  const state = newState();
   const supabaseClient = makeStubSupabase(state);
 
   const body = buildItnPayload({
@@ -208,7 +220,7 @@ Deno.test("ITN: duplicate subscription delivery is a no-op (no double activation
 });
 
 Deno.test("ITN: bundle delivery activates one subscription + N priority rows exactly once", async () => {
-  const state: StubState = { rows: {}, inserts: [], selects: [] };
+  const state = newState();
   const supabaseClient = makeStubSupabase(state);
 
   const slots = [
@@ -221,7 +233,8 @@ Deno.test("ITN: bundle delivery activates one subscription + N priority rows exa
     paymentId: "PAY-BUNDLE-001",
     userId: "user-ccc",
     memberId: "member-ccc",
-    amount: 200.00,
+    // Bundle (38 EUR) + 1 extra slot (35 EUR) at ~20 ZAR/EUR.
+    amount: 1460.00,
     slots,
   });
 
@@ -254,7 +267,7 @@ Deno.test("ITN: bundle delivery activates one subscription + N priority rows exa
 });
 
 Deno.test("ITN: malformed signature is rejected and writes nothing", async () => {
-  const state: StubState = { rows: {}, inserts: [], selects: [] };
+  const state = newState();
   const supabaseClient = makeStubSupabase(state);
 
   const body = buildItnPayload({
@@ -274,4 +287,79 @@ Deno.test("ITN: malformed signature is rejected and writes nothing", async () =>
   assertEquals(res.status, 400);
   await res.text();
   assertEquals(state.inserts.length, 0, "no rows should be written for an invalid signature");
+});
+
+// ── Price checks ──────────────────────────────────────────────────────
+
+Deno.test("ITN: underpaid plan (R1 for Business) is refused and writes nothing", async () => {
+  const state = newState();
+  const supabaseClient = makeStubSupabase(state);
+
+  const body = buildItnPayload({
+    paymentType: "business",
+    paymentId: "PAY-BIZ-CHEAP",
+    userId: "user-eee",
+    memberId: "member-eee",
+    amount: 1.00,
+  });
+
+  const res = await handlePayfastItn(buildRequest(body), {
+    supabaseClient,
+    passphraseOverride: PASSPHRASE,
+  });
+  assertEquals(res.status, 400);
+  await res.text();
+  assertEquals(state.inserts.length, 0, "an underpaid plan must not be activated");
+});
+
+Deno.test("ITN: payment below the saved expected amount is refused", async () => {
+  const state = newState({
+    payment_intents: [{ payment_id: "PAY-SUB-INTENT", expected_amount: 94.84, slots: null }],
+  });
+  const supabaseClient = makeStubSupabase(state);
+
+  const body = buildItnPayload({
+    paymentType: "subscription",
+    paymentId: "PAY-SUB-INTENT",
+    userId: "user-fff",
+    memberId: "member-fff",
+    amount: 80.00,
+  });
+
+  const res = await handlePayfastItn(buildRequest(body), {
+    supabaseClient,
+    passphraseOverride: PASSPHRASE,
+  });
+  assertEquals(res.status, 400);
+  await res.text();
+  assertEquals(state.inserts.length, 0);
+});
+
+Deno.test("ITN: payment matching the saved expected amount activates the plan and its slots", async () => {
+  const slots = [
+    { countries: ["Kenya"], classifications: ["safari"] },
+    { countries: ["Peru"], classifications: ["adventure"] },
+    { countries: ["Japan"], classifications: ["culture"] },
+  ];
+  const state = newState({
+    payment_intents: [{ payment_id: "PAY-BIZ-OK", expected_amount: 2276.22, slots }],
+  });
+  const supabaseClient = makeStubSupabase(state);
+
+  const body = buildItnPayload({
+    paymentType: "business",
+    paymentId: "PAY-BIZ-OK",
+    userId: "user-ggg",
+    memberId: "member-ggg",
+    amount: 2276.22,
+  });
+
+  const res = await handlePayfastItn(buildRequest(body), {
+    supabaseClient,
+    passphraseOverride: PASSPHRASE,
+  });
+  assertEquals(res.status, 200);
+  await res.text();
+  assertEquals(state.inserts.filter((i) => i.table === "member_subscriptions").length, 1);
+  assertEquals(state.inserts.filter((i) => i.table === "priority_subscriptions").length, 3);
 });

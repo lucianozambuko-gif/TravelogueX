@@ -7,8 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
  * Subscription checkout page so prices always stay in sync — change a price
  * in the database (or via the admin dashboard) and every surface updates.
  *
- * Defaults match the seeded values so the UI never renders a zero price if
- * the request is in flight.
+ * The numbers start as placeholders. Until `ready` is true (the table has
+ * actually been read), pages must not show them as prices or let anyone pay,
+ * because the placeholders don't match the real prices.
  */
 export interface SubscriptionPackagePrices {
   premium: number;
@@ -17,6 +18,8 @@ export interface SubscriptionPackagePrices {
   /** Plan 3 (Business): Premium + 3 priority slots + company portal & marketing help. */
   business: number;
   loading: boolean;
+  /** True only once the real prices have been read from the database. */
+  ready: boolean;
 }
 
 export const useSubscriptionPackages = (): SubscriptionPackagePrices => {
@@ -25,15 +28,16 @@ export const useSubscriptionPackages = (): SubscriptionPackagePrices => {
   const [bundle, setBundle] = useState(10);
   const [business, setBusiness] = useState(120);
   const [loading, setLoading] = useState(true);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     const fetchPackages = async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("subscription_packages")
         .select("package_type, price")
         .eq("is_active", true);
-      if (cancelled || !data) {
+      if (cancelled || error || !data || data.length === 0) {
         if (!cancelled) setLoading(false);
         return;
       }
@@ -45,6 +49,7 @@ export const useSubscriptionPackages = (): SubscriptionPackagePrices => {
         else if (pkg.package_type === "bundle") setBundle(value);
         else if (pkg.package_type === "business") setBusiness(value);
       }
+      setReady(true);
       setLoading(false);
     };
     fetchPackages();
@@ -53,5 +58,5 @@ export const useSubscriptionPackages = (): SubscriptionPackagePrices => {
     };
   }, []);
 
-  return { premium, priority, bundle, business, loading };
+  return { premium, priority, bundle, business, loading, ready };
 };
