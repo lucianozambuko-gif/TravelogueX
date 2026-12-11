@@ -66,6 +66,8 @@ export interface WithdrawalSettings {
   default_method: WithdrawalMethod;
   /** Consultation transaction fee as a percentage (e.g. 2.5 for 2.5%). */
   consultation_fee_pct: number;
+  /** Smallest monthly partner (creator) payout in rand. */
+  creator_payout_min_zar: number;
 }
 
 /** Fetch the current consultant's wallet (by member_id). Returns null if none yet. */
@@ -135,6 +137,7 @@ export function useWithdrawalSettings() {
         enabled_methods: (map.enabled_methods ?? ["eft", "paypal", "payfast"]) as WithdrawalMethod[],
         default_method: (map.default_method ?? "eft") as WithdrawalMethod,
         consultation_fee_pct: Number(map.consultation_fee_pct ?? 2.5),
+        creator_payout_min_zar: Number(map.creator_payout_min_zar ?? 200),
       };
     },
   });

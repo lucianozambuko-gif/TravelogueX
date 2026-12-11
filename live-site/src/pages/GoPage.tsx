@@ -20,7 +20,8 @@ const referrerPath = () => {
 /**
  * /go/<partner>?ref=CODE&trip=ID: logs a booking click, then forwards to the partner.
  * - Blogger referral (ref): the click is logged for the blogger; if the blogger has their own
- *   Travelpayouts sub_id link the database returns it and the visitor goes there unchanged.
+ *   Travelpayouts sub_id link the database returns it and the visitor goes there unchanged, otherwise
+ *   TravelogueX's link gets an anonymous sub_id tied to the blogger (log_creator_partner_click).
  * - Signed-in member: the click is logged for their My bookings, and TravelogueX's partner link
  *   gets an anonymous sub_id so Travelpayouts can report the booking back.
  */
@@ -48,18 +49,29 @@ const GoPage = () => {
     };
     if (!code && !user) { go(); return; }
 
-    const bloggerLink = code
-      ? rpc<string | null>("log_affiliate_click", { _code: code, _partner: partner.id, _page: page }).catch(() => null)
-      : Promise.resolve(null);
-    const subId = user
-      ? logPartnerClick(partner.id, { aiTripId, page }).catch(() => null)
-      : Promise.resolve(null);
+    // The older two-call logging, used if the creator-payouts database update isn't in place yet.
+    const legacy = () => {
+      const bloggerLink = code
+        ? rpc<string | null>("log_affiliate_click", { _code: code, _partner: partner.id, _page: page }).catch(() => null)
+        : Promise.resolve(null);
+      const subId = user
+        ? logPartnerClick(partner.id, { aiTripId, page }).catch(() => null)
+        : Promise.resolve(null);
+      return Promise.all([bloggerLink, subId]).then(([blogger, sub]) => blogger ?? withSubId(partner.url, sub));
+    };
+    // With a creator's code, one call logs the creator's click and gives the link an anonymous
+    // sub_id tied to the creator (also for signed-out visitors), so their bookings can earn commission.
+    const target: Promise<string> = code
+      ? rpc<{ url?: string; sub_id?: string } | null>("log_creator_partner_click", {
+          _code: code, _partner: partner.id, _page: page, _ai_trip: aiTripId || null,
+        })
+          .then((r) => r?.url ?? withSubId(partner.url, r?.sub_id ?? null))
+          .catch(() => legacy())
+      : legacy();
 
     // Never keep the traveller waiting more than 1.5s for the logging.
     const timer = window.setTimeout(() => go(), 1500);
-    Promise.all([bloggerLink, subId])
-      .then(([blogger, sub]) => go(blogger ?? withSubId(partner.url, sub)))
-      .finally(() => window.clearTimeout(timer));
+    target.then((u) => go(u)).catch(() => go()).finally(() => window.clearTimeout(timer));
     return () => { done = true; window.clearTimeout(timer); };
   }, [partner, params, user, isReady]);
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import AdminBusinessSection from "@/components/admin/AdminBusinessSection";
 import AdminSupportSection from "@/components/admin/AdminSupportSection";
-import { BadgeCheck, LifeBuoy } from "lucide-react";
+import { BadgeCheck, Banknote, LifeBuoy } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import {
   Users, MapPin, MessageSquare, CreditCard, Shield, Loader2, Trash2, Ban,
@@ -37,12 +37,13 @@ import HealthSettingsCard from "@/components/admin/HealthSettingsCard";
 import RecoveryDiagnosticsCard from "@/components/admin/RecoveryDiagnosticsCard";
 import AdminWalletsSection from "@/components/admin/AdminWalletsSection";
 import AdminCreatorsSection from "@/components/admin/AdminCreatorsSection";
+import AdminCreatorPayoutsSection from "@/components/admin/AdminCreatorPayoutsSection";
 import AdminWhatsAppSettingsCard from "@/components/admin/AdminWhatsAppSettingsCard";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { addTripStats } from "@/lib/memberStats";
 
 
-type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "creators" | "business" | "support" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
+type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "creators" | "creatorpayouts" | "business" | "support" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
 
 interface Stats {
   totalMembers: number;
@@ -64,6 +65,7 @@ const NAV_ITEMS: { key: Section | "profile"; label: string; icon: any }[] = [
   { key: "payments", label: "Payments", icon: CreditCard },
   { key: "wallets", label: "Consultant Wallets", icon: Wallet },
   { key: "creators", label: "Blogger Partners", icon: Megaphone },
+  { key: "creatorpayouts", label: "Creator Payouts", icon: Banknote },
   { key: "business", label: "Business Members", icon: BadgeCheck },
   { key: "support", label: "Support Inbox", icon: LifeBuoy },
   { key: "messages", label: "Chat", icon: Mail },
@@ -632,6 +634,7 @@ export default function AdminDashboard() {
                 </div>
               )}
               {section === "creators" && <AdminCreatorsSection />}
+              {section === "creatorpayouts" && <AdminCreatorPayoutsSection />}
               {section === "business" && <AdminBusinessSection />}
               {section === "support" && <AdminSupportSection />}
               {section === "messages" && (

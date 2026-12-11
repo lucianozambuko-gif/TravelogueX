@@ -54,9 +54,10 @@ const usePartnerTerms = () => {
   const { data: w } = useWithdrawalSettings();
   return useMemo(
     () => partnerTermsSections({
-      minWithdrawal: w?.min_withdrawal_eur ?? 50,
+      // Partner payouts: monthly by EFT from the creator payout minimum (Admin > Creator Payouts).
+      minWithdrawal: w?.creator_payout_min_zar ?? 200,
       processingDays: w?.processing_days ?? 5,
-      methods: w?.enabled_methods ?? ["eft"],
+      methods: ["eft"],
     }),
     [w],
   );

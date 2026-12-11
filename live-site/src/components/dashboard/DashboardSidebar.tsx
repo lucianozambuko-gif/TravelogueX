@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, FileText, MessageSquare, Heart, ClipboardList, Image, MapPin, Star, Search,
-  Users, User, DollarSign, Wallet, Crown, Lock, Menu, Moon, Sun, DoorOpen, Megaphone, Building2, LifeBuoy, Ticket,
+  Users, User, DollarSign, Wallet, Crown, Lock, Menu, Moon, Sun, DoorOpen, Megaphone, Building2, LifeBuoy, Ticket, Banknote,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -12,7 +12,7 @@ export type DashboardSection =
   | "overview" | "trips" | "bookings" | "inquiries" | "favorites" | "reviews" | "gallery"
   | "browse" | "community" | "history" | "groups"
   | "profile" | "consultancy" | "wallet" | "subscription" | "security"
-  | "portal" | "creator" | "business" | "support";
+  | "portal" | "creator" | "payouts" | "business" | "support";
 
 type Item = { id: DashboardSection; label: string; icon: LucideIcon; hint: string; to?: string };
 
@@ -23,6 +23,7 @@ export const DASHBOARD_MENU: { title: string; items: Item[] }[] = [
       { id: "overview", label: "Overview", icon: LayoutDashboard, hint: "Your summary and quick actions" },
       { id: "portal", label: "My portal", icon: DoorOpen, hint: "What your portal gives you and how you earn" },
       { id: "creator", label: "Creator Studio", icon: Megaphone, hint: "Your links, followers, tier and earnings" },
+      { id: "payouts", label: "Partner payouts", icon: Banknote, hint: "What you've earned, your bank account and monthly statements" },
       { id: "business", label: "Business tools", icon: Building2, hint: "Verified badge, marketing and company portal" },
     ],
   },
