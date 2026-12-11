@@ -370,7 +370,7 @@ const DashboardPage = () => {
   const [packages, setPackages] = useState<any[]>([]);
   const fmtEur = useFormatFromEur();
   const { convert, format: fmtCcy, currency: displayCcy } = useCurrency();
-  const { premium: premiumPrice } = useSubscriptionPackages();
+  const { premium: premiumPrice, ready: premiumReady } = useSubscriptionPackages();
   const { rank: planRank } = useMyPlan();
 
   // Shield rating
@@ -725,7 +725,7 @@ const DashboardPage = () => {
           <div className="bg-accent/10 border border-accent/30 rounded-lg p-5 flex items-center justify-between">
             <div>
               <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
-                <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {fmtEur(premiumPrice)}/year
+                <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {premiumReady ? fmtEur(premiumPrice) : "…"}/year
               </h3>
               <p className="text-sm text-muted-foreground font-body mt-1">
                 Unlock AI Trip Builder, community posts, private messaging, and full member profiles.
@@ -928,7 +928,7 @@ const DashboardPage = () => {
           <div className="bg-accent/10 border border-accent/30 rounded-lg p-5 flex items-center justify-between">
             <div>
               <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
-                <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {fmtEur(premiumPrice)}/year
+                <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {premiumReady ? fmtEur(premiumPrice) : "…"}/year
               </h3>
               <p className="text-sm text-muted-foreground font-body mt-1">
                 Unlock AI Trip Builder, community posts, private messaging, and full member profiles.

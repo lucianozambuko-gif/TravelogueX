@@ -69,7 +69,7 @@ const PortalsPage = () => {
                         <h3 className="mt-1 font-display text-xl font-bold">{p.name}</h3>
                       </div>
                       {typeof n === "number" && n > 0 && (
-                        <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-body">{n} members</span>
+                        <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-body">{n} {n === 1 ? "member" : "members"}</span>
                       )}
                     </div>
                   </div>

@@ -83,6 +83,7 @@ const Index = () => {
     priority: costPerSlot,
     bundle: bundleCost,
     business: businessCost,
+    ready: pricesReady,
   } = useSubscriptionPackages();
   const [recentTeasers, setRecentTeasers] = useState<RecentTeaser[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -392,7 +393,7 @@ const Index = () => {
                           <div>
                             <h3 className="font-semibold text-foreground mb-1">Priority Listing</h3>
                             <p className="text-xs leading-relaxed">
-                              Invest in priority listing slots ({fmtEur(costPerSlot)}/slot/year) to ensure your documented trips appear
+                              Invest in priority listing slots ({pricesReady ? fmtEur(costPerSlot) : "…"}/slot/year) to ensure your documented trips appear
                               prominently when users search for your specialised countries and classifications. Each
                               slot covers up to 2 countries and 2 trip classifications. Ideal for professionals and
                               travel consultants who want maximum visibility.
@@ -819,7 +820,7 @@ const Index = () => {
                   </ul>
                   <div className="mb-4">
                     <p className="font-display text-2xl font-bold text-foreground">
-                      {fmtEur(price)}
+                      {pricesReady ? fmtEur(price) : "…"}
                       <span className="text-sm font-normal text-muted-foreground">/year</span>
                     </p>
                     <p className="text-[10px] text-muted-foreground font-body">One-time annual payment · No auto-renewal</p>
@@ -841,7 +842,7 @@ const Index = () => {
             })}
           </div>
           <p className="text-center text-xs text-muted-foreground font-body mt-6">
-            Need more reach? Add extra priority listing slots to any plan for {fmtEur(costPerSlot)}/slot/year.{" "}
+            Need more reach? Add extra priority listing slots to any plan for {pricesReady ? fmtEur(costPerSlot) : "…"}/slot/year.{" "}
             <Link to="/subscription?plan=priority" className="text-accent hover:underline">
               Add slots
             </Link>

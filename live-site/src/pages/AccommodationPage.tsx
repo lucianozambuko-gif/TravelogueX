@@ -474,7 +474,8 @@ export default function AccommodationPage() {
               </div>
             </div>
 
-            {!BOOKING_IS_CONFIGURED && (
+            {/* Setup reminder for local development only; visitors never see it. */}
+            {!BOOKING_IS_CONFIGURED && import.meta.env.DEV && (
               <p className="mt-4 flex items-start gap-2 text-xs text-muted-foreground">
                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-600">
