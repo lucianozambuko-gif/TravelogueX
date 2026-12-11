@@ -24,9 +24,9 @@ const FavoriteTripsTab = () => {
           No favorite trips yet.
         </p>
         <p className="text-xs text-muted-foreground font-body mb-4">
-          Tap the heart icon on any trip to save it here.
+          Tap the star on any trip to save it here.
         </p>
-        <Link to="/results">
+        <Link to="/search">
           <Button variant="outline" className="font-body text-sm">
             Browse Trips
           </Button>

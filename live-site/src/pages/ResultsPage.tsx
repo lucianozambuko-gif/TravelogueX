@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useSearchParams, Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowLeft, FileText, Users, MessageSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,59 +9,71 @@ import SiteFooter from "@/components/SiteFooter";
 import MemberShieldRating from "@/components/MemberShieldRating";
 import MemberAvatar from "@/components/MemberAvatar";
 import TripInquiryDialog from "@/components/TripInquiryDialog";
-import { getClassificationLabel, getCostRange, formatDate } from "@/lib/mockData";
+import { getClassificationLabel, getLocalizedCostRange } from "@/lib/mockData";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { usePublicTrips } from "@/hooks/useTrips";
 import { usePublicMembers } from "@/hooks/useMembers";
 import { dbTripToDisplay, dbMemberToDisplay } from "@/lib/dataConverters";
 import type { DisplayTrip } from "@/components/TripCard";
 import type { DisplayMember } from "@/components/MemberCard";
 
-const SmallTripCard = ({ trip }: { trip: DisplayTrip }) => (
-  <Link to={`/trip/${trip.id}`} className="block group">
-    <div className="bg-card border border-border rounded-md p-3 hover:border-accent/40 transition-colors">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h4 className="font-display text-sm font-semibold text-foreground group-hover:text-accent transition-colors mb-1 leading-snug">
-            {trip.title}
-          </h4>
-          <p className="text-[11px] text-muted-foreground font-body mb-1.5">
-            by {trip.memberName} ·{" "}
-            {trip.countries.map((country, i) => (
-              <span key={country}>
-                <Link
-                  to={`/results?type=country&value=${encodeURIComponent(country)}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="hover:text-accent hover:underline transition-colors"
-                >
-                  {country}
-                </Link>
-                {i < trip.countries.length - 1 && ", "}
-              </span>
-            ))}
-          </p>
-          <div className="flex items-center gap-3 text-[10px] text-muted-foreground font-body">
-            <span>{trip.totalDays} days</span>
-            <span>{getCostRange(trip.totalCost)}</span>
+const SmallTripCard = ({ trip }: { trip: DisplayTrip }) => {
+  const { convert, format } = useCurrency();
+  const navigate = useNavigate();
+  // The card is a link, so the country names inside are buttons: a link inside a link is invalid HTML.
+  return (
+    <Link to={`/trip/${trip.id}`} className="block group">
+      <div className="bg-card border border-border rounded-md p-3 hover:border-accent/40 transition-colors">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h4 className="font-display text-sm font-semibold text-foreground group-hover:text-accent transition-colors mb-1 leading-snug">
+              {trip.title}
+            </h4>
+            <p className="text-[11px] text-muted-foreground font-body mb-1.5">
+              by {trip.memberName} ·{" "}
+              {trip.countries.map((country, i) => (
+                <span key={country}>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      navigate(`/results?type=country&value=${encodeURIComponent(country)}`);
+                    }}
+                    className="hover:text-accent hover:underline transition-colors"
+                  >
+                    {country}
+                  </button>
+                  {i < trip.countries.length - 1 && ", "}
+                </span>
+              ))}
+            </p>
+            <div className="flex items-center gap-3 text-[10px] text-muted-foreground font-body">
+              <span>{trip.totalDays} days</span>
+              <span>{getLocalizedCostRange(trip.totalCost, convert, format)}</span>
+            </div>
+          </div>
+          <div onClick={(e) => { e.preventDefault(); e.stopPropagation(); }} className="shrink-0">
+            <TripInquiryDialog
+              tripId={trip.id}
+              tripTitle={trip.title}
+              tripAuthorMemberId={trip.memberId}
+              tripAuthorName={trip.memberName}
+            >
+              <Button variant="outline" size="sm" className="text-[10px] h-7 gap-1">
+                <MessageSquare className="h-3 w-3" /> Ask
+              </Button>
+            </TripInquiryDialog>
           </div>
         </div>
-        <div onClick={(e) => { e.preventDefault(); e.stopPropagation(); }} className="shrink-0">
-          <TripInquiryDialog
-            tripId={trip.id}
-            tripTitle={trip.title}
-            tripAuthorMemberId={trip.memberId}
-            tripAuthorName={trip.memberName}
-          >
-            <Button variant="outline" size="sm" className="text-[10px] h-7 gap-1">
-              <MessageSquare className="h-3 w-3" /> Ask
-            </Button>
-          </TripInquiryDialog>
-        </div>
       </div>
-    </div>
-  </Link>
-);
+    </Link>
+  );
+};
 
-const SmallMemberCard = ({ member }: { member: DisplayMember }) => (
+const SmallMemberCard = ({ member }: { member: DisplayMember }) => {
+  const navigate = useNavigate();
+  return (
   <Link to={`/member/${member.id}`} className="block group">
     <div className="bg-card border border-border rounded-md p-3 hover:border-accent/40 transition-colors flex items-start gap-3">
       <MemberAvatar
@@ -76,13 +88,17 @@ const SmallMemberCard = ({ member }: { member: DisplayMember }) => (
         <p className="text-[11px] text-muted-foreground font-body flex flex-wrap items-center gap-0.5">
           {member.countriesVisited.slice(0, 3).map((country, i) => (
             <span key={country}>
-              <Link
-                to={`/results?type=country&value=${encodeURIComponent(country)}`}
-                onClick={(e) => e.stopPropagation()}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  navigate(`/results?type=country&value=${encodeURIComponent(country)}`);
+                }}
                 className="hover:text-accent hover:underline transition-colors"
               >
                 {country}
-              </Link>
+              </button>
               {i < Math.min(member.countriesVisited.length, 3) - 1 && ", "}
             </span>
           ))}
@@ -108,7 +124,8 @@ const SmallMemberCard = ({ member }: { member: DisplayMember }) => (
       </div>
     </div>
   </Link>
-);
+  );
+};
 
 const ResultsPage = () => {
   const [searchParams] = useSearchParams();
@@ -142,6 +159,10 @@ const ResultsPage = () => {
   }, [dbTrips, dbMembers, type, value]);
 
   const isLoading = tripsLoading || membersLoading;
+
+  // Opened without a country, trip type or place (old links did this): the page would have no title.
+  const validType = type === "classification" || type === "country" || type === "location";
+  if (!validType || !value) return <Navigate to="/search" replace />;
 
   return (
     <div className="min-h-screen flex flex-col">

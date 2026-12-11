@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { getProfileCategoryLabel } from "@/lib/profileCategories";
+import { formatDay } from "@/lib/formatDay";
 
 interface BusinessRow {
   member_id: string;
@@ -75,7 +76,7 @@ const AdminBusinessSection = () => {
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
-                {r.contact_email ?? "No email"} · plan until {new Date(r.expires_at).toLocaleDateString()}
+                {r.contact_email ?? "No email"} · plan until {formatDay(r.expires_at)}
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -85,7 +86,7 @@ const AdminBusinessSection = () => {
                   onClick={() => save.mutate({ member: r.member_id, verified: !r.verified_at, social: !!r.social_featured_at, notes: note })}
                 >
                   <BadgeCheck className="mr-1 h-4 w-4" />
-                  {r.verified_at ? `Verified ${new Date(r.verified_at).toLocaleDateString()}` : "Mark verified"}
+                  {r.verified_at ? `Verified ${formatDay(r.verified_at)}` : "Mark verified"}
                 </Button>
                 <Button
                   size="sm"
@@ -94,7 +95,7 @@ const AdminBusinessSection = () => {
                   onClick={() => save.mutate({ member: r.member_id, verified: !!r.verified_at, social: !r.social_featured_at, notes: note })}
                 >
                   <Megaphone className="mr-1 h-4 w-4" />
-                  {r.social_featured_at ? `Social post ${new Date(r.social_featured_at).toLocaleDateString()}` : "Mark social post done"}
+                  {r.social_featured_at ? `Social post ${formatDay(r.social_featured_at)}` : "Mark social post done"}
                 </Button>
               </div>
               <Textarea

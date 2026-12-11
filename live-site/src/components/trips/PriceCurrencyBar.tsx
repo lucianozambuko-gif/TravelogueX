@@ -43,7 +43,8 @@ const PriceCurrencyBar = ({ countries = [] }: Props) => {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={chip(currency === detectedCurrency)} onClick={resetCurrency}>
-          My currency · {detectedCurrency}
+          {/* Detected from where the visitor browses from; the header choice shows in the list. */}
+          <MapPin className="h-3 w-3" /> Where you are · {detectedCurrency}
         </button>
         {local
           .filter((l) => l.code !== detectedCurrency)

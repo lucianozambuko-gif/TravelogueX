@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMyAiTripById } from "@/hooks/useAiTrips";
 import { TripPlanResult } from "@/pages/AITripBuilder";
+import { formatDay } from "@/lib/formatDay";
 
 const AITripDetail = () => {
   const { id } = useParams();
@@ -47,7 +48,7 @@ const AITripDetail = () => {
         ) : (
           <>
             <p className="text-xs text-muted-foreground font-body mb-4">
-              Generated {new Date(trip.created_at).toLocaleDateString()} — visible only to you.
+              Generated {formatDay(trip.created_at)} — visible only to you.
             </p>
             <TripPlanResult
               plan={trip.trip_data}

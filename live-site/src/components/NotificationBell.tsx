@@ -10,6 +10,7 @@ import {
   type MemberNotification,
   type NotificationKind,
 } from "@/hooks/useNotifications";
+import { formatDay } from "@/lib/formatDay";
 
 const ICONS: Record<NotificationKind, typeof Bell> = {
   message: MessageSquare,
@@ -30,7 +31,7 @@ function timeAgo(iso: string) {
   if (s < 3600) return `${Math.floor(s / 60)}m ago`;
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   if (s < 604800) return `${Math.floor(s / 86400)}d ago`;
-  return new Date(iso).toLocaleDateString();
+  return formatDay(iso);
 }
 
 const NotificationBell = () => {

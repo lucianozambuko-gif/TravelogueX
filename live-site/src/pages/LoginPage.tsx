@@ -66,7 +66,7 @@ const LoginPage = () => {
           .maybeSingle();
         if (roleData) {
           toast({ title: "Welcome back, Admin!" });
-          navigate("/admin");
+          navigate(safeFrom ?? "/admin");
           return;
         }
 
@@ -185,7 +185,7 @@ const LoginPage = () => {
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder="Your password"
                     className="mt-1 font-body"
                   />
                 </div>

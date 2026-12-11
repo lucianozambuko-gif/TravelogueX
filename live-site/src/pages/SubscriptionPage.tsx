@@ -22,6 +22,7 @@ import CountryPicker from "@/components/CountryPicker";
 import PackageUpgradeConfirmDialog, { type UpgradeLineItem } from "@/components/PackageUpgradeConfirmDialog";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { MEMBERSHIP_PLANS, getPlan, planTotal, type MembershipPlan } from "@/lib/plans";
+import { formatDay } from "@/lib/formatDay";
 
 const AVAILABLE_COUNTRIES = [
   "Peru", "Colombia", "Ecuador", "Bolivia", "Thailand", "Vietnam", "Cambodia",
@@ -1212,7 +1213,7 @@ const SubscriptionPage = () => {
                         <span className="text-xs text-muted-foreground font-normal ml-1">(billed {p.currency} {p.amount})</span>
                       )}
                     </p>
-                    <p className="text-xs text-muted-foreground">Ref: {p.reference} · {new Date(p.created_at).toLocaleDateString()}</p>
+                    <p className="text-xs text-muted-foreground">Ref: {p.reference} · {formatDay(p.created_at)}</p>
                   </div>
                   <Badge variant={p.status === "approved" ? "default" : p.status === "rejected" ? "destructive" : "secondary"} className="text-xs">
                     {p.status}

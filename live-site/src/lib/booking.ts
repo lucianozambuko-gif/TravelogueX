@@ -35,7 +35,7 @@ export const BOOKING_AFFILIATE_ID = ENV_AID.trim();
 export const BOOKING_LABEL_PREFIX = ENV_LABEL_PREFIX;
 export const BOOKING_IS_CONFIGURED = /^\d+$/.test(BOOKING_AFFILIATE_ID);
 
-export type BookingCurrency = "USD" | "EUR" | "GBP" | "AUD" | "CAD" | "JPY";
+export type BookingCurrency = "USD" | "EUR" | "GBP" | "AUD" | "CAD" | "JPY" | "ZAR";
 export type BookingLanguage = "en-us" | "en-gb" | "es" | "fr" | "de" | "it" | "pt";
 
 /**

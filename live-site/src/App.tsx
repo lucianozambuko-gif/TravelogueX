@@ -33,6 +33,7 @@ import PortalsPage from "./pages/PortalsPage";
 import GoPage from "./pages/GoPage";
 import NotFound from "./pages/NotFound";
 import NotFoundRoute from "./components/NotFoundRoute";
+import TravelpayoutsLoader from "./components/TravelpayoutsLoader";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RecoveryRouteGuard from "./components/RecoveryRouteGuard";
 import ScrollToTop from "./components/ScrollToTop";
@@ -95,6 +96,7 @@ const App = () => (
               <Route path="*" element={<NotFoundRoute />} />
             </Routes>
             <ReferralCapture />
+            <TravelpayoutsLoader />
             <ScrollToTop />
             <InstallPrompt />
             

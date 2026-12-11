@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { MEMBER_COLUMNS } from "@/lib/dbColumns";
+import { addTripStats } from "@/lib/memberStats";
 
 export interface DbMember {
   id: string;
@@ -40,7 +41,7 @@ export function usePublicMembers() {
         .eq("status", "active")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as unknown as DbMember[];
+      return addTripStats(data as unknown as DbMember[]);
     },
   });
 }
@@ -56,7 +57,8 @@ export function useMemberById(id: string | undefined) {
         .eq("id", id!)
         .single();
       if (error) throw error;
-      return data as unknown as DbMember;
+      const [withStats] = await addTripStats([data as unknown as DbMember]);
+      return withStats;
     },
   });
 }

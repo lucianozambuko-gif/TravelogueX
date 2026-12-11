@@ -21,6 +21,8 @@ import SiteHeader from "@/components/SiteHeader";
 import DashboardGroupsCard from "@/components/groups/DashboardGroupsCard";
 import DashboardSidebar, { ALL_SECTIONS, type DashboardSection } from "@/components/dashboard/DashboardSidebar";
 import SiteFooter from "@/components/SiteFooter";
+import { addTripStats } from "@/lib/memberStats";
+import type { DbMember } from "@/hooks/useMembers";
 import TripCard from "@/components/TripCard";
 import MemberAvatar from "@/components/MemberAvatar";
 import { toast } from "@/hooks/use-toast";
@@ -61,6 +63,7 @@ import {
   validateRate,
 } from "@/lib/consultancyPricing";
 import { useConsultationFeeRate } from "@/hooks/useWallet";
+import { formatDay } from "@/lib/formatDay";
 
 const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { aiTrips: any[]; handleDeleteAiTrip: (id: string) => void; isPaidUser: boolean; userId?: string }) => {
   const { data: myTrips, isLoading } = useMyTrips();
@@ -207,7 +210,7 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
                     {trip.classifications.length > 0 && (
                       <span>{trip.classifications.slice(0, 2).map(getClassificationLabel).join(", ")}</span>
                     )}
-                    <span>{new Date(trip.created_at).toLocaleDateString()}</span>
+                    <span>{formatDay(trip.created_at)}</span>
                   </div>
                 </div>
               );
@@ -266,7 +269,7 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
                 {trip.trip_data?.countries && <p className="text-xs text-muted-foreground mb-1">{trip.trip_data.countries.join(", ")}</p>}
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                    <Calendar className="h-2.5 w-2.5" /> Generated {new Date(trip.created_at).toLocaleDateString()}
+                    <Calendar className="h-2.5 w-2.5" /> Generated {formatDay(trip.created_at)}
                   </p>
                   <Link to={`/ai-trip/${trip.id}`}>
                     <Button variant="outline" size="sm" className="h-7 text-[10px] font-body">View plan</Button>
@@ -296,6 +299,13 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
 
     </div>
   );
+};
+
+/** Complimentary owner plans run for decades: say so instead of showing a date 100 years away. */
+const planExpiryLabel = (expiresAt: string) => {
+  const d = new Date(expiresAt);
+  if (d.getFullYear() - new Date().getFullYear() > 20) return "No expiry";
+  return `Expires ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
 };
 
 const DashboardPage = () => {
@@ -395,11 +405,11 @@ const DashboardPage = () => {
         .eq("user_id", user.id)
         .maybeSingle();
       // Contact details aren't readable directly; the owner gets them from get_member_contact.
-      let memberData: any = memberRow;
+      let memberData: any = memberRow ? (await addTripStats([memberRow as unknown as DbMember]))[0] : memberRow;
       if (memberRow) {
         try {
           const { data: contactRows } = await (supabase.rpc as any)("get_member_contact", { _member: (memberRow as any).id });
-          memberData = { ...(memberRow as any), ...(contactRows?.[0] ?? {}) };
+          memberData = { ...memberData, ...(contactRows?.[0] ?? {}) };
         } catch {
           // Contact details are optional here; the dashboard still works without them.
         }
@@ -744,7 +754,7 @@ const DashboardPage = () => {
                 <div>
                   <p className="text-sm font-semibold text-foreground font-body">Premium Subscriber</p>
                   <p className="text-xs text-muted-foreground font-body">
-                    Expires {new Date(activeSubscription.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                    {planExpiryLabel(activeSubscription.expires_at)}
                   </p>
                 </div>
               </div>
@@ -947,7 +957,7 @@ const DashboardPage = () => {
                 <div>
                   <p className="text-sm font-semibold text-foreground font-body">Premium Subscriber</p>
                   <p className="text-xs text-muted-foreground font-body">
-                    Expires {new Date(activeSubscription.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                    {planExpiryLabel(activeSubscription.expires_at)}
                   </p>
                 </div>
               </div>
