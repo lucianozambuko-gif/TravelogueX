@@ -2,14 +2,14 @@ import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, FileText, MessageSquare, Heart, ClipboardList, Image, MapPin, Star, Search,
-  Users, User, DollarSign, Wallet, Crown, Lock, Menu, Moon, Sun, DoorOpen, Megaphone, Building2, LifeBuoy, Ticket, Banknote, Store,
+  Users, User, DollarSign, Wallet, Crown, Lock, Menu, Moon, Sun, DoorOpen, Megaphone, Building2, LifeBuoy, Ticket, Banknote, Store, Receipt,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 
 export type DashboardSection =
-  | "overview" | "trips" | "bookings" | "inquiries" | "favorites" | "reviews" | "gallery"
+  | "overview" | "trips" | "bookings" | "quotes" | "inquiries" | "favorites" | "reviews" | "gallery"
   | "browse" | "community" | "history" | "groups"
   | "profile" | "consultancy" | "wallet" | "subscription" | "security"
   | "portal" | "creator" | "payouts" | "business" | "listings" | "support";
@@ -33,6 +33,7 @@ export const DASHBOARD_MENU: { title: string; items: Item[] }[] = [
     items: [
       { id: "trips", label: "My trips", icon: FileText, hint: "Trips you've shared or planned with AI" },
       { id: "bookings", label: "My bookings", icon: Ticket, hint: "Your tickets, stays and tours, kept private" },
+      { id: "quotes", label: "Quotes & deposits", icon: Receipt, hint: "Quotes from travel agents and the deposits paid on them" },
       { id: "inquiries", label: "Trip inquiries", icon: MessageSquare, hint: "Questions about your trips" },
       { id: "favorites", label: "Favourites", icon: Heart, hint: "Trips you've saved" },
       { id: "reviews", label: "Experience reports", icon: ClipboardList, hint: "Report on places you've been" },

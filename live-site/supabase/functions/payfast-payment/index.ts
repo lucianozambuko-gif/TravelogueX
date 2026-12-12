@@ -8,6 +8,13 @@ import {
   pricesFromRows,
   toCents,
 } from "../_shared/membershipPricing.ts";
+import {
+  AGENT_DEPOSIT_PAYMENT_TYPE,
+  agentQuotePayload,
+  depositItemName,
+  isUuid,
+} from "../_shared/agentDeposit.ts";
+import { fetchEurRates, sessionZarPrice } from "../_shared/consultancyPayment.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,6 +72,7 @@ Deno.serve(async (req: Request) => {
       memberId,
       slots,
       consultancySessionId,
+      agentQuoteId,
       returnUrl,
       cancelUrl,
     } = await req.json();
@@ -123,12 +131,82 @@ Deno.serve(async (req: Request) => {
       chargeAmount = expectedAmount;
     }
 
+    // Agent quote deposits: the signed-in traveller the quote was sent to
+    // pays the deposit saved on the quote. The amount from the browser is
+    // ignored.
+    let itemNameOut = itemName || "Subscription";
+    let memberIdOut = memberId;
+    let depositPayload = "";
+    if (paymentType === AGENT_DEPOSIT_PAYMENT_TYPE) {
+      const jsonError = (message: string, status: number) =>
+        new Response(JSON.stringify({ error: message }), {
+          status,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      if (!isUuid(agentQuoteId)) return jsonError("Missing quote.", 400);
+      const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+      const { data: authData, error: authErr } = await supabase.auth.getUser(token);
+      const caller = authData?.user;
+      if (authErr || !caller) return jsonError("Please sign in to pay the deposit.", 401);
+      if (userId && userId !== caller.id) return jsonError("This quote was sent to someone else.", 403);
+      const { data: quoteRows, error: quoteErr } = await supabase.rpc("agent_quote_for_payment", {
+        _quote: agentQuoteId,
+        _user: caller.id,
+      });
+      const quote = Array.isArray(quoteRows) ? quoteRows[0] : quoteRows;
+      if (quoteErr || !quote) {
+        return jsonError(quoteErr?.message || "This quote can't be paid right now.", 400);
+      }
+      const deposit = Number(quote.deposit_amount);
+      if (!Number.isFinite(deposit) || deposit <= 0) return jsonError("This quote has no deposit to pay.", 400);
+      chargeAmount = toCents(deposit);
+      expectedAmount = chargeAmount;
+      itemNameOut = depositItemName(String(quote.title ?? "Trip"), String(quote.agent_name ?? "agent"));
+      memberIdOut = quote.traveler_member_id;
+      depositPayload = agentQuotePayload(agentQuoteId);
+    }
+
+    // Consultancy sessions: the signed-in client pays the session's booked
+    // rate, converted to ZAR here. The amount from the browser is ignored and
+    // the expected amount is saved so payfast-itn can refuse an underpayment.
+    let sessionIntent = false;
+    if (paymentType === "consultancy_session") {
+      const jsonError = (message: string, status: number) =>
+        new Response(JSON.stringify({ error: message }), {
+          status,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      if (!isUuid(consultancySessionId)) return jsonError("Missing session.", 400);
+      const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+      const { data: authData, error: authErr } = await supabase.auth.getUser(token);
+      const caller = authData?.user;
+      if (authErr || !caller) return jsonError("Please sign in to pay for the session.", 401);
+      const { data: session, error: sessionErr } = await supabase
+        .from("consultancy_sessions")
+        .select("id, client_user_id, rate, currency, status, paid_at")
+        .eq("id", consultancySessionId)
+        .maybeSingle();
+      if (sessionErr || !session) return jsonError("Session not found.", 400);
+      if (session.client_user_id !== caller.id) return jsonError("This session was booked by someone else.", 403);
+      if (session.status !== "pending" || session.paid_at) return jsonError("This session is no longer waiting for payment.", 400);
+      const zar = sessionZarPrice(Number(session.rate), String(session.currency ?? "EUR"), await fetchEurRates());
+      if (zar === null || zar <= 0) return jsonError("Could not work out the price. Please try again.", 400);
+      if (Number.isFinite(chargeAmount) && Math.abs(chargeAmount - zar) > zar * 0.05) {
+        console.warn(`Browser amount ${amount} differs from session price ${zar} ZAR; charging the session price.`);
+      }
+      chargeAmount = zar;
+      expectedAmount = zar;
+      sessionIntent = true;
+    }
+
     // custom_str4 carries either the priority slots payload OR a marker
-    // pointing at the consultancy session row that should be marked paid
-    // when the ITN webhook fires.
+    // pointing at the consultancy session or agent quote row that should be
+    // marked paid when the ITN webhook fires.
     let customStr4 = "";
-    let needsIntent = expectedAmount !== null;
-    if (paymentType === "consultancy_session" && consultancySessionId) {
+    let needsIntent = (expectedAmount !== null && paymentType !== AGENT_DEPOSIT_PAYMENT_TYPE) || sessionIntent;
+    if (depositPayload) {
+      customStr4 = depositPayload;
+    } else if (paymentType === "consultancy_session" && consultancySessionId) {
       customStr4 = JSON.stringify({ kind: "consultancy", id: consultancySessionId });
     } else if (slots) {
       // PayFast caps custom_str fields at 255 characters. Small slot lists
@@ -147,7 +225,7 @@ Deno.serve(async (req: Request) => {
         payment_id: paymentId,
         payment_type: paymentType,
         user_id: userId,
-        member_id: memberId,
+        member_id: memberIdOut,
         slots: slots ?? null,
         expected_amount: expectedAmount,
       });
@@ -168,10 +246,10 @@ Deno.serve(async (req: Request) => {
       notify_url: notifyUrl,
       m_payment_id: paymentId,
       amount: chargeAmount.toFixed(2),
-      item_name: itemName || "Subscription",
+      item_name: itemNameOut,
       custom_str1: paymentType,
       custom_str2: userId,
-      custom_str3: memberId,
+      custom_str3: memberIdOut,
       custom_str4: customStr4,
     };
 

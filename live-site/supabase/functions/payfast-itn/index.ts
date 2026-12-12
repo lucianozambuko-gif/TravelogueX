@@ -8,6 +8,12 @@ import {
   pricesFromRows,
   toCents,
 } from "../_shared/membershipPricing.ts";
+import {
+  AGENT_DEPOSIT_PAYMENT_TYPE,
+  itnResponseFor,
+  parseAgentQuotePayload,
+} from "../_shared/agentDeposit.ts";
+import { legacySessionFloor } from "../_shared/consultancyPayment.ts";
 
 export function md5(input: string): string {
   const data = new TextEncoder().encode(input);
@@ -50,6 +56,7 @@ export function md5(input: string): string {
  */
 export interface ItnSupabaseClient {
   from: (table: string) => any;
+  rpc?: (fn: string, args: Record<string, unknown>) => any;
 }
 
 export interface HandleItnDeps {
@@ -319,21 +326,33 @@ export async function handlePayfastItn(
         return new Response("OK", { status: 200 });
       }
 
-      // Validate the amount PayFast settled matches the booked rate.
-      // PayFast quotes amount_gross in ZAR; sessions can be priced in any
-      // currency, so we only enforce equality when both are ZAR. For other
-      // currencies we log a notice — currency conversion happens upstream
-      // when the consultant sets their rate.
-      const bookedRate = Number(existing.rate);
-      if (
-        existing.currency === "ZAR" &&
-        Number.isFinite(amountGross) &&
-        Number.isFinite(bookedRate) &&
-        Math.abs(amountGross - bookedRate) > 0.01
-      ) {
+      // Refuse to mark the session paid when PayFast settled less than its
+      // price. payfast-payment saves the ZAR price it charged in
+      // payment_intents; payments started before that fall back to a floor
+      // (the full rate for ZAR sessions, 75% of a fallback conversion for
+      // other currencies) so a token payment can't book a session.
+      const { data: sessionIntent, error: sessionIntentErr } = await supabase
+        .from("payment_intents")
+        .select("expected_amount")
+        .eq("payment_id", paymentId)
+        .maybeSingle();
+      if (sessionIntentErr) {
+        console.error("Consultancy payment intent lookup error:", sessionIntentErr);
+        return new Response("Internal error", { status: 500 });
+      }
+      let sessionExpected = Number(sessionIntent?.expected_amount);
+      if (!(Number.isFinite(sessionExpected) && sessionExpected > 0)) {
+        const floor = legacySessionFloor(Number(existing.rate), String(existing.currency ?? "EUR"));
+        if (floor === null) {
+          console.error(`Cannot price consultancy session ${sessionId} (${existing.rate} ${existing.currency}); refusing to mark paid.`);
+          return new Response("Unknown price", { status: 400 });
+        }
+        sessionExpected = floor;
+      }
+      if (!isPaidInFull(amountGross, sessionExpected)) {
         console.error(
-          `Consultancy session ${sessionId} amount mismatch: booked=${bookedRate} ${existing.currency}, ` +
-          `received=${amountGross} ZAR. Refusing to mark paid.`,
+          `Consultancy session ${sessionId} underpaid: expected ${sessionExpected} ZAR, ` +
+          `received ${amountGross} ZAR. Refusing to mark paid.`,
         );
         return new Response("Amount mismatch", { status: 400 });
       }
@@ -362,6 +381,34 @@ export async function handlePayfastItn(
       } else {
         console.log("Consultancy session marked paid:", sessionId);
       }
+    }
+
+    if (paymentType === AGENT_DEPOSIT_PAYMENT_TYPE) {
+      // custom_str4 is `{"kind":"agent_quote","id":"<quoteId>"}`. The database
+      // checks the amount against the quote's deposit, marks it paid once,
+      // credits the agent's wallet and notifies both sides.
+      const quoteId = parseAgentQuotePayload(slotsJson);
+      if (!quoteId) {
+        console.error("Agent deposit paid but no quote id in payload", paymentId);
+        return new Response("OK", { status: 200 });
+      }
+      if (!supabase.rpc) {
+        console.error("Agent deposit: database client cannot call functions");
+        return new Response("Internal error", { status: 500 });
+      }
+      const { data: result, error: rpcErr } = await supabase.rpc("mark_agent_quote_paid", {
+        _quote: quoteId,
+        _payment_id: paymentId,
+        _amount: amountGross,
+      });
+      if (rpcErr) {
+        console.error("Agent deposit update error:", rpcErr);
+        return new Response("Internal error", { status: 500 });
+      }
+      const reply = itnResponseFor(result);
+      if (result === "paid") console.log("Agent deposit paid:", quoteId, "payment_id=", paymentId);
+      else console.warn(`Agent deposit ${quoteId} payment_id=${paymentId}: ${result} (R${amountGross})`);
+      return new Response(reply.body, { status: reply.status });
     }
 
     return new Response("OK", { status: 200 });

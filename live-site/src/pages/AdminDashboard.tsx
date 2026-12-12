@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import AdminBusinessSection from "@/components/admin/AdminBusinessSection";
 import AdminSupportSection from "@/components/admin/AdminSupportSection";
-import { BadgeCheck, Banknote, LifeBuoy, Store } from "lucide-react";
+import { BadgeCheck, Banknote, LifeBuoy, Receipt, Store } from "lucide-react";
+import AdminAgentQuotesSection from "@/components/admin/AdminAgentQuotesSection";
 import AdminListingsSection from "@/components/admin/AdminListingsSection";
 import { useNavigate } from "react-router-dom";
 import {
@@ -44,7 +45,7 @@ import { useCurrency } from "@/contexts/CurrencyContext";
 import { addTripStats } from "@/lib/memberStats";
 
 
-type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "creators" | "creatorpayouts" | "business" | "listings" | "support" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
+type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "creators" | "creatorpayouts" | "business" | "listings" | "quotes" | "support" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
 
 interface Stats {
   totalMembers: number;
@@ -69,6 +70,7 @@ const NAV_ITEMS: { key: Section | "profile"; label: string; icon: any }[] = [
   { key: "creatorpayouts", label: "Creator Payouts", icon: Banknote },
   { key: "business", label: "Business Members", icon: BadgeCheck },
   { key: "listings", label: "Company Listings", icon: Store },
+  { key: "quotes", label: "Agent Deposits", icon: Receipt },
   { key: "support", label: "Support Inbox", icon: LifeBuoy },
   { key: "messages", label: "Chat", icon: Mail },
   { key: "packages", label: "Packages", icon: Package },
@@ -639,6 +641,7 @@ export default function AdminDashboard() {
               {section === "creatorpayouts" && <AdminCreatorPayoutsSection />}
               {section === "business" && <AdminBusinessSection />}
               {section === "listings" && <AdminListingsSection />}
+              {section === "quotes" && <AdminAgentQuotesSection />}
               {section === "support" && <AdminSupportSection />}
               {section === "messages" && (
                 <MessagesSection

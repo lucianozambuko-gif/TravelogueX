@@ -15,6 +15,7 @@ import { usePublicTrips } from "@/hooks/useTrips";
 import { usePublicMembers } from "@/hooks/useMembers";
 import { dbTripToDisplay, dbMemberToDisplay } from "@/lib/dataConverters";
 import type { DisplayTrip } from "@/components/TripCard";
+import OrganisedByBadge from "@/components/OrganisedByBadge";
 import type { DisplayMember } from "@/components/MemberCard";
 
 const SmallTripCard = ({ trip }: { trip: DisplayTrip }) => {
@@ -29,6 +30,9 @@ const SmallTripCard = ({ trip }: { trip: DisplayTrip }) => {
             <h4 className="font-display text-sm font-semibold text-foreground group-hover:text-accent transition-colors mb-1 leading-snug">
               {trip.title}
             </h4>
+            {trip.isOrganised && (
+              <OrganisedByBadge memberId={trip.memberId} name={trip.memberName} className="mb-1.5" />
+            )}
             <p className="text-[11px] text-muted-foreground font-body mb-1.5">
               by {trip.memberName} ·{" "}
               {trip.countries.map((country, i) => (
