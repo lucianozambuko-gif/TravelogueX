@@ -110,6 +110,66 @@ export type Database = {
         }
         Relationships: []
       }
+      company_pages: {
+        Row: {
+          about: string
+          admin_hidden: boolean
+          admin_note: string
+          city: string
+          country: string
+          cover_url: string | null
+          created_at: string
+          is_public: boolean
+          logo_url: string | null
+          name: string
+          owner_id: string
+          public_email: string | null
+          public_phone: string | null
+          slug: string
+          tagline: string
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          about?: string
+          admin_hidden?: boolean
+          admin_note?: string
+          city?: string
+          country?: string
+          cover_url?: string | null
+          created_at?: string
+          is_public?: boolean
+          logo_url?: string | null
+          name: string
+          owner_id: string
+          public_email?: string | null
+          public_phone?: string | null
+          slug: string
+          tagline?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          about?: string
+          admin_hidden?: boolean
+          admin_note?: string
+          city?: string
+          country?: string
+          cover_url?: string | null
+          created_at?: string
+          is_public?: boolean
+          logo_url?: string | null
+          name?: string
+          owner_id?: string
+          public_email?: string | null
+          public_phone?: string | null
+          slug?: string
+          tagline?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
       connections: {
         Row: {
           created_at: string

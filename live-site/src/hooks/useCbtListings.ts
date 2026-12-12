@@ -19,12 +19,14 @@ export type CBTListing = {
   category: string;
   tier: Tier;
   createdAt: number;
+  /** The member who added it, if a company added it from the dashboard. */
+  ownerId: string | null;
 };
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1526481280693-3bfa7568e0f3?auto=format&fit=crop&w=1200&q=70";
 
-type Row = {
+export type ListingRow = {
   id: string;
   name: string;
   country: string;
@@ -39,9 +41,10 @@ type Row = {
   category?: string | null;
   tier: string;
   created_at: string;
+  owner_id?: string | null;
 };
 
-function toListing(r: Row): CBTListing {
+export function toListing(r: ListingRow): CBTListing {
   return {
     id: r.id,
     name: r.name,
@@ -57,6 +60,7 @@ function toListing(r: Row): CBTListing {
     category: r.category ?? "experience",
     tier: (["free", "featured", "premium"].includes(r.tier) ? r.tier : "free") as Tier,
     createdAt: new Date(r.created_at).getTime(),
+    ownerId: r.owner_id ?? null,
   };
 }
 
@@ -81,7 +85,7 @@ export function useCbtListings() {
       if (!alive) return;
       if (error) setError(error.message);
       else {
-        setListings(((data ?? []) as unknown as Row[]).map(toListing));
+        setListings(((data ?? []) as unknown as ListingRow[]).map(toListing));
         setError(null);
       }
       setLoading(false);
