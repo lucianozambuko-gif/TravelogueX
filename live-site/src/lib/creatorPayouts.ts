@@ -123,3 +123,30 @@ export const monthLabel = (key: string) =>
   new Date(`${key}-01T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 export const HOLDING_LABEL = (months: number) => (months === 1 ? "one month" : `${months} months`);
+
+export interface LedgerCsvRow {
+  booked_on: string | null;
+  creator_name: string;
+  referral_code: string;
+  partner: string;
+  stage_label: string;
+  commission_eur: number | null;
+  share_pct: number;
+  creator_eur_estimate: number | null;
+  commission_zar: number | null;
+  creator_zar: number | null;
+  action_id: string;
+}
+
+const money = (n: number | null | undefined) => (n === null || n === undefined ? "" : Number(n).toFixed(2));
+
+/** The per-booking record of who is owed what, as a spreadsheet file. */
+export function ledgerCsv(rows: LedgerCsvRow[]): string {
+  const head = ["Booked on", "Creator", "Code", "Partner", "Where it stands", "Commission to TravelogueX (EUR)", "Creator share %",
+    "Creator's share estimate (EUR)", "Commission received (ZAR)", "Creator gets (ZAR)", "Travelpayouts booking ID"];
+  const lines = rows.map((r) => [
+    r.booked_on ?? "", r.creator_name, r.referral_code, r.partner, r.stage_label, money(r.commission_eur), String(r.share_pct),
+    money(r.creator_eur_estimate), money(r.commission_zar), money(r.creator_zar), r.action_id,
+  ].map(csvCell).join(","));
+  return [head.join(","), ...lines].join("\r\n") + "\r\n";
+}

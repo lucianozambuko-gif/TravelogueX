@@ -57,7 +57,7 @@ export default function AdminCreatorsSection() {
   const record = useRecordCommission();
   const decide = useDecideCommission();
   const [openLinks, setOpenLinks] = useState<string | null>(null);
-  const [form, setForm] = useState({ creator_id: "", source: "travelpayouts" as Commission["source"], partner: "klook", gross: "", reference: "", description: "" });
+  const [form, setForm] = useState({ creator_id: "", source: "adjustment" as Commission["source"], partner: "klook", gross: "", reference: "", description: "" });
   const [followerEdits, setFollowerEdits] = useState<Record<string, string>>({});
 
   const nameOf = useMemo(() => Object.fromEntries(creators.map((c) => [c.member_id, c.full_name])), [creators]);
@@ -181,8 +181,12 @@ export default function AdminCreatorsSection() {
 
       {/* Record commission */}
       <Card>
-        <CardHeader><CardTitle className="font-display text-lg">Record income brought in</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="font-display text-lg">Record an adjustment or bonus</CardTitle></CardHeader>
         <CardContent>
+          <p className="mb-3 text-xs text-muted-foreground">
+            Partner bookings no longer need typing in: they arrive from Travelpayouts by themselves and are listed per booking under
+            Creator Payouts. Use this only for a bonus or a correction, paid in full to the blogger.
+          </p>
           <form onSubmit={submit} className="grid gap-3 md:grid-cols-3">
             <div>
               <Label className="text-xs">Blogger</Label>
@@ -198,7 +202,6 @@ export default function AdminCreatorsSection() {
               <Select value={form.source} onValueChange={(v) => setForm({ ...form, source: v as Commission["source"] })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-popover z-50">
-                  <SelectItem value="travelpayouts">Partner bookings (Travelpayouts)</SelectItem>
                   <SelectItem value="adjustment">Adjustment / bonus (paid in full)</SelectItem>
                 </SelectContent>
               </Select>

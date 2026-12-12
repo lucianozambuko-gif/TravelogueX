@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "@/hooks/use-toast";
 import { formatMoney } from "@/lib/consultancyPricing";
 import { HOLDING_LABEL, monthLabel, payoutCsv, sumZar } from "@/lib/creatorPayouts";
+import { CreatorEarningsCard, PartnerLedgerCard, SyncStatusCard } from "@/components/admin/AdminPartnerLedger";
 import {
   callPaystackAdapter, exportPayoutRun, revealPayoutDetails, useAdminPartnerPayouts, useAdminPayoutAction, useAdminPayoutAudit,
   useAdminPayoutDetails, useAdminPayoutItems, useAdminPayoutRuns, usePartnerBookings, usePayoutSettings, useSavePayoutSetting,
@@ -391,8 +392,11 @@ export default function AdminCreatorPayoutsSection() {
   const paystackOn = settings?.creator_payout_provider === "paystack";
   return (
     <div className="space-y-6 font-body">
+      <SyncStatusCard />
+      <CreatorEarningsCard />
       <RunsCard paystackOn={paystackOn} minimum={settings?.creator_payout_min_zar ?? 200} months={settings?.creator_holding_months ?? 1} />
       <ReceivedCard />
+      <PartnerLedgerCard />
       <DetailsCard paystackOn={paystackOn} />
       <SettingsCard />
       <AuditCard />

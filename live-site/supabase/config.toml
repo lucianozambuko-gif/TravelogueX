@@ -7,3 +7,8 @@ verify_jwt = false
 verify_jwt = false
 [functions.creator-payouts-paystack-webhook]
 verify_jwt = false
+
+# Started by the hourly database job with a shared secret (x-sync-secret) or by a signed-in member;
+# the function checks both itself.
+[functions.partner-bookings-sync]
+verify_jwt = false

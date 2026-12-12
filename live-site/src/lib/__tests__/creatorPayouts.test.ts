@@ -98,3 +98,16 @@ describe("Paystack adapter", () => {
     expect(transferOutcome("", "pending")).toBeNull();
   });
 });
+
+describe("per-booking record", () => {
+  it("writes one line per booking with both euro estimates and rand amounts", async () => {
+    const { ledgerCsv } = await import("@/lib/creatorPayouts");
+    const csv = ledgerCsv([
+      { booked_on: "2026-11-01", creator_name: "Cara", referral_code: "cara", partner: "klook", stage_label: "Pending until 05 Jan 2027",
+        commission_eur: 20, share_pct: 30, creator_eur_estimate: 6, commission_zar: 400, creator_zar: 120, action_id: "555" },
+    ]);
+    const lines = csv.trim().split("\r\n");
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toBe("2026-11-01,Cara,cara,klook,Pending until 05 Jan 2027,20.00,30,6.00,400.00,120.00,555");
+  });
+});
