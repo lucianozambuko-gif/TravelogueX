@@ -24,6 +24,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { addTripStats } from "@/lib/memberStats";
 import type { DbMember } from "@/hooks/useMembers";
 import TripCard from "@/components/TripCard";
+import QuotesTab from "@/components/dashboard/QuotesTab";
 import MemberAvatar from "@/components/MemberAvatar";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -784,6 +785,7 @@ const DashboardPage = () => {
             {section === "payouts" && <CreatorPayoutsTab memberId={member.id} />}
             {section === "trips" && <MyTripsSection aiTrips={aiTrips} handleDeleteAiTrip={handleDeleteAiTrip} isPaidUser={isPaidUser} userId={user?.id} />}
             {section === "bookings" && <MyBookingsTab />}
+            {section === "quotes" && <QuotesTab memberId={member.id} />}
             {section === "inquiries" && <TripInquiriesTab memberId={member.id} />}
             {section === "favorites" && <FavoriteTripsTab />}
             {section === "reviews" && <TripReviewsTab />}

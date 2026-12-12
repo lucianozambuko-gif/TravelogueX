@@ -7,6 +7,7 @@ import { getClassificationLabel, getLocalizedCostRange } from "@/lib/mockData";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import TripInquiryDialog from "@/components/TripInquiryDialog";
 import TripSocialActions from "@/components/TripSocialActions";
+import OrganisedByBadge from "@/components/OrganisedByBadge";
 
 export interface DisplayTrip {
   id: string;
@@ -19,6 +20,8 @@ export interface DisplayTrip {
   totalCost: number;
   classifications: string[];
   source?: "user" | "ai";
+  /** Shared by a travel agent as an organised trip they sell. */
+  isOrganised?: boolean;
 }
 
 interface TripCardProps {
@@ -79,9 +82,22 @@ const TripCard = ({ trip, index = 0, isPriority = false }: TripCardProps) => {
           </div>
         </div>
 
-        <p className="text-xs sm:text-sm text-muted-foreground mb-3 truncate">
-          by <span className="font-medium text-foreground">{trip.memberName}</span>
-        </p>
+        {(() => {
+          const byLine = (
+            <p className="text-xs sm:text-sm text-muted-foreground mb-3 truncate">
+              by <span className="font-medium text-foreground">{trip.memberName}</span>
+            </p>
+          );
+          if (!trip.isOrganised || isAi) return byLine;
+          return (
+            <OrganisedByBadge
+              memberId={trip.memberId}
+              name={trip.memberName}
+              className="mb-3 max-w-full truncate"
+              fallback={byLine}
+            />
+          );
+        })()}
 
         <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-1.5 text-[11px] sm:text-xs text-muted-foreground mb-3">
           <span className="flex items-center gap-1 min-w-0 max-w-full">
