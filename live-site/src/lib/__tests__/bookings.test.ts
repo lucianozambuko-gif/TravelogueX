@@ -118,5 +118,6 @@ describe("Travelpayouts booking report", () => {
     expect(chooseFields(["sub_id", "state", "date", "price_usd"])).toEqual(["sub_id", "state", "date"]);
     expect(chooseFields(null)).toContain("price_eur");
     expect(statsQuery(["sub_id"], "2026-12-01", 1000).filters).toEqual([{ field: "date", op: "ge", value: "2026-12-01" }]);
+    expect(statsQuery(["sub_id"], "2026-12-01").sort).toEqual([{ field: "date", order: "asc" }]);
   });
 });

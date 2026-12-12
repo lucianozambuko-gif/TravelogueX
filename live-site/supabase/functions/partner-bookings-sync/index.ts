@@ -141,7 +141,11 @@ Deno.serve(async (req: Request) => {
         headers,
         body: JSON.stringify(statsQuery(fields, since, page * PAGE_SIZE, PAGE_SIZE)),
       });
-      if (!res.ok) throw new Error(`Travelpayouts answered ${res.status}`);
+      if (!res.ok) {
+        // Keep Travelpayouts' own explanation (it never holds the token), so Admin shows why.
+        const why = (await res.text().catch(() => "")).replace(/\s+/g, " ").trim().slice(0, 200);
+        throw new Error(`Travelpayouts answered ${res.status}${why ? ": " + why : ""}`);
+      }
       const rows = resultRows(await res.json());
       for (const row of rows) {
         const u = toActionUpdate(row);
