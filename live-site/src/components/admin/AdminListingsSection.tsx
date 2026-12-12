@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getProfileCategoryLabel } from "@/lib/profileCategories";
 import { formatDay } from "@/lib/formatDay";
 import { categoryLabel, statusInfo } from "@/lib/companyListings";
+import AdminCompanyPagesSection from "@/components/admin/AdminCompanyPagesSection";
 
 interface AdminListing {
   id: string;
@@ -191,6 +192,10 @@ const AdminListingsSection = () => {
           </Card>
         );
       })}
+
+      <div className="border-t border-border pt-6">
+        <AdminCompanyPagesSection />
+      </div>
     </div>
   );
 };

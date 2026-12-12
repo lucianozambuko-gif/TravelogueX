@@ -1,0 +1,97 @@
+import { Link } from "react-router-dom";
+import { ArrowUpRight, Building2, MapPin, Sparkles, Star } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import type { CBTListing } from "@/hooks/useCbtListings";
+import type { CompanyLink } from "@/hooks/useCompanyPages";
+import { categoryLabel } from "@/lib/companyListings";
+import { companyPagePath } from "@/lib/companyPages";
+import { countryName } from "@/lib/listingCountry";
+
+/** One community tourism listing, as shown in the directory and on company pages. */
+const ListingCard = ({
+  listing,
+  gold,
+  company,
+}: {
+  listing: CBTListing;
+  gold?: boolean;
+  /** The company's public page, when it has one. Leave out on the company's own page. */
+  company?: CompanyLink | null;
+}) => {
+  const country = countryName(listing.country);
+  const isPremium = listing.tier === "premium";
+  const isFeatured = listing.tier === "featured";
+  return (
+    <article
+      className={`group flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-left transition-shadow hover:shadow-lg ${
+        isPremium || gold
+          ? "border-gold/60 ring-1 ring-gold/40"
+          : isFeatured
+          ? "border-accent/40"
+          : "border-border"
+      }`}
+    >
+      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+        <img
+          src={listing.image ?? undefined}
+          alt={`${listing.name}, community tourism project in ${listing.city ? `${listing.city}, ` : ""}${country}`}
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+        <div className="absolute left-3 top-3 flex gap-1">
+          {isPremium && (
+            <Badge className="border-0 bg-gold/90 text-accent-foreground">
+              <Sparkles className="mr-1 h-3 w-3" /> Premium
+            </Badge>
+          )}
+          {isFeatured && (
+            <Badge className="border-0 bg-accent/90 text-accent-foreground">
+              <Star className="mr-1 h-3 w-3" /> Featured
+            </Badge>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col p-5">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-accent">{categoryLabel(listing.category)}</p>
+        <h3 className="mt-1 font-display text-lg font-semibold leading-tight">{listing.name}</h3>
+        <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+          <MapPin className="h-3 w-3" /> {listing.city ? `${listing.city}, ${country}` : country}
+        </p>
+        {company && (
+          <Link
+            to={companyPagePath(company.slug)}
+            className="mt-1 inline-flex items-center gap-1 self-start text-xs font-medium text-foreground hover:text-accent hover:underline"
+          >
+            <Building2 className="h-3 w-3" /> By {company.name}
+          </Link>
+        )}
+        <p className="mt-3 line-clamp-3 text-sm text-muted-foreground font-body">
+          {listing.description}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3 text-sm">
+          {listing.email && (
+            <a
+              href={`mailto:${listing.email}`}
+              className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
+            >
+              Contact project <ArrowUpRight className="h-4 w-4" />
+            </a>
+          )}
+          {listing.website && (
+            <a
+              href={listing.website}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
+            >
+              Website <ArrowUpRight className="h-4 w-4" />
+            </a>
+          )}
+          {listing.phone && <span className="text-muted-foreground">{listing.phone}</span>}
+        </div>
+      </div>
+    </article>
+  );
+};
+
+export default ListingCard;

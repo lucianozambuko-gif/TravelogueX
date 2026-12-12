@@ -1,12 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowUpRight,
   BedDouble,
   Compass,
   Globe2,
   HandHeart,
-  MapPin,
   Radio,
   Search,
   Sparkles,
@@ -16,17 +14,21 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { COUNTRY_CODES } from "@/lib/countryCodes";
+import { countryCode, countryName } from "@/lib/listingCountry";
 import { useCbtListings, tierRank, type CBTListing, type Tier } from "@/hooks/useCbtListings";
 import { regionForCountryName } from "@/lib/countryRegions";
-import { categoryLabel } from "@/lib/companyListings";
+import ListingCard from "@/components/community/ListingCard";
+import { useCompanyPageLinks, type CompanyLink } from "@/hooks/useCompanyPages";
 
 type TierFilter = "all" | Tier;
 
+const NO_COMPANIES: Record<string, CompanyLink> = {};
+
 const CommunityTourismPage = () => {
   const { listings, loading } = useCbtListings();
+  const { data: companyLinks } = useCompanyPageLinks();
+  const companies = companyLinks ?? NO_COMPANIES;
   const [q, setQ] = useState("");
   const [region, setRegion] = useState<string>("all");
   const [country, setCountry] = useState<string>("all");
@@ -72,13 +74,14 @@ const CommunityTourismPage = () => {
         if (country !== "all" && countryName(l.country) !== country) return false;
         if (city !== "all" && l.city.trim().toLowerCase() !== city.toLowerCase()) return false;
         if (query) {
-          const hay = `${l.name} ${l.description} ${l.city} ${countryName(l.country)} ${l.address ?? ""}`.toLowerCase();
+          const owner = l.ownerId ? companies[l.ownerId]?.name ?? "" : "";
+          const hay = `${l.name} ${l.description} ${l.city} ${countryName(l.country)} ${l.address ?? ""} ${owner}`.toLowerCase();
           if (!hay.includes(query)) return false;
         }
         return true;
       })
       .sort((a, b) => tierRank(a.tier) - tierRank(b.tier) || b.createdAt - a.createdAt);
-  }, [listings, q, region, country, city, tierFilter]);
+  }, [listings, companies, q, region, country, city, tierFilter]);
 
   const premium = filtered.filter((l) => l.tier === "premium");
   const featured = filtered.filter((l) => l.tier === "featured");
@@ -297,17 +300,19 @@ const CommunityTourismPage = () => {
             title="Premium"
             icon={<Sparkles className="h-4 w-4 text-gold" />}
             items={premium}
+            companies={companies}
             gold
           />
         )}
         {featured.length > 0 && (
-          <TierBand title="Featured" icon={<Star className="h-4 w-4 text-accent" />} items={featured} />
+          <TierBand title="Featured" icon={<Star className="h-4 w-4 text-accent" />} items={featured} companies={companies} />
         )}
         {free.length > 0 && (
           <TierBand
             title="Community directory"
             icon={<HandHeart className="h-4 w-4 text-accent" />}
             items={free}
+            companies={companies}
           />
         )}
 
@@ -368,11 +373,13 @@ function TierBand({
   title,
   icon,
   items,
+  companies,
   gold,
 }: {
   title: string;
   icon: React.ReactNode;
   items: CBTListing[];
+  companies: Record<string, CompanyLink>;
   gold?: boolean;
 }) {
   return (
@@ -386,79 +393,10 @@ function TierBand({
       </div>
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {items.map((l) => (
-          <DiscoveryCard key={l.id} listing={l} gold={gold} />
+          <ListingCard key={l.id} listing={l} gold={gold} company={l.ownerId ? companies[l.ownerId] : null} />
         ))}
       </div>
     </section>
-  );
-}
-
-function DiscoveryCard({ listing, gold }: { listing: CBTListing; gold?: boolean }) {
-  const country = countryName(listing.country);
-  const isPremium = listing.tier === "premium";
-  const isFeatured = listing.tier === "featured";
-  return (
-    <article
-      className={`group flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-left transition-shadow hover:shadow-lg ${
-        isPremium || gold
-          ? "border-gold/60 ring-1 ring-gold/40"
-          : isFeatured
-          ? "border-accent/40"
-          : "border-border"
-      }`}
-    >
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-        <img
-          src={listing.image ?? undefined}
-          alt={`${listing.name}, community tourism project in ${listing.city ? `${listing.city}, ` : ""}${country}`}
-          loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-        />
-        <div className="absolute left-3 top-3 flex gap-1">
-          {isPremium && (
-            <Badge className="border-0 bg-gold/90 text-accent-foreground">
-              <Sparkles className="mr-1 h-3 w-3" /> Premium
-            </Badge>
-          )}
-          {isFeatured && (
-            <Badge className="border-0 bg-accent/90 text-accent-foreground">
-              <Star className="mr-1 h-3 w-3" /> Featured
-            </Badge>
-          )}
-        </div>
-      </div>
-      <div className="flex flex-1 flex-col p-5">
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-accent">{categoryLabel(listing.category)}</p>
-        <h3 className="mt-1 font-display text-lg font-semibold leading-tight">{listing.name}</h3>
-        <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-          <MapPin className="h-3 w-3" /> {listing.city ? `${listing.city}, ${country}` : country}
-        </p>
-        <p className="mt-3 line-clamp-3 text-sm text-muted-foreground font-body">
-          {listing.description}
-        </p>
-        <div className="mt-4 flex flex-wrap gap-3 text-sm">
-          {listing.email && (
-            <a
-              href={`mailto:${listing.email}`}
-              className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
-            >
-              Contact project <ArrowUpRight className="h-4 w-4" />
-            </a>
-          )}
-          {listing.website && (
-            <a
-              href={listing.website}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
-            >
-              Website <ArrowUpRight className="h-4 w-4" />
-            </a>
-          )}
-          {listing.phone && <span className="text-muted-foreground">{listing.phone}</span>}
-        </div>
-      </div>
-    </article>
   );
 }
 
@@ -478,21 +416,6 @@ const REGION_MAP: Record<string, string> = {
   NZ: "Oceania", AU: "Oceania", FJ: "Oceania", VU: "Oceania", WS: "Oceania",
   US: "North America", CA: "North America",
 };
-
-// Listings may store a country as an ISO code ("ZA") or as a name ("South Africa").
-function countryCode(value: string): string {
-  const v = value.trim();
-  const hit = COUNTRY_CODES.find(
-    (c) => c.code.toLowerCase() === v.toLowerCase() || c.name.toLowerCase() === v.toLowerCase(),
-  );
-  return hit?.code ?? v.toUpperCase();
-}
-
-function countryName(value: string): string {
-  const v = value.trim();
-  const code = countryCode(v);
-  return COUNTRY_CODES.find((c) => c.code === code)?.name ?? v;
-}
 
 function countryRegion(value: string): string {
   return REGION_MAP[countryCode(value)] ?? regionForCountryName(countryName(value)) ?? "Other";

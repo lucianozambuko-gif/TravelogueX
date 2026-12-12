@@ -15,6 +15,8 @@ import { toast } from "@/hooks/use-toast";
 import { COUNTRIES_LIST } from "@/lib/countries";
 import { getCitiesForCountry } from "@/lib/cities";
 import { formatDay } from "@/lib/formatDay";
+import { resizePhoto } from "@/lib/resizePhoto";
+import CompanyPageCard from "@/components/dashboard/CompanyPageCard";
 import {
   EMPTY_DRAFT,
   LISTING_CATEGORIES,
@@ -54,29 +56,6 @@ const toneClass: Record<string, string> = {
   fix: "bg-destructive text-destructive-foreground",
   off: "bg-muted text-muted-foreground",
 };
-
-/** Resize a photo in the browser so uploads stay small (longest side 1600px, JPEG). */
-async function resizePhoto(file: File): Promise<Blob> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error("That file isn't a photo we can read."));
-      i.src = url;
-    });
-    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
-    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not prepare the photo."))), "image/jpeg", 0.82),
-    );
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 const rowToDraft = (r: ListingRow): ListingDraft => ({
   name: r.name,
@@ -202,6 +181,12 @@ const CompanyListingsTab = () => {
           </Button>
         )}
       </div>
+      <CompanyPageCard
+        userId={user.id}
+        canCreate={!!canList}
+        liveListings={listings.filter((l) => l.status === "published").length}
+      />
+
       {atLimit && (
         <p className="text-xs text-muted-foreground">
           You have {MAX_OPEN_LISTINGS} listings. Hide or delete one to add another.
