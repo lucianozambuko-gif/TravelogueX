@@ -15,6 +15,8 @@ export type CBTListing = {
   phone: string | null;
   address: string | null;
   image: string | null;
+  website: string | null;
+  category: string;
   tier: Tier;
   createdAt: number;
 };
@@ -33,6 +35,8 @@ type Row = {
   phone: string | null;
   address: string | null;
   image: string | null;
+  website?: string | null;
+  category?: string | null;
   tier: string;
   created_at: string;
 };
@@ -49,6 +53,8 @@ function toListing(r: Row): CBTListing {
     phone: r.phone,
     address: r.address,
     image: r.image || FALLBACK_IMAGE,
+    website: r.website ?? null,
+    category: r.category ?? "experience",
     tier: (["free", "featured", "premium"].includes(r.tier) ? r.tier : "free") as Tier,
     createdAt: new Date(r.created_at).getTime(),
   };

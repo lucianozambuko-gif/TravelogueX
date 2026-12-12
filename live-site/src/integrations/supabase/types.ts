@@ -44,6 +44,7 @@ export type Database = {
       cbt_listings: {
         Row: {
           address: string | null
+          category: string
           city: string
           country: string
           created_at: string
@@ -55,12 +56,17 @@ export type Database = {
           name: string
           owner_id: string | null
           phone: string | null
+          review_note: string
+          reviewed_at: string | null
           status: string
+          submitted_at: string | null
           tier: string
           updated_at: string
+          website: string | null
         }
         Insert: {
           address?: string | null
+          category?: string
           city?: string
           country: string
           created_at?: string
@@ -72,12 +78,17 @@ export type Database = {
           name: string
           owner_id?: string | null
           phone?: string | null
+          review_note?: string
+          reviewed_at?: string | null
           status?: string
+          submitted_at?: string | null
           tier?: string
           updated_at?: string
+          website?: string | null
         }
         Update: {
           address?: string | null
+          category?: string
           city?: string
           country?: string
           created_at?: string
@@ -89,9 +100,13 @@ export type Database = {
           name?: string
           owner_id?: string | null
           phone?: string | null
+          review_note?: string
+          reviewed_at?: string | null
           status?: string
+          submitted_at?: string | null
           tier?: string
           updated_at?: string
+          website?: string | null
         }
         Relationships: []
       }

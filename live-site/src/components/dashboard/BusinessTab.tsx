@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, Building2, Clock, Home, LifeBuoy, Megaphone, Star } from "lucide-react";
+import { BadgeCheck, Building2, Home, LifeBuoy, Megaphone, Star, Store } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -103,11 +103,13 @@ const BusinessTab = ({ goTo }: Props) => {
           done={!!profile?.social_featured_at}
         />
         <Row icon={Star} title="3 priority listing slots" text="Your trips at the top of search for up to 6 countries and 6 trip types." done={paidBusiness} />
-        <Row
-          icon={Clock}
-          title="Company portal (coming soon)"
-          text="A portal to manage your listings, leads and team. It's being built now and opens to Business members first, at no extra cost."
-        />
+        <button type="button" onClick={() => goTo("listings")} className="text-left">
+          <Row
+            icon={Store}
+            title="Your listings"
+            text="Add your projects to the community tourism directory. Our team checks each one before it goes live."
+          />
+        </button>
         <Row icon={LifeBuoy} title="Priority support" text="Your questions go to the top of our queue." done={paidBusiness} />
       </div>
 

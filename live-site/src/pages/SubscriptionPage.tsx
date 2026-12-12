@@ -551,8 +551,8 @@ const SubscriptionPage = () => {
           </ul>
           {plan.id === "business" && (
             <p className="text-[11px] text-muted-foreground font-body mt-3">
-              The company portal is being built now. Business members get it as soon as it opens, at no extra cost.
-              Our team contacts you after payment to plan your marketing features.
+              Add your company listings from your dashboard. Our team checks each one before it goes live, and
+              contacts you after payment to plan your marketing features.
             </p>
           )}
         </div>
