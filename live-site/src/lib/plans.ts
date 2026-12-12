@@ -72,7 +72,7 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
       "1 priority listing slot: your trips at the top of search",
       "Creator Studio: referral code, booking links and live stats",
       "Earn a share of bookings and memberships you bring in",
-      "Showcase organised trips and take direct enquiries",
+      "Showcase organised trips, take enquiries, send quotes and collect deposits",
     ],
     includedSlots: 1,
     cta: "Choose Creator & Agent",

@@ -6,11 +6,14 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+import SendQuoteDialog from "@/components/quotes/SendQuoteDialog";
+import { useCanSendQuotes } from "@/hooks/useAgentQuotes";
 
 const TripInquiriesTab = ({ memberId }: { memberId: string }) => {
   const [inquiries, setInquiries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const qc = useQueryClient();
+  const { data: canQuote = false } = useCanSendQuotes();
 
   useEffect(() => {
     if (!memberId) return;
@@ -112,10 +115,10 @@ const TripInquiriesTab = ({ memberId }: { memberId: string }) => {
             const unread = msgs.filter((m: any) => !m.read).length;
             const latest = msgs[0];
             return (
+              <div key={key} className="bg-card border border-border rounded-lg hover:border-accent/40 transition-colors">
               <Link
-                key={key}
                 to="/messages"
-                className="block bg-card border border-border rounded-lg p-4 hover:border-accent/40 transition-colors"
+                className="block p-4"
               >
                 {trip && (
                   <div className="flex items-center gap-2 mb-2">
@@ -144,6 +147,18 @@ const TripInquiriesTab = ({ memberId }: { memberId: string }) => {
                   <Button variant="outline" size="sm" className="text-xs font-body shrink-0">Reply</Button>
                 </div>
               </Link>
+              {canQuote && (
+                <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5">
+                  <p className="text-[11px] text-muted-foreground font-body">Ready to price it? Send a quote and take the deposit here.</p>
+                  <SendQuoteDialog
+                    agentMemberId={memberId}
+                    travellerMemberId={sender.id}
+                    travellerName={sender.full_name}
+                    trip={trip ? { id: trip.id, title: trip.title } : null}
+                  />
+                </div>
+              )}
+              </div>
             );
           })}
         </div>
@@ -160,10 +175,10 @@ const TripInquiriesTab = ({ memberId }: { memberId: string }) => {
             const unread = msgs.filter((m: any) => !m.read).length;
             const latest = msgs[0];
             return (
+              <div key={key} className="bg-card border border-border rounded-lg hover:border-accent/40 transition-colors">
               <Link
-                key={key}
                 to="/messages"
-                className="block bg-card border border-border rounded-lg p-4 hover:border-accent/40 transition-colors"
+                className="block p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
@@ -182,6 +197,12 @@ const TripInquiriesTab = ({ memberId }: { memberId: string }) => {
                   <Button variant="outline" size="sm" className="text-xs font-body shrink-0">Reply</Button>
                 </div>
               </Link>
+              {canQuote && (
+                <div className="flex justify-end border-t border-border px-4 py-2.5">
+                  <SendQuoteDialog agentMemberId={memberId} travellerMemberId={sender.id} travellerName={sender.full_name} />
+                </div>
+              )}
+              </div>
             );
           })}
         </div>

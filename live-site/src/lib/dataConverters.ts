@@ -15,6 +15,7 @@ export function dbTripToDisplay(trip: DbTrip): DisplayTrip {
     totalCost: trip.total_cost ?? 0,
     classifications: trip.classifications ?? [],
     source: "user",
+    isOrganised: !!trip.is_organised,
   };
 }
 

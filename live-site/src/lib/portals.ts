@@ -71,9 +71,11 @@ export const PORTALS: Portal[] = [
       "Showcase organised trips to travellers searching your countries",
       "Priority listing to appear at the top of search results",
       "Direct enquiries and private messaging with travellers",
+      "Send quotes and take deposits on TravelogueX, so your deals stay in one place",
     ],
     earns: [
       "Paid consultancy sessions, paid out to your wallet",
+      "Trip deposits, paid by travellers through TravelogueX into your wallet",
       "New clients from trip enquiries",
     ],
     cta: "Join as a Travel Agent",
