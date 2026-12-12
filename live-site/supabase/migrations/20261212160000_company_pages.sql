@@ -57,6 +57,7 @@ ALTER TABLE public.company_pages ENABLE ROW LEVEL SECURITY;
 -- get_company_page_links(), which apply the three rules above.
 REVOKE ALL ON public.company_pages FROM PUBLIC, anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.company_pages TO authenticated;
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.company_pages FROM authenticated;
 GRANT ALL ON public.company_pages TO service_role;
 
 DROP POLICY IF EXISTS "Owners and admins read company pages" ON public.company_pages;
