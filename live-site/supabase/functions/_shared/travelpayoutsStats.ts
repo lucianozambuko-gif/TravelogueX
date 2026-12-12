@@ -121,7 +121,8 @@ export function statsQuery(fields: string[], since: string, offset = 0, limit = 
   return {
     fields,
     filters: [{ field: "date", op: "ge", value: since }],
-    sort: { field: "date", order: "asc" },
+    // Travelpayouts expects sort as a list of { field, order }.
+    sort: [{ field: "date", order: "asc" }],
     offset,
     limit,
   };
