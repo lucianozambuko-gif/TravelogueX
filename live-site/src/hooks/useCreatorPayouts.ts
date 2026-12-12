@@ -343,3 +343,82 @@ export async function callPaystackAdapter(body: { action: "send"; run_id: string
   if (error) throw error;
   return data as { configured?: boolean; error?: string; verified?: boolean; reason?: string; results?: { item: string; status: string }[] };
 }
+
+// ------------------------------------------------------------------ admin: automatic booking commissions
+
+export interface LedgerRow {
+  action_id: string;
+  creator_id: string;
+  creator_name: string;
+  referral_code: string;
+  partner: string;
+  booked_on: string | null;
+  travel_date: string | null;
+  booking_state: "processing" | "paid" | "canceled" | null;
+  price_eur: number | null;
+  commission_eur: number | null;
+  share_pct: number;
+  creator_eur_estimate: number | null;
+  commission_zar: number | null;
+  creator_zar: number | null;
+  stage: "booked" | "awaiting_tp_payout" | "confirm_receipt" | "holding" | "available" | "cancelled" | "reversed" | "rejected";
+  stage_label: string;
+  held_until: string | null;
+  released_at: string | null;
+  in_tp_payout: boolean;
+  first_seen_at: string;
+}
+
+export const useAdminPartnerLedger = (creatorId?: string) =>
+  useQuery({
+    queryKey: ["admin-partner-ledger", creatorId ?? "all"],
+    queryFn: () => rpc<LedgerRow[]>("admin_partner_ledger", { _creator: creatorId || null, _limit: 1000 }),
+  });
+
+export interface CreatorEarningsRow {
+  creator_id: string;
+  creator_name: string;
+  referral_code: string;
+  status: string;
+  bookings: number;
+  cancelled: number;
+  tracked_eur_estimate: number;
+  holding_zar: number;
+  available_zar: number;
+  in_payout_zar: number;
+  paid_zar: number;
+  earned_zar: number;
+  last_booking: string | null;
+}
+
+export const useAdminCreatorEarnings = () =>
+  useQuery({ queryKey: ["admin-creator-earnings"], queryFn: () => rpc<CreatorEarningsRow[]>("admin_creator_earnings") });
+
+export interface SyncStatus {
+  scheduled: boolean;
+  last_run_at: string | null;
+  last_ok_at: string | null;
+  last_error: string;
+  last_matched: number;
+  last_creator_bookings: number;
+  last_trigger: string;
+  bookings: number;
+  payouts_to_confirm: number;
+}
+
+export const useAdminSyncStatus = () =>
+  useQuery({ queryKey: ["admin-partner-sync"], queryFn: () => rpc<SyncStatus>("admin_partner_sync_status"), refetchInterval: 30_000 });
+
+export const useRunPartnerSync = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => rpc<string>("run_partner_sync", { _force: true }),
+    onSuccess: (r) => {
+      toast({ title: r === "requested" ? "Sync started" : "Automatic sync isn't set up yet", description: r === "requested" ? "New bookings show here within a minute." : undefined });
+      window.setTimeout(() => {
+        for (const k of [["admin-partner-sync"], ["admin-partner-ledger"], ["admin-creator-earnings"], ["admin-partner-payouts"]]) qc.invalidateQueries({ queryKey: k });
+      }, 20_000);
+    },
+    onError: fail("Couldn't start the sync"),
+  });
+};

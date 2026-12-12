@@ -7,6 +7,10 @@
 // Setting: the TRAVELPAYOUTS_API_TOKEN secret (Travelpayouts > Profile > API token). Without it
 // the function does nothing and answers { configured: false }, and the site shows clicks only.
 //
+// Who can start it: a signed-in member (My bookings), or the hourly database job
+// (run_partner_sync), which sends the x-sync-secret header. Set the same long random value as the
+// PARTNER_SYNC_SECRET function secret and as the Vault secret named partner_sync_secret.
+//
 // Any signed-in member's visit to My bookings may call it; Travelpayouts is asked at most once
 // every 15 minutes for the whole site (claim_partner_sync), and all members' clicks are updated.
 //
@@ -32,6 +36,7 @@ import {
   toActionUpdate,
   type ActionUpdate,
 } from "../_shared/travelpayoutsStats.ts";
+import { sameString } from "../_shared/paystackPayouts.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -60,16 +65,25 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-  // Only signed-in members may start a sync.
-  const authHeader = req.headers.get("Authorization") ?? "";
-  const asUser = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } } });
-  const { data: who } = await asUser.auth.getUser();
-  if (!who?.user) return json({ error: "Sign in first" }, 401);
-
-  const token = (Deno.env.get("TRAVELPAYOUTS_API_TOKEN") ?? "").trim();
-  if (!token) return json({ configured: false });
+  // Started by the hourly database job (shared secret) or by a signed-in member.
+  const syncSecret = (Deno.env.get("PARTNER_SYNC_SECRET") ?? "").trim();
+  const givenSecret = req.headers.get("x-sync-secret") ?? "";
+  const fromSchedule = syncSecret.length >= 32 && sameString(givenSecret, syncSecret);
+  if (!fromSchedule) {
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const asUser = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } } });
+    const { data: who } = await asUser.auth.getUser();
+    if (!who?.user) return json({ error: "Sign in first" }, 401);
+  }
+  const trigger = fromSchedule ? String((await req.json().catch(() => ({})))?.trigger ?? "schedule").slice(0, 20) : "member";
 
   const admin = createClient(url, serviceKey);
+  const token = (Deno.env.get("TRAVELPAYOUTS_API_TOKEN") ?? "").trim();
+  if (!token) {
+    await admin.from("partner_sync_state")
+      .update({ last_error: "The Travelpayouts API token (TRAVELPAYOUTS_API_TOKEN) is not set", last_trigger: trigger }).eq("id", 1);
+    return json({ configured: false });
+  }
   const { data: claimed, error: claimErr } = await admin.rpc("claim_partner_sync");
   if (claimErr) return json({ configured: true, error: "Could not start the sync" }, 500);
   if (!claimed) return json({ configured: true, skipped: true });
@@ -169,7 +183,10 @@ Deno.serve(async (req: Request) => {
     }
 
     await admin.from("partner_sync_state")
-      .update({ last_ok_at: new Date().toISOString(), last_error: creatorNote.slice(0, 300), last_matched: matched })
+      .update({
+        last_ok_at: new Date().toISOString(), last_error: creatorNote.slice(0, 300), last_matched: matched,
+        last_creator_bookings: creatorRows.length, last_trigger: trigger,
+      })
       .eq("id", 1);
     return json({ configured: true, matched, creator_bookings: creatorRows.length });
   } catch (e) {
