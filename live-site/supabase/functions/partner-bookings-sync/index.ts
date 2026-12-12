@@ -8,8 +8,8 @@
 // the function does nothing and answers { configured: false }, and the site shows clicks only.
 //
 // Who can start it: a signed-in member (My bookings), or the hourly database job
-// (run_partner_sync), which sends the x-sync-secret header. Set the same long random value as the
-// PARTNER_SYNC_SECRET function secret and as the Vault secret named partner_sync_secret.
+// (run_partner_sync), which sends the x-sync-secret header; it must match the Vault secret named
+// partner_sync_secret (checked with check_partner_sync_secret).
 //
 // Any signed-in member's visit to My bookings may call it; Travelpayouts is asked at most once
 // every 15 minutes for the whole site (claim_partner_sync), and all members' clicks are updated.
@@ -36,7 +36,6 @@ import {
   toActionUpdate,
   type ActionUpdate,
 } from "../_shared/travelpayoutsStats.ts";
-import { sameString } from "../_shared/paystackPayouts.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,10 +64,15 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-  // Started by the hourly database job (shared secret) or by a signed-in member.
-  const syncSecret = (Deno.env.get("PARTNER_SYNC_SECRET") ?? "").trim();
+  const admin = createClient(url, serviceKey);
+
+  // Started by the hourly database job (a secret kept in Supabase Vault) or by a signed-in member.
   const givenSecret = req.headers.get("x-sync-secret") ?? "";
-  const fromSchedule = syncSecret.length >= 32 && sameString(givenSecret, syncSecret);
+  let fromSchedule = false;
+  if (givenSecret.length >= 32) {
+    const { data: ok } = await admin.rpc("check_partner_sync_secret", { _given: givenSecret });
+    fromSchedule = ok === true;
+  }
   if (!fromSchedule) {
     const authHeader = req.headers.get("Authorization") ?? "";
     const asUser = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } } });
@@ -77,7 +81,6 @@ Deno.serve(async (req: Request) => {
   }
   const trigger = fromSchedule ? String((await req.json().catch(() => ({})))?.trigger ?? "schedule").slice(0, 20) : "member";
 
-  const admin = createClient(url, serviceKey);
   const token = (Deno.env.get("TRAVELPAYOUTS_API_TOKEN") ?? "").trim();
   if (!token) {
     await admin.from("partner_sync_state")

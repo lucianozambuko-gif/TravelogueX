@@ -2,8 +2,8 @@
 --
 -- 1. An hourly job calls the partner-bookings-sync function, so bookings and Travelpayouts payouts
 --    arrive on their own, not only when a member opens My bookings. The job sends a shared secret
---    kept in Supabase Vault (name: partner_sync_secret); the function compares it with its
---    PARTNER_SYNC_SECRET secret. Until both are set, the job does nothing.
+--    kept in Supabase Vault (name: partner_sync_secret); the function checks it against the same
+--    Vault secret (check_partner_sync_secret). Until the Vault secret exists, the job does nothing.
 -- 2. Admin views: every creator booking with where it stands and what the creator gets
 --    (admin_partner_ledger), each creator's totals (admin_creator_earnings), and the sync's last result.
 --
@@ -45,6 +45,22 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.run_partner_sync(boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.run_partner_sync(boolean) TO authenticated, service_role;
+
+-- The sync function asks this (with the service role) whether a scheduled call's secret is right.
+CREATE OR REPLACE FUNCTION public.check_partner_sync_secret(_given text)
+RETURNS boolean
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public
+AS $$
+DECLARE v_secret text;
+BEGIN
+  BEGIN
+    SELECT decrypted_secret INTO v_secret FROM vault.decrypted_secrets WHERE name = 'partner_sync_secret' LIMIT 1;
+  EXCEPTION WHEN OTHERS THEN RETURN false;
+  END;
+  RETURN v_secret IS NOT NULL AND char_length(v_secret) >= 32 AND _given IS NOT NULL AND _given = v_secret;
+END $$;
+REVOKE ALL ON FUNCTION public.check_partner_sync_secret(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.check_partner_sync_secret(text) TO service_role;
 
 CREATE EXTENSION IF NOT EXISTS pg_cron;
 SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname = 'partner-bookings-sync';
