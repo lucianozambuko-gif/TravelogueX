@@ -13,6 +13,7 @@ import {
   itnResponseFor,
   parseAgentQuotePayload,
 } from "../_shared/agentDeposit.ts";
+import { legacySessionFloor } from "../_shared/consultancyPayment.ts";
 
 export function md5(input: string): string {
   const data = new TextEncoder().encode(input);
@@ -325,21 +326,33 @@ export async function handlePayfastItn(
         return new Response("OK", { status: 200 });
       }
 
-      // Validate the amount PayFast settled matches the booked rate.
-      // PayFast quotes amount_gross in ZAR; sessions can be priced in any
-      // currency, so we only enforce equality when both are ZAR. For other
-      // currencies we log a notice — currency conversion happens upstream
-      // when the consultant sets their rate.
-      const bookedRate = Number(existing.rate);
-      if (
-        existing.currency === "ZAR" &&
-        Number.isFinite(amountGross) &&
-        Number.isFinite(bookedRate) &&
-        Math.abs(amountGross - bookedRate) > 0.01
-      ) {
+      // Refuse to mark the session paid when PayFast settled less than its
+      // price. payfast-payment saves the ZAR price it charged in
+      // payment_intents; payments started before that fall back to a floor
+      // (the full rate for ZAR sessions, 75% of a fallback conversion for
+      // other currencies) so a token payment can't book a session.
+      const { data: sessionIntent, error: sessionIntentErr } = await supabase
+        .from("payment_intents")
+        .select("expected_amount")
+        .eq("payment_id", paymentId)
+        .maybeSingle();
+      if (sessionIntentErr) {
+        console.error("Consultancy payment intent lookup error:", sessionIntentErr);
+        return new Response("Internal error", { status: 500 });
+      }
+      let sessionExpected = Number(sessionIntent?.expected_amount);
+      if (!(Number.isFinite(sessionExpected) && sessionExpected > 0)) {
+        const floor = legacySessionFloor(Number(existing.rate), String(existing.currency ?? "EUR"));
+        if (floor === null) {
+          console.error(`Cannot price consultancy session ${sessionId} (${existing.rate} ${existing.currency}); refusing to mark paid.`);
+          return new Response("Unknown price", { status: 400 });
+        }
+        sessionExpected = floor;
+      }
+      if (!isPaidInFull(amountGross, sessionExpected)) {
         console.error(
-          `Consultancy session ${sessionId} amount mismatch: booked=${bookedRate} ${existing.currency}, ` +
-          `received=${amountGross} ZAR. Refusing to mark paid.`,
+          `Consultancy session ${sessionId} underpaid: expected ${sessionExpected} ZAR, ` +
+          `received ${amountGross} ZAR. Refusing to mark paid.`,
         );
         return new Response("Amount mismatch", { status: 400 });
       }

@@ -20,6 +20,8 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "closed", label: "Closed" },
 ];
 
+// agent_quotes and withdrawal_settings rows are reached untyped (newer than the generated types).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
 
 const FeeSetting = () => {

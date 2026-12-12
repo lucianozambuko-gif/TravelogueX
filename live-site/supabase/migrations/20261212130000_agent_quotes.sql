@@ -11,7 +11,8 @@
 --
 -- Every rule is enforced in the database: who may quote whom, what each side
 -- may change, and the fee, which is read from withdrawal_settings
--- ('agent_deposit_fee_pct', a percentage). With no such setting the fee is 0.
+-- ('agent_deposit_fee_pct', a percentage, set to 5 below). With no such
+-- setting the fee is 0.
 -- Only the PayFast webhook (service role) can mark a deposit paid.
 
 -- ---------------------------------------------------------------- table
@@ -69,6 +70,13 @@ ALTER TABLE public.member_notifications ADD CONSTRAINT member_notifications_kind
   'creator_commission', 'creator_verified', 'trial_ending', 'plan_ended',
   'agent_quote', 'quote_deposit'
 ));
+
+-- The fee TravelogueX keeps from each deposit: 5%, chosen by the owner on
+-- 12 Dec 2026 (PayFast charges 3.2% + R2 per card payment). Admins can
+-- change it in Admin > Agent Deposits; each quote keeps the fee it was sent with.
+INSERT INTO public.withdrawal_settings (setting_key, setting_value)
+VALUES ('agent_deposit_fee_pct', '5'::jsonb)
+ON CONFLICT (setting_key) DO NOTHING;
 
 -- ---------------------------------------------------------------- helpers
 

@@ -14,6 +14,7 @@ import {
   depositItemName,
   isUuid,
 } from "../_shared/agentDeposit.ts";
+import { fetchEurRates, sessionZarPrice } from "../_shared/consultancyPayment.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -165,11 +166,44 @@ Deno.serve(async (req: Request) => {
       depositPayload = agentQuotePayload(agentQuoteId);
     }
 
+    // Consultancy sessions: the signed-in client pays the session's booked
+    // rate, converted to ZAR here. The amount from the browser is ignored and
+    // the expected amount is saved so payfast-itn can refuse an underpayment.
+    let sessionIntent = false;
+    if (paymentType === "consultancy_session") {
+      const jsonError = (message: string, status: number) =>
+        new Response(JSON.stringify({ error: message }), {
+          status,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      if (!isUuid(consultancySessionId)) return jsonError("Missing session.", 400);
+      const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+      const { data: authData, error: authErr } = await supabase.auth.getUser(token);
+      const caller = authData?.user;
+      if (authErr || !caller) return jsonError("Please sign in to pay for the session.", 401);
+      const { data: session, error: sessionErr } = await supabase
+        .from("consultancy_sessions")
+        .select("id, client_user_id, rate, currency, status, paid_at")
+        .eq("id", consultancySessionId)
+        .maybeSingle();
+      if (sessionErr || !session) return jsonError("Session not found.", 400);
+      if (session.client_user_id !== caller.id) return jsonError("This session was booked by someone else.", 403);
+      if (session.status !== "pending" || session.paid_at) return jsonError("This session is no longer waiting for payment.", 400);
+      const zar = sessionZarPrice(Number(session.rate), String(session.currency ?? "EUR"), await fetchEurRates());
+      if (zar === null || zar <= 0) return jsonError("Could not work out the price. Please try again.", 400);
+      if (Number.isFinite(chargeAmount) && Math.abs(chargeAmount - zar) > zar * 0.05) {
+        console.warn(`Browser amount ${amount} differs from session price ${zar} ZAR; charging the session price.`);
+      }
+      chargeAmount = zar;
+      expectedAmount = zar;
+      sessionIntent = true;
+    }
+
     // custom_str4 carries either the priority slots payload OR a marker
     // pointing at the consultancy session or agent quote row that should be
     // marked paid when the ITN webhook fires.
     let customStr4 = "";
-    let needsIntent = expectedAmount !== null && paymentType !== AGENT_DEPOSIT_PAYMENT_TYPE;
+    let needsIntent = (expectedAmount !== null && paymentType !== AGENT_DEPOSIT_PAYMENT_TYPE) || sessionIntent;
     if (depositPayload) {
       customStr4 = depositPayload;
     } else if (paymentType === "consultancy_session" && consultancySessionId) {

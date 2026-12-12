@@ -3,13 +3,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { rpc } from "@/hooks/useCreator";
 import type { AgentQuote } from "@/lib/agentQuotes";
 
-// agent_quotes is newer than the generated types.
-const quotes = () => (supabase.from("agent_quotes" as any) as any);
+// agent_quotes is newer than the generated types, so it is reached untyped.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const quotes = () => (supabase as any).from("agent_quotes");
+
+type Person = { id: string; full_name: string; avatar_url: string | null };
+type TripRef = { id: string; title: string };
 
 export interface QuoteWithPeople extends AgentQuote {
-  agent: { id: string; full_name: string; avatar_url: string | null } | null;
-  traveller: { id: string; full_name: string; avatar_url: string | null } | null;
-  trip: { id: string; title: string } | null;
+  agent: Person | null;
+  traveller: Person | null;
+  trip: TripRef | null;
 }
 
 async function withPeople(rows: AgentQuote[]): Promise<QuoteWithPeople[]> {
@@ -18,10 +22,10 @@ async function withPeople(rows: AgentQuote[]): Promise<QuoteWithPeople[]> {
   const tripIds = [...new Set(rows.map((r) => r.trip_id).filter(Boolean))] as string[];
   const [{ data: members }, { data: trips }] = await Promise.all([
     supabase.from("members").select("id, full_name, avatar_url").in("id", memberIds),
-    tripIds.length ? supabase.from("trips").select("id, title").in("id", tripIds) : Promise.resolve({ data: [] as any[] }),
+    tripIds.length ? supabase.from("trips").select("id, title").in("id", tripIds) : Promise.resolve({ data: [] as TripRef[] }),
   ]);
-  const byId = new Map((members ?? []).map((m: any) => [m.id, m]));
-  const tripById = new Map((trips ?? []).map((t: any) => [t.id, t]));
+  const byId = new Map<string, Person>((members ?? []).map((m: Person) => [m.id, m]));
+  const tripById = new Map<string, TripRef>((trips ?? []).map((t: TripRef) => [t.id, t]));
   return rows.map((r) => ({
     ...r,
     total_price: Number(r.total_price),
@@ -120,7 +124,7 @@ export async function startDepositPayment(quote: Pick<AgentQuote, "id">, userId:
     // supabase-js hides the function's JSON error behind a generic message.
     let message = error.message;
     try {
-      const body = await (error as any).context?.json?.();
+      const body = await (error as { context?: { json?: () => Promise<{ error?: string }> } }).context?.json?.();
       if (body?.error) message = body.error;
     } catch {
       // keep the generic message
