@@ -33,7 +33,7 @@ export const DASHBOARD_MENU: { title: string; items: Item[] }[] = [
     items: [
       { id: "trips", label: "My trips", icon: FileText, hint: "Trips you've shared or planned with AI" },
       { id: "bookings", label: "My bookings", icon: Ticket, hint: "Your tickets, stays and tours, kept private" },
-      { id: "quotes", label: "Quotes & deposits", icon: Receipt, hint: "Quotes from travel agents and the deposits paid on them" },
+      { id: "quotes", label: "Quotes & deposits", icon: Receipt, hint: "Quotes you get or send, and the deposits paid on them" },
       { id: "inquiries", label: "Trip inquiries", icon: MessageSquare, hint: "Questions about your trips" },
       { id: "favorites", label: "Favourites", icon: Heart, hint: "Trips you've saved" },
       { id: "reviews", label: "Experience reports", icon: ClipboardList, hint: "Report on places you've been" },

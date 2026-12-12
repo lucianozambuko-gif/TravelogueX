@@ -25,7 +25,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { BOOKING_PARTNERS } from "@/lib/affiliates";
 import { formatMoney } from "@/lib/consultancyPricing";
 import {
-  COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, CREATOR_TIERS, SOCIAL_PLATFORMS, creatorLinks, formatFollowers,
+  COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, CREATOR_TIERS, MAX_SHARE_PCT, SOCIAL_PLATFORMS, shareFor, creatorLinks, formatFollowers,
   getSocialPlatform, type SocialPlatformId,
 } from "@/lib/creatorProgram";
 import {
@@ -325,7 +325,7 @@ const CobrandSection = ({ profile }: { profile: CreatorProfile }) => {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="text-sm">
           <span className="flex items-center gap-1 font-semibold text-foreground">
-            <Handshake className="h-4 w-4 text-accent" /> Co-brand with TravelogueX (+{COBRANDING_BONUS_PCT} points on your share)
+            <Handshake className="h-4 w-4 text-accent" /> Co-brand with TravelogueX (+{COBRANDING_BONUS_PCT} points on your share, up to {MAX_SHARE_PCT}%)
             {profile.cobranding && <Badge className="ml-1 bg-emerald-600 text-[10px] text-white">On</Badge>}
           </span>
           <span className="block text-xs text-muted-foreground">
@@ -593,7 +593,7 @@ const CreatorStudioTab = ({ member, onMemberUpdated, goTo }: Props) => {
 
           {next ? (
             <div className="space-y-3 rounded-lg bg-muted/50 p-3">
-              <p className="text-sm font-semibold text-foreground">Next: {next.name} ({next.basePct}%{cobranding ? ` + ${COBRANDING_BONUS_PCT}%` : ""})</p>
+              <p className="text-sm font-semibold text-foreground">Next: {next.name} ({shareFor(next.basePct, cobranding)}%)</p>
               <div>
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>Reach {formatFollowers(stats?.reach ?? 0)} of {formatFollowers(next.minReach)}</span>

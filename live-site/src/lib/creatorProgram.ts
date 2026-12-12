@@ -25,6 +25,12 @@ export const CREATOR_TIERS: CreatorTier[] = [
 ];
 
 export const COBRANDING_BONUS_PCT = 5;
+/** No creator's share goes above this, co-branding included (decided 12 Dec 2026). */
+export const MAX_SHARE_PCT = 60;
+
+/** A creator's share for a tier, with the co-branding bonus, never above MAX_SHARE_PCT. */
+export const shareFor = (basePct: number, cobranding: boolean): number =>
+  Math.min(basePct + (cobranding ? COBRANDING_BONUS_PCT : 0), MAX_SHARE_PCT);
 export const COMMUNITY_MEMBER_WEIGHT = 10;
 export const REFERRAL_WINDOW_DAYS = 30;
 export const REFERRAL_EARNING_MONTHS = 12;

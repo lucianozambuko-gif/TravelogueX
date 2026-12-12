@@ -3,7 +3,7 @@ import {
   COBRAND_TERMS_VERSION, PARTNER_TERMS_VERSION, cobrandTermsSections, hasCurrentConsent, partnerTermsSections,
   termsSummaryLines,
 } from "@/lib/partnerTerms";
-import { COBRANDING_BONUS_PCT, CREATOR_TIERS } from "@/lib/creatorProgram";
+import { COBRANDING_BONUS_PCT, CREATOR_TIERS, MAX_SHARE_PCT, shareFor } from "@/lib/creatorProgram";
 
 const payout = { minWithdrawal: 50, processingDays: 5, methods: ["eft", "paypal"] };
 const undecided = { holdingPeriod: null, payoutSchedule: null, fullTermsUrl: null };
@@ -42,6 +42,16 @@ describe("partner terms summary", () => {
     const text = termsSummaryLines(cobrandTermsSections()).join("\n");
     expect(text).toContain(`${COBRANDING_BONUS_PCT} percentage points`);
     expect(text).toContain("turn co-branding off at any time");
+    expect(text).toContain(`never more than ${MAX_SHARE_PCT}%`);
+  });
+
+  it("never lets a share go above 60%, co-branding included", () => {
+    expect(MAX_SHARE_PCT).toBe(60);
+    expect(shareFor(30, true)).toBe(35);
+    expect(shareFor(50, true)).toBe(55);
+    expect(shareFor(60, true)).toBe(60);
+    expect(shareFor(60, false)).toBe(60);
+    expect(Math.max(...CREATOR_TIERS.map((t) => shareFor(t.basePct, true)))).toBe(MAX_SHARE_PCT);
   });
 
   it("labels each recorded line with its section", () => {

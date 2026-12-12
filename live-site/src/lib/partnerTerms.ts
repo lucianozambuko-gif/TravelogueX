@@ -6,12 +6,12 @@
  * AND in partner_terms_current() (a new migration): everyone is asked to agree again.
  */
 import {
-  COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, CREATOR_TIERS, REFERRAL_EARNING_MONTHS, REFERRAL_WINDOW_DAYS,
+  COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, CREATOR_TIERS, MAX_SHARE_PCT, REFERRAL_EARNING_MONTHS, REFERRAL_WINDOW_DAYS,
 } from "@/lib/creatorProgram";
 import { formatMoney } from "@/lib/consultancyPricing";
 
-export const PARTNER_TERMS_VERSION = "2026-12-11";
-export const COBRAND_TERMS_VERSION = "2026-12-11";
+export const PARTNER_TERMS_VERSION = "2026-12-12";
+export const COBRAND_TERMS_VERSION = "2026-12-12";
 
 /**
  * Payout rules TravelogueX decided (11 Dec 2026: earnings held one month, paid monthly). If a value is set
@@ -124,7 +124,7 @@ export function cobrandTermsSections(): TermsSection[] {
       title: "What TravelogueX does",
       points: [
         "Shows a TravelogueX Partner badge on your public profile.",
-        `Adds ${COBRANDING_BONUS_PCT} percentage points to your share (for example ${CREATOR_TIERS[0].basePct}% becomes ${CREATOR_TIERS[0].basePct + COBRANDING_BONUS_PCT}%) on earnings recorded while co-branding is on.`,
+        `Adds ${COBRANDING_BONUS_PCT} percentage points to your share (for example ${CREATOR_TIERS[0].basePct}% becomes ${CREATOR_TIERS[0].basePct + COBRANDING_BONUS_PCT}%) on earnings recorded while co-branding is on. Your share is never more than ${MAX_SHARE_PCT}%, so at ${CREATOR_TIERS[CREATOR_TIERS.length - 1].name} it stays at ${MAX_SHARE_PCT}%.`,
       ],
     },
     {
