@@ -91,7 +91,7 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
     features: [
       "Everything in Creator & Agent",
       "3 priority listing slots (6 countries, 6 trip types)",
-      "Company portal for listings and leads (coming soon)",
+      "Company listings in the community tourism directory",
       "Marketing help: homepage and social media features",
       "Verified business badge and priority support",
     ],

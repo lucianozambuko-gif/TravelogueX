@@ -27,7 +27,7 @@ const ACTIONS: Record<string, { label: string; section?: DashboardSection; to?: 
     { label: "Set up consultancy", section: "consultancy" },
   ],
   tourism_company: [
-    { label: "List a community-based experience", to: "/community-tourism" },
+    { label: "List a community-based experience", section: "listings" },
     { label: "Share a trip you run", to: "/trip/new" },
     { label: "Get a priority listing", section: "subscription" },
   ],

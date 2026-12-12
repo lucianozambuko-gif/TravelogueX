@@ -102,7 +102,7 @@ export const PackageUpgradeConfirmDialog = ({
     immediateChanges.push({
       label: "Business support starts",
       description:
-        "Our team contacts you to plan your homepage and social media features, and you get the company portal as soon as it opens.",
+        "Our team contacts you to plan your homepage and social media features. You can add your company listings from your dashboard straight away.",
     });
   }
   if (planType === "bundle") {

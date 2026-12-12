@@ -20,6 +20,8 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { COUNTRY_CODES } from "@/lib/countryCodes";
 import { useCbtListings, tierRank, type CBTListing, type Tier } from "@/hooks/useCbtListings";
+import { regionForCountryName } from "@/lib/countryRegions";
+import { categoryLabel } from "@/lib/companyListings";
 
 type TierFilter = "all" | Tier;
 
@@ -313,10 +315,10 @@ const CommunityTourismPage = () => {
           <section className="mx-auto max-w-3xl px-4 py-16 text-center">
             <p className="font-medium">No community projects are listed yet.</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              We're adding village cooperatives, women-led ventures and local operators. Run one? Ask us to list it.
+              We're adding village cooperatives, women-led ventures and local operators. Run one? Add it from your dashboard and our team will check it.
             </p>
             <Button asChild variant="outline" className="mt-4 rounded-full">
-              <Link to="/dashboard?section=support">Ask to list your project</Link>
+              <Link to="/dashboard?section=listings">List your project</Link>
             </Button>
           </section>
         )}
@@ -341,13 +343,13 @@ const CommunityTourismPage = () => {
                 Run a community project? Reach more travellers.
               </h2>
               <p className="mt-2 text-muted-foreground">
-                Community listings are always visible. Featured and Premium tiers boost placement
-                across the directory and discovery pages.
+                Tourism companies add their projects from the dashboard. Our team checks each one
+                before it goes live. Featured and Premium tiers boost placement across the directory.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg" className="rounded-full">
-                <Link to="/dashboard?section=support">Ask to list your project</Link>
+                <Link to="/dashboard?section=listings">List your project</Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="rounded-full">
                 <Link to="/subscription">See visibility tiers</Link>
@@ -408,7 +410,7 @@ function DiscoveryCard({ listing, gold }: { listing: CBTListing; gold?: boolean 
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         <img
           src={listing.image ?? undefined}
-          alt={`${listing.name} — community tourism project in ${listing.city}, ${country}`}
+          alt={`${listing.name}, community tourism project in ${listing.city ? `${listing.city}, ` : ""}${country}`}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
@@ -426,9 +428,10 @@ function DiscoveryCard({ listing, gold }: { listing: CBTListing; gold?: boolean 
         </div>
       </div>
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="font-display text-lg font-semibold leading-tight">{listing.name}</h3>
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-accent">{categoryLabel(listing.category)}</p>
+        <h3 className="mt-1 font-display text-lg font-semibold leading-tight">{listing.name}</h3>
         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-          <MapPin className="h-3 w-3" /> {listing.city}, {country}
+          <MapPin className="h-3 w-3" /> {listing.city ? `${listing.city}, ${country}` : country}
         </p>
         <p className="mt-3 line-clamp-3 text-sm text-muted-foreground font-body">
           {listing.description}
@@ -440,6 +443,16 @@ function DiscoveryCard({ listing, gold }: { listing: CBTListing; gold?: boolean 
               className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
             >
               Contact project <ArrowUpRight className="h-4 w-4" />
+            </a>
+          )}
+          {listing.website && (
+            <a
+              href={listing.website}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
+            >
+              Website <ArrowUpRight className="h-4 w-4" />
             </a>
           )}
           {listing.phone && <span className="text-muted-foreground">{listing.phone}</span>}
@@ -482,7 +495,7 @@ function countryName(value: string): string {
 }
 
 function countryRegion(value: string): string {
-  return REGION_MAP[countryCode(value)] ?? "Other";
+  return REGION_MAP[countryCode(value)] ?? regionForCountryName(countryName(value)) ?? "Other";
 }
 
 function groupByRegion(items: CBTListing[]): Record<string, number> {

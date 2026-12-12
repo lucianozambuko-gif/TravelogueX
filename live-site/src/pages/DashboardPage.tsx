@@ -52,6 +52,7 @@ import { MEMBER_COLUMNS } from "@/lib/dbColumns";
 import { useMyPlan } from "@/hooks/usePlan";
 import SupportTab from "@/components/dashboard/SupportTab";
 import BusinessTab from "@/components/dashboard/BusinessTab";
+import CompanyListingsTab from "@/components/dashboard/CompanyListingsTab";
 import { useFormatFromEur, useCurrency } from "@/contexts/CurrencyContext";
 import { getClassificationLabel } from "@/lib/mockData";
 import {
@@ -667,7 +668,7 @@ const DashboardPage = () => {
               ...(member.profile_category === "travel_blogger" || member.profile_category === "travel_agent" || planRank >= 2
                 ? []
                 : (["creator", "payouts"] as DashboardSection[])),
-              ...(member.profile_category === "tourism_company" || planRank >= 3 ? [] : (["business"] as DashboardSection[])),
+              ...(member.profile_category === "tourism_company" || planRank >= 3 ? [] : (["business", "listings"] as DashboardSection[])),
             ]}
           />
 
@@ -1053,6 +1054,7 @@ const DashboardPage = () => {
             {section === "security" && <PasswordChangeCard autoFocus={focusParam === "password"} />}
             {section === "support" && <SupportTab />}
             {section === "business" && <BusinessTab goTo={goTo} />}
+            {section === "listings" && <CompanyListingsTab />}
           </main>
         </div>
         </>
