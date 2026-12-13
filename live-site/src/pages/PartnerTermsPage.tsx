@@ -3,7 +3,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { formatMoney } from "@/lib/consultancyPricing";
 import {
-  COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, CREATOR_TIERS, REFERRAL_EARNING_MONTHS, REFERRAL_WINDOW_DAYS,
+  COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, CREATOR_TIERS, MAX_SHARE_PCT, REFERRAL_EARNING_MONTHS, REFERRAL_WINDOW_DAYS,
   formatFollowers,
 } from "@/lib/creatorProgram";
 import { PARTNER_PAYOUT_RULES, PARTNER_TERMS_VERSION } from "@/lib/partnerTerms";
@@ -108,7 +108,7 @@ const PartnerTermsPage = () => {
 
           <Section n={8} title="Co-branding (optional)">
             <p>Co-branding is a separate choice with its own agreement. While it is on, you show the TravelogueX Partner badge or name and your TravelogueX link in the bio of at least one social account you added, and we show a TravelogueX Partner badge on your profile.</p>
-            <p>Earnings recorded while co-branding is on get {COBRANDING_BONUS_PCT} extra percentage points (for example {CREATOR_TIERS[0].basePct}% becomes {CREATOR_TIERS[0].basePct + COBRANDING_BONUS_PCT}%). You can turn it off at any time; earnings already recorded keep the extra points. If the badge or link is not in your bio, we may pause your partner account until it is.</p>
+            <p>Earnings recorded while co-branding is on get {COBRANDING_BONUS_PCT} extra percentage points (for example {CREATOR_TIERS[0].basePct}% becomes {CREATOR_TIERS[0].basePct + COBRANDING_BONUS_PCT}%), up to {MAX_SHARE_PCT}% in total. You can turn it off at any time; earnings already recorded keep the extra points. If the badge or link is not in your bio, we may pause your partner account until it is.</p>
           </Section>
 
           <Section n={9} title="What others see and what we keep">

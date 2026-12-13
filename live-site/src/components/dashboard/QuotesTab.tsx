@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { startDepositPayment, useMyQuotes, useUpdateQuote, type QuoteWithPeople } from "@/hooks/useAgentQuotes";
+import { startDepositPayment, useCanSendQuotes, useMyQuotes, useUpdateQuote, type QuoteWithPeople } from "@/hooks/useAgentQuotes";
 import { canPayDeposit, formatRand, quoteErrorMessage, statusInfo } from "@/lib/agentQuotes";
 import { formatDay } from "@/lib/formatDay";
 
@@ -161,6 +161,7 @@ const QuoteCard = ({ q, viewer }: { q: QuoteWithPeople; viewer: "agent" | "trave
 };
 
 const QuotesTab = ({ memberId }: { memberId: string }) => {
+  const { data: canQuote = false } = useCanSendQuotes();
   const { data, isLoading } = useMyQuotes(memberId);
   const [params, setParams] = useSearchParams();
 
@@ -193,8 +194,15 @@ const QuotesTab = ({ memberId }: { memberId: string }) => {
         <FileText className="h-6 w-6 text-muted-foreground mx-auto mb-3" />
         <p className="text-sm text-muted-foreground font-body">No quotes yet.</p>
         <p className="text-xs text-muted-foreground font-body mt-1 max-w-sm mx-auto">
-          Ask a travel agent about one of their organised trips. When they send you a quote, you can pay the deposit here.
+          {canQuote
+            ? "When a traveller messages you, open Trip inquiries and press Send a quote. Quotes you send, and the deposits paid on them, show here."
+            : "Ask a travel agent about one of their organised trips. When they send you a quote, you can pay the deposit here."}
         </p>
+        {canQuote && (
+          <Button asChild variant="outline" size="sm" className="mt-4 font-body text-xs">
+            <Link to="/dashboard?section=inquiries">Open Trip inquiries</Link>
+          </Button>
+        )}
       </div>
     );
   }

@@ -25,6 +25,7 @@ import { addTripStats } from "@/lib/memberStats";
 import type { DbMember } from "@/hooks/useMembers";
 import TripCard from "@/components/TripCard";
 import QuotesTab from "@/components/dashboard/QuotesTab";
+import FreeWeekPlanCard from "@/components/dashboard/FreeWeekPlanCard";
 import MemberAvatar from "@/components/MemberAvatar";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -753,6 +754,7 @@ const DashboardPage = () => {
             </Link>
           </div>
         )}
+        {isPaidUser && !activeSubscription && <FreeWeekPlanCard />}
         {isPaidUser && activeSubscription && (
           <div className="bg-accent/5 border border-accent/20 rounded-lg p-4">
             <div className="flex items-center justify-between">
@@ -959,6 +961,7 @@ const DashboardPage = () => {
             </Link>
           </div>
         )}
+        {isPaidUser && !activeSubscription && <FreeWeekPlanCard />}
         {isPaidUser && activeSubscription && (
           <div className="bg-accent/5 border border-accent/20 rounded-lg p-4">
             <div className="flex items-center justify-between">
