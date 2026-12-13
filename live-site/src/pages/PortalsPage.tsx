@@ -6,7 +6,7 @@ import PageBanner from "@/components/PageBanner";
 import { Button } from "@/components/ui/button";
 import { PORTALS } from "@/lib/portals";
 import {
-  CREATOR_TIERS, COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, REFERRAL_EARNING_MONTHS, formatFollowers,
+  CREATOR_TIERS, COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, MAX_SHARE_PCT, REFERRAL_EARNING_MONTHS, formatFollowers, shareFor,
 } from "@/lib/creatorProgram";
 import { usePortalCounts } from "@/hooks/useCreator";
 import { useAuth } from "@/contexts/AuthContext";
@@ -172,7 +172,7 @@ const PortalsPage = () => {
                     <td className="p-3 text-muted-foreground">
                       {t.minRevenue90d === 0 ? "None" : `${zar(t.minRevenue90d)}+`}
                     </td>
-                    <td className="p-3 font-semibold text-accent">{t.basePct}% <span className="text-xs font-normal text-muted-foreground">(+{COBRANDING_BONUS_PCT}% co-branded)</span></td>
+                    <td className="p-3 font-semibold text-accent">{t.basePct}% <span className="text-xs font-normal text-muted-foreground">{shareFor(t.basePct, true) > t.basePct ? `(${shareFor(t.basePct, true)}% co-branded)` : "(the top share)"}</span></td>
                   </tr>
                 ))}
               </tbody>
@@ -181,7 +181,7 @@ const PortalsPage = () => {
           <ul className="mt-4 grid gap-2 md:grid-cols-2 text-xs text-muted-foreground font-body">
             <li className="flex gap-2"><BadgeCheck className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Reach</strong> = your verified followers on every platform, plus {COMMUNITY_MEMBER_WEIGHT} for each member you bring onto TravelogueX (a member who joins is worth more than a passive follower).</span></li>
             <li className="flex gap-2"><TrendingUp className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Fair rule:</strong> you need both the reach and the income for a tier. A big following alone does not raise your share; it has to bring in bookings and members.</span></li>
-            <li className="flex gap-2"><Handshake className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Co-branding +{COBRANDING_BONUS_PCT}%:</strong> show the TravelogueX Partner badge and link in your bio, and we feature you as a partner on your profile.</span></li>
+            <li className="flex gap-2"><Handshake className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Co-branding +{COBRANDING_BONUS_PCT}%:</strong> show the TravelogueX Partner badge and link in your bio, and we feature you as a partner on your profile. Your share is never more than {MAX_SHARE_PCT}% in total.</span></li>
             <li className="flex gap-2"><Users className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Members you bring</strong> earn you your share of their Premium and priority listing payments for {REFERRAL_EARNING_MONTHS} months.</span></li>
           </ul>
 
@@ -189,8 +189,8 @@ const PortalsPage = () => {
             <p className="font-semibold text-foreground">Example</p>
             <p className="mt-1 text-muted-foreground">
               A blogger with 80K verified Instagram followers whose links brought in {zar(exampleGross)} of commission last quarter sits in the{" "}
-              <strong className="text-foreground">{examplePro.name}</strong> tier. With co-branding on, they keep {examplePro.basePct + COBRANDING_BONUS_PCT}%:
-              {" "}{zar(exampleGross * (examplePro.basePct + COBRANDING_BONUS_PCT) / 100)} paid to their wallet, and TravelogueX keeps the rest to run the platform.
+              <strong className="text-foreground">{examplePro.name}</strong> tier. With co-branding on, they keep {shareFor(examplePro.basePct, true)}%:
+              {" "}{zar(exampleGross * shareFor(examplePro.basePct, true) / 100)} paid to their wallet, and TravelogueX keeps the rest to run the platform.
             </p>
           </div>
 
