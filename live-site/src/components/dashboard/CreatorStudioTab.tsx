@@ -380,7 +380,7 @@ const CobrandSection = ({ profile }: { profile: CreatorProfile }) => {
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm">
                 <p>The TravelogueX Partner badge comes off your profile, and you can take the link out of your bio.</p>
-                <p>Earnings recorded from now on use your normal share, {COBRANDING_BONUS_PCT} points lower. Earnings already recorded keep the extra {COBRANDING_BONUS_PCT} points.</p>
+                <p>Earnings recorded from now on use your normal share, without the extra {COBRANDING_BONUS_PCT} points. Earnings already recorded keep them.</p>
                 <p>You can turn it on again later.</p>
               </div>
             </AlertDialogDescription>
