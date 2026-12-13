@@ -73,7 +73,7 @@ describe("partner terms summary", () => {
   });
 
   it("keeps versions in step with the migration", () => {
-    expect(PARTNER_TERMS_VERSION).toBe("2026-12-11");
-    expect(COBRAND_TERMS_VERSION).toBe("2026-12-11");
+    expect(PARTNER_TERMS_VERSION).toBe("2026-12-12");
+    expect(COBRAND_TERMS_VERSION).toBe("2026-12-12");
   });
 });
