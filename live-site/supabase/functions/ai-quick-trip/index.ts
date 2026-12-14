@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { DEFAULT_GEMINI_MODEL, fallbackModelsFromEnv, geminiFetch } from "../_shared/geminiFetch.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,74 +16,7 @@ const corsHeaders = {
  * for the full AI Trip Builder.
  */
 
-// ─── Gemini call with retries and model fallback ─────────────────────
-// Google's Gemini API fails in two ways we must survive:
-//   • 404: a model was retired → move to the next model straight away.
-//   • 429 / 500 / 503 / 504 or a network error: the model is busy
-//     ("This model is currently experiencing high demand") → wait briefly,
-//     retry, then move to the next model, which has its own capacity.
-// Every attempt respects an overall time budget so the edge function answers
-// before the platform kills it. The caller gets the last response (or a
-// synthetic 503) and turns it into a friendly message with aiErrorResponse().
-const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-const GEMINI_FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite"];
-const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504]);
-
-interface GeminiFetchOptions {
-  /** Attempts per model for busy/temporary errors (default 2). */
-  attemptsPerModel?: number;
-  /** Total time budget for all attempts, in ms. */
-  budgetMs: number;
-  /** Timeout of one attempt, in ms. */
-  attemptTimeoutMs: number;
-}
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function geminiFetch(model: string, init: RequestInit, opts: GeminiFetchOptions): Promise<Response> {
-  const models = [model, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== model)];
-  const attempts = opts.attemptsPerModel ?? 2;
-  const deadline = Date.now() + opts.budgetMs;
-  let last: Response | undefined;
-
-  for (const m of models) {
-    for (let i = 0; i < attempts; i++) {
-      const remaining = deadline - Date.now();
-      if (remaining < 1500) {
-        console.warn("Gemini: time budget used up, giving up");
-        return last ?? syntheticBusy();
-      }
-      const body = JSON.parse(init.body as string);
-      body.model = m;
-      try {
-        const res = await fetch(GEMINI_URL, {
-          ...init,
-          body: JSON.stringify(body),
-          signal: AbortSignal.timeout(Math.min(opts.attemptTimeoutMs, remaining)),
-        });
-        if (res.ok) return res;
-        if (res.status === 404) {
-          console.warn(`Gemini model ${m} unavailable (404), trying the next model`);
-          await res.body?.cancel();
-          break; // next model
-        }
-        if (!RETRYABLE_STATUS.has(res.status)) return res; // bad key, bad request… retrying won't help
-        const detail = await res.text();
-        console.warn(`Gemini model ${m} attempt ${i + 1} failed: ${res.status} ${detail.slice(0, 300)}`);
-        last = new Response(detail, { status: res.status, headers: res.headers });
-      } catch (e) {
-        console.warn(`Gemini model ${m} attempt ${i + 1} network/timeout error:`, e instanceof Error ? e.message : e);
-        last = syntheticBusy();
-      }
-      if (i < attempts - 1) await sleep(600 * (i + 1) + Math.floor(Math.random() * 400));
-    }
-  }
-  return last ?? syntheticBusy();
-}
-
-function syntheticBusy(): Response {
-  return new Response(JSON.stringify({ error: { code: 503, message: "Gemini unreachable" } }), { status: 503 });
-}
+// Gemini calls (retries + backup models) live in ../_shared/geminiFetch.ts.
 
 /** Turn a failed Gemini response into a clear message + stable code for the app. */
 async function aiErrorResponse(fn: string, res: Response): Promise<Response> {
@@ -144,7 +78,7 @@ serve(async (req) => {
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
-    const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash";
+    const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || DEFAULT_GEMINI_MODEL;
 
     const systemPrompt = `You generate SHORT travel teasers for a passionate-traveler directory. Your output is intentionally limited — a free preview that hints at a great trip without giving the full plan away.
 
@@ -213,7 +147,14 @@ Never include costs, prices, accommodation names, transport bookings, day-by-day
         ],
         tool_choice: { type: "function", function: { name: "suggest_quick_trip" } },
       }),
-    }, { budgetMs: 40_000, attemptTimeoutMs: 20_000 });
+    }, {
+      label: "ai-quick-trip",
+      budgetMs: 45_000,
+      attemptTimeoutMs: 20_000,
+      attemptsPerModel: 2,
+      minAttemptMs: 5_000,
+      fallbackModels: fallbackModelsFromEnv(Deno.env.get("GEMINI_FALLBACK_MODELS")),
+    });
 
     if (!response.ok) return await aiErrorResponse("ai-quick-trip", response);
 
