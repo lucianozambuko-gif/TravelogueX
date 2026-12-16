@@ -52,7 +52,7 @@ const TripInquiryDialog = ({ tripId, tripTitle, tripAuthorMemberId, tripAuthorNa
       toast({
         title: "Failed to send",
         description: err?.message?.includes("row-level security")
-          ? "You need an accepted connection with this member, or upgrade to premium."
+          ? "Trip questions come with a paid plan, and the trip has to be public."
           : err?.message || "Something went wrong",
         variant: "destructive",
       });

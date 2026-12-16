@@ -44,6 +44,9 @@ import PasswordChangeCard from "@/components/dashboard/PasswordChangeCard";
 import CreatorStudioTab from "@/components/dashboard/CreatorStudioTab";
 import CreatorPayoutsTab from "@/components/dashboard/CreatorPayoutsTab";
 import MyPortalTab from "@/components/dashboard/MyPortalTab";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { PORTALS } from "@/lib/portals";
+import { effectivePortal, isPortalId, readAdminPortalView, saveAdminPortalView } from "@/lib/portalView";
 import { getProfileCategoryLabel } from "@/lib/profileCategories";
 import { useMyTrips, useDeleteTrip } from "@/hooks/useTrips";
 import { useMyFavoriteTrips } from "@/hooks/useFavoriteTrips";
@@ -324,6 +327,18 @@ const DashboardPage = () => {
     focusParam === "password" ? "security"
     : sectionParam && ALL_SECTIONS.some((x) => x.id === sectionParam) ? sectionParam
     : "overview";
+  // Admins can view the dashboard as any portal (?portal=travel_agent, or the switch below).
+  const isAdmin = useIsAdmin();
+  const portalParam = searchParams.get("portal");
+  const [adminPortal, setAdminPortalState] = useState<string | null>(() => readAdminPortalView());
+  const setAdminPortal = (p: string | null) => {
+    setAdminPortalState(p);
+    saveAdminPortalView(p);
+  };
+  useEffect(() => {
+    if (isAdmin && isPortalId(portalParam) && portalParam !== adminPortal) setAdminPortal(portalParam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin, portalParam]);
   const goTo = (next: DashboardSection) => {
     const params = new URLSearchParams();
     if (next !== "overview") params.set("section", next);
@@ -389,6 +404,8 @@ const DashboardPage = () => {
   const { convert, format: fmtCcy, currency: displayCcy } = useCurrency();
   const { premium: premiumPrice, ready: premiumReady } = useSubscriptionPackages();
   const { rank: planRank } = useMyPlan();
+  // The portal this dashboard shows: the member's own, or the one an admin chose to view.
+  const portal = effectivePortal(member?.profile_category, isAdmin, adminPortal);
 
   // Shield rating
   const [avgRating, setAvgRating] = useState<number>(0);
@@ -612,6 +629,23 @@ const DashboardPage = () => {
           </div>
         ) : (
         <>
+        {isAdmin && (
+          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent/5 p-3 text-sm" data-testid="admin-portal-switch">
+            <span className="font-semibold text-foreground">Admin: view the dashboard as</span>
+            {PORTALS.map((p) => (
+              <Button
+                key={p.id}
+                size="sm"
+                variant={portal === p.id ? "default" : "outline"}
+                className={portal === p.id ? "bg-accent text-accent-foreground hover:bg-gold-dark" : ""}
+                onClick={() => setAdminPortal(p.id === member.profile_category ? null : p.id)}
+              >
+                {p.name}
+              </Button>
+            ))}
+            <span className="text-xs text-muted-foreground">Only your view changes. Your own account stays {getProfileCategoryLabel(member.profile_category)}.</span>
+          </div>
+        )}
         {/* Header: photo banner */}
         <div className="relative mb-6 overflow-hidden rounded-2xl">
           <img
@@ -645,7 +679,7 @@ const DashboardPage = () => {
                   {isPaidUser ? <><Crown className="h-3 w-3 mr-1" /> Subscriber</> : "Free Member"}
                 </Badge>
                 <button type="button" onClick={() => goTo("portal")}>
-                  <Badge variant="outline" className="border-white/40 text-white hover:bg-white/10">{getProfileCategoryLabel(member.profile_category)} portal</Badge>
+                  <Badge variant="outline" className="border-white/40 text-white hover:bg-white/10">{getProfileCategoryLabel(portal)} portal{portal !== member.profile_category ? " (admin view)" : ""}</Badge>
                 </button>
                 {member.status === "suspended" && <Badge variant="destructive">Suspended</Badge>}
               </div>
@@ -666,7 +700,7 @@ const DashboardPage = () => {
             badges={{ inquiries: realtimeUnread, groups: (realtimeUnread || unreadMessages) }}
             darkMode={darkMode}
             onToggleDark={() => setDarkMode(!darkMode)}
-            hidden={[
+            hidden={isAdmin ? [] : [
               ...(member.profile_category === "travel_blogger" || member.profile_category === "travel_agent" || planRank >= 2
                 ? []
                 : (["creator", "payouts"] as DashboardSection[])),
@@ -726,7 +760,7 @@ const DashboardPage = () => {
         <div>
                   <h2 className="font-display text-lg font-semibold text-foreground mb-3">What would you like to do?</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                    {member.profile_category === "travel_blogger"
+                    {portal === "travel_blogger"
                       ? actionCard({ section: "creator", icon: Megaphone, title: "Creator Studio", text: "Your links, followers, tier and earnings.", highlight: true })
                       : actionCard({ section: "portal", icon: DoorOpen, title: "My portal", text: "What your portal gives you and how you earn." })}
                     {actionCard({ to: "/trip/new", icon: Plus, title: "Share a trip", text: "Add a trip report for other travellers.", highlight: true })}
@@ -776,7 +810,13 @@ const DashboardPage = () => {
               </div>
             )}
 
-            {section === "portal" && <MyPortalTab category={member.profile_category} goTo={goTo} />}
+            {section === "portal" && (
+              <MyPortalTab
+                category={portal}
+                goTo={goTo}
+                adminSwitch={isAdmin ? (p) => setAdminPortal(p === member.profile_category ? null : p) : undefined}
+              />
+            )}
             {section === "creator" && (
               <CreatorStudioTab
                 member={member}

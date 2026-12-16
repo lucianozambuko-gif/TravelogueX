@@ -21,7 +21,7 @@ export function useMyMember() {
       if (!user) return null;
       const { data } = await supabase
         .from("members")
-        .select("id, full_name, avatar_url")
+        .select("id, full_name, avatar_url, profile_category")
         .eq("user_id", user.id)
         .maybeSingle();
       return data;

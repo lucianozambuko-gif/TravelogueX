@@ -117,7 +117,7 @@ const TripInquiriesTab = ({ memberId }: { memberId: string }) => {
             return (
               <div key={key} className="bg-card border border-border rounded-lg hover:border-accent/40 transition-colors">
               <Link
-                to="/messages"
+                to={`/messages?to=${sender.id}`}
                 className="block p-4"
               >
                 {trip && (
@@ -177,7 +177,7 @@ const TripInquiriesTab = ({ memberId }: { memberId: string }) => {
             return (
               <div key={key} className="bg-card border border-border rounded-lg hover:border-accent/40 transition-colors">
               <Link
-                to="/messages"
+                to={`/messages?to=${sender.id}`}
                 className="block p-4"
               >
                 <div className="flex items-start justify-between gap-3">

@@ -10,6 +10,7 @@ import {
 } from "@/lib/creatorProgram";
 import { usePortalCounts } from "@/hooks/useCreator";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { formatMoney } from "@/lib/consultancyPricing";
 
 const zar = (n: number) => formatMoney(n, "ZAR");
@@ -24,6 +25,7 @@ const STEPS = [
 const PortalsPage = () => {
   const { data: counts } = usePortalCounts();
   const { user } = useAuth();
+  const isAdmin = useIsAdmin();
   // The account type is picked once at sign-up and can't be switched afterwards.
   const joinHref = (id: string) => `/register?portal=${id}`;
 
@@ -96,6 +98,11 @@ const PortalsPage = () => {
                       {!user && (
                         <Link to={joinHref(p.id)}>
                           <Button className="w-full bg-accent text-accent-foreground hover:bg-gold-dark">{p.cta}</Button>
+                        </Link>
+                      )}
+                      {isAdmin && (
+                        <Link to={`/dashboard?section=portal&portal=${p.id}`}>
+                          <Button variant="outline" className="w-full">Open this portal (admin)</Button>
                         </Link>
                       )}
                       {p.id === "travel_blogger" && (
