@@ -13,11 +13,12 @@ import {
   isSafePartnerUrl,
   type FlightPrice,
   type PartnerLink,
+  type Place as PlaceOption,
   type SearchInput,
   type SearchKind,
 } from "../../supabase/functions/_shared/partnerSearch";
 
-export type { FlightPrice, PartnerLink, SearchInput, SearchKind };
+export type { FlightPrice, PartnerLink, PlaceOption, SearchInput, SearchKind };
 export { CLICK_PARTNER };
 
 export type SearchFields = Partial<Omit<SearchInput, "kind">> & { kind: SearchKind };
@@ -125,4 +126,31 @@ export async function openFare(url: string, signedIn: boolean): Promise<void> {
   } else {
     window.location.assign(target);
   }
+}
+
+/** City and airport suggestions while a visitor types a place (empty when nothing matches). */
+export async function searchPlaces(term: string): Promise<PlaceOption[]> {
+  const t = term.trim();
+  if (t.length < 2) return [];
+  try {
+    const { data } = await supabase.functions.invoke("partner-search", { body: { action: "places", term: t } });
+    const list = (data as { places?: unknown } | null)?.places;
+    return Array.isArray(list)
+      ? (list as PlaceOption[]).filter((p) => /^[A-Z]{3}$/.test(p?.code ?? "") && typeof p?.name === "string").slice(0, 6)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Airline logo from Aviasales' public image service, by the airline's two-letter code. */
+export const airlineLogoUrl = (code: string) =>
+  /^[A-Z0-9]{2}$/.test(code) ? `https://pics.avs.io/64/64/${code}.png` : "";
+
+/** "2h 05m" from minutes, or "" when unknown. */
+export function formatDuration(minutes: number | null | undefined): string {
+  if (!minutes || minutes <= 0) return "";
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  return h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`;
 }

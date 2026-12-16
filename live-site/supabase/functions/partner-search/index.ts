@@ -11,7 +11,8 @@
 //
 // Open to signed-out visitors (verify_jwt = false). It never converts a link a visitor sends:
 // it builds the brand links itself from the search fields (see _shared/partnerSearch.ts). The
-// token stays here, on the server. A visitor can ask at most 30 times a minute, and answers are
+// token stays here, on the server. A visitor can search at most 30 times a minute (120 place
+// suggestions), and answers are
 // kept for 10 minutes so repeated searches don't reach Travelpayouts again.
 import {
   TP_LINKS_URL,
@@ -25,11 +26,13 @@ import {
   joinedBrands,
   linksRequestBody,
   pickConverted,
-  placeCodeFrom,
+  placeTerms,
+  placesFrom,
   pricesQuery,
   searchCandidates,
   type Candidate,
   type PartnerLink,
+  type Place,
   type SearchInput,
 } from "../_shared/partnerSearch.ts";
 
@@ -50,6 +53,7 @@ const TIMEOUT_MS = 8000;
 const CACHE_MS = 10 * 60 * 1000;
 const CACHE_MAX = 500;
 const PER_MINUTE = 30;
+const PLACES_PER_MINUTE = 120;
 
 const cache = new Map<string, { at: number; value: unknown }>();
 function cached<T>(key: string): T | undefined {
@@ -67,14 +71,16 @@ function remember(key: string, value: unknown) {
 }
 
 const hits = new Map<string, number[]>();
-function tooMany(req: Request): boolean {
+/** Searches allowed per visitor per minute; place suggestions (one per pause in typing) get more. */
+function tooMany(req: Request, bucket: string, limit: number): boolean {
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
+  const key = `${bucket}|${ip}`;
   const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
+  const recent = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
   recent.push(now);
-  hits.set(ip, recent);
+  hits.set(key, recent);
   if (hits.size > 5000) hits.clear();
-  return recent.length > PER_MINUTE;
+  return recent.length > limit;
 }
 
 async function fetchJson(url: string, init: RequestInit = {}): Promise<unknown> {
@@ -88,7 +94,8 @@ async function fetchJson(url: string, init: RequestInit = {}): Promise<unknown> 
       return null;
     }
     return await res.json();
-  } catch {
+  } catch (err) {
+    console.warn(`partner-search: ${new URL(url).pathname} failed: ${String((err as Error)?.name ?? err).slice(0, 60)}`);
     return null;
   } finally {
     clearTimeout(timer);
@@ -120,18 +127,32 @@ async function convert(candidates: Pick<Candidate, "url">[], subId: string | nul
   return out;
 }
 
-async function placeCode(term: string): Promise<{ code: string; name: string } | null> {
-  if (!term) return null;
-  const key = `place|${term.toLowerCase()}`;
-  const hit = cached<{ code: string; name: string } | null>(key);
-  if (hit !== undefined) return hit;
+/** Cities and airports matching one term (Travelpayouts' public place search, no token). */
+async function placeSearch(term: string): Promise<Place[]> {
+  const key = `places|${term.toLowerCase()}`;
+  const hit = cached<Place[]>(key);
+  if (hit) return hit;
   const params = new URLSearchParams({ term, locale: "en" });
   params.append("types[]", "city");
   params.append("types[]", "airport");
   const answer = await fetchJson(`${TP_PLACES_URL}?${params.toString()}`);
-  const found = placeCodeFrom(answer);
+  const found = placesFrom(answer, 6);
   if (answer) remember(key, found);
   return found;
+}
+
+/** The best city or airport for what a visitor typed, trying simpler forms of it if needed. */
+async function placeCode(typed: string): Promise<{ code: string; name: string } | null> {
+  for (const term of placeTerms(typed)) {
+    if (/^[A-Z]{3}$/.test(term)) {
+      const exact = (await placeSearch(term)).find((p) => p.code === term);
+      if (exact) return exact;
+      continue;
+    }
+    const first = (await placeSearch(term))[0];
+    if (first) return first;
+  }
+  return null;
 }
 
 async function withFlightCodes(i: SearchInput) {
@@ -149,14 +170,20 @@ async function withFlightCodes(i: SearchInput) {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
-  if (tooMany(req)) return json({ error: "Too many searches. Try again in a minute." }, 429);
-
   let body: Record<string, unknown> = {};
   try {
     body = await req.json();
   } catch {
     return json({ error: "Send the search as JSON" }, 400);
   }
+  if (body.action === "places") {
+    if (tooMany(req, "places", PLACES_PER_MINUTE)) return json({ places: [] });
+    const term = String(body.term ?? "").trim().slice(0, 60);
+    if (term.length < 2) return json({ places: [] });
+    return json({ places: await placeSearch(term) });
+  }
+
+  if (tooMany(req, "search", PER_MINUTE)) return json({ error: "Too many searches. Try again in a minute." }, 429);
   const action = body.action === "flight_prices" ? "flight_prices" : "link";
   let input = cleanSearchInput(body);
   if (!input) return json({ error: "Unknown search type" }, 400);

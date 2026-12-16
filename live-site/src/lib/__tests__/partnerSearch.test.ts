@@ -12,11 +12,13 @@ import {
   linksRequestBody,
   pickConverted,
   placeCodeFrom,
+  placeTerms,
+  placesFrom,
   pricesQuery,
   searchCandidates,
   type SearchInput,
 } from "../../../supabase/functions/_shared/partnerSearch";
-import { fareLinkWithSubId, linkFromAnswer } from "@/lib/partnerSearch";
+import { airlineLogoUrl, fareLinkWithSubId, formatDuration, linkFromAnswer } from "@/lib/partnerSearch";
 import { TRACKED_PARTNERS } from "@/lib/bookings";
 
 const base = (over: Partial<SearchInput> = {}): SearchInput => ({
@@ -162,6 +164,26 @@ describe("flights: places and fares", () => {
     expect(placeCodeFrom({})).toBeNull();
   });
 
+  it("lists cities and airports for suggestions, without repeats or countries", () => {
+    const list = placesFrom([
+      { type: "city", code: "JNB", name: "Johannesburg", country_name: "South Africa" },
+      { type: "airport", code: "JNB", name: "O. R. Tambo International Airport", city_name: "Johannesburg", country_name: "South Africa" },
+      { type: "airport", code: "JNB", name: "dup", country_name: "x" },
+      { type: "country", code: "ZA", name: "South Africa" },
+      { type: "city", code: "toolong", name: "x" },
+    ]);
+    expect(list).toEqual([
+      { code: "JNB", type: "city", name: "Johannesburg, South Africa" },
+      { code: "JNB", type: "airport", name: "O. R. Tambo International Airport, Johannesburg, South Africa" },
+    ]);
+  });
+
+  it("tries simpler forms of a typed place", () => {
+    expect(placeTerms("Paris, France")).toEqual(["Paris, France", "Paris"]);
+    expect(placeTerms("Johannesburg (JNB)")).toEqual(["Johannesburg (JNB)", "Johannesburg", "JNB"]);
+    expect(placeTerms("x")).toEqual([]);
+  });
+
   it("asks for round-trip fares in the chosen currency", () => {
     const qs = new URLSearchParams(pricesQuery(base({ kind: "flights", originCode: "JNB", destinationCode: "CPT", currency: "ZAR" }))!);
     expect(qs.get("origin")).toBe("JNB");
@@ -188,7 +210,7 @@ describe("flights: places and fares", () => {
       "USD",
     );
     expect(fares).toHaveLength(1);
-    expect(fares[0]).toMatchObject({ price: 2450, currency: "ZAR", airline: "FA", transfers: 0 });
+    expect(fares[0]).toMatchObject({ price: 2450, currency: "ZAR", airline: "FA", transfers: 0, durationMinutes: 250 });
     expect(fares[0].url).toBe("https://www.aviasales.com/search/JNB3012CPT02011?t=abc");
     expect(flightPricesFrom({ success: false, data: [] }, "USD")).toEqual([]);
   });
@@ -207,6 +229,14 @@ describe("website side", () => {
   it("adds the member's code to Travelpayouts fare links only", () => {
     expect(fareLinkWithSubId("https://tp.media/r?marker=1", "tx0123456789abcdef")).toContain("sub_id=tx0123456789abcdef");
     expect(fareLinkWithSubId("https://www.aviasales.com/search/x", "tx0123456789abcdef")).toBe("https://www.aviasales.com/search/x");
+  });
+
+  it("formats durations and airline logos", () => {
+    expect(formatDuration(125)).toBe("2h 05m");
+    expect(formatDuration(45)).toBe("45m");
+    expect(formatDuration(null)).toBe("");
+    expect(airlineLogoUrl("FA")).toBe("https://pics.avs.io/64/64/FA.png");
+    expect(airlineLogoUrl("<x>")).toBe("");
   });
 
   it("names every search kind in My bookings", () => {
