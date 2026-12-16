@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { DEFAULT_GEMINI_MODEL, fallbackModelsFromEnv, geminiFetch } from "../_shared/geminiFetch.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -250,73 +251,7 @@ function tripAdvisorSearchUrl(name: string): string {
 }
 
 
-// ─── Gemini call with retries and model fallback ─────────────────────
-// Google's Gemini API fails in two ways we must survive:
-//   • 404: a model was retired → move to the next model straight away.
-//   • 429 / 500 / 503 / 504 or a network error: the model is busy
-//     ("This model is currently experiencing high demand") → wait briefly,
-//     retry, then move to the next model, which has its own capacity.
-// Every attempt respects an overall time budget so the edge function answers
-// before the platform kills it. The caller gets the last response (or a
-// synthetic 503) and turns it into a friendly message with aiErrorResponse().
-const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-const GEMINI_FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite"];
-const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504]);
-
-interface GeminiFetchOptions {
-  /** Attempts per model for busy/temporary errors (default 2). */
-  attemptsPerModel?: number;
-  /** Total time budget for all attempts, in ms. */
-  budgetMs: number;
-  /** Timeout of one attempt, in ms. */
-  attemptTimeoutMs: number;
-}
-
-
-async function geminiFetch(model: string, init: RequestInit, opts: GeminiFetchOptions): Promise<Response> {
-  const models = [model, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== model)];
-  const attempts = opts.attemptsPerModel ?? 2;
-  const deadline = Date.now() + opts.budgetMs;
-  let last: Response | undefined;
-
-  for (const m of models) {
-    for (let i = 0; i < attempts; i++) {
-      const remaining = deadline - Date.now();
-      if (remaining < 1500) {
-        console.warn("Gemini: time budget used up, giving up");
-        return last ?? syntheticBusy();
-      }
-      const body = JSON.parse(init.body as string);
-      body.model = m;
-      try {
-        const res = await fetch(GEMINI_URL, {
-          ...init,
-          body: JSON.stringify(body),
-          signal: AbortSignal.timeout(Math.min(opts.attemptTimeoutMs, remaining)),
-        });
-        if (res.ok) return res;
-        if (res.status === 404) {
-          console.warn(`Gemini model ${m} unavailable (404), trying the next model`);
-          await res.body?.cancel();
-          break; // next model
-        }
-        if (!RETRYABLE_STATUS.has(res.status)) return res; // bad key, bad request… retrying won't help
-        const detail = await res.text();
-        console.warn(`Gemini model ${m} attempt ${i + 1} failed: ${res.status} ${detail.slice(0, 300)}`);
-        last = new Response(detail, { status: res.status, headers: res.headers });
-      } catch (e) {
-        console.warn(`Gemini model ${m} attempt ${i + 1} network/timeout error:`, e instanceof Error ? e.message : e);
-        last = syntheticBusy();
-      }
-      if (i < attempts - 1) await sleep(600 * (i + 1) + Math.floor(Math.random() * 400));
-    }
-  }
-  return last ?? syntheticBusy();
-}
-
-function syntheticBusy(): Response {
-  return new Response(JSON.stringify({ error: { code: 503, message: "Gemini unreachable" } }), { status: 503 });
-}
+// Gemini calls (retries + backup models) live in ../_shared/geminiFetch.ts.
 
 /** Turn a failed Gemini response into a clear message + stable code for the app. */
 async function aiErrorResponse(fn: string, res: Response): Promise<Response> {
@@ -347,7 +282,11 @@ async function aiErrorResponse(fn: string, res: Response): Promise<Response> {
   });
 }
 
-async function buildTrip(req: Request): Promise<Response> {
+// The platform stops an edge function after 150 s. Leave room for the
+// answer and the free-plan refund, so Gemini must finish by 135 s.
+const GEMINI_DEADLINE_MS = 135_000;
+
+async function buildTrip(req: Request, startedAt = Date.now()): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
@@ -355,7 +294,7 @@ async function buildTrip(req: Request): Promise<Response> {
 
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
     if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
-    const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash";
+    const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || DEFAULT_GEMINI_MODEL;
 
     const tourismLabels = (tourismTypes || []).join(", ");
 
@@ -498,7 +437,17 @@ The traveller wants to visit ALL listed destinations. Distribute days across all
           { role: "user", content: userPrompt },
         ],
       }),
-    }, { budgetMs: 100_000, attemptTimeoutMs: 80_000, attemptsPerModel: 1 });
+    }, {
+      label: "ai-trip-builder",
+      // Whatever is left after the TripAdvisor research, never less than 30 s.
+      budgetMs: Math.max(30_000, GEMINI_DEADLINE_MS - (Date.now() - startedAt)),
+      // A full itinerary can take a while to write; a busy model is dropped
+      // after 55 s so the backups still get their turn.
+      attemptTimeoutMs: 55_000,
+      attemptsPerModel: 2,
+      minAttemptMs: 12_000,
+      fallbackModels: fallbackModelsFromEnv(Deno.env.get("GEMINI_FALLBACK_MODELS")),
+    });
 
     if (!response.ok) return await aiErrorResponse("ai-trip-builder", response);
 
@@ -595,6 +544,7 @@ const json = (body: unknown, status = 200) =>
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const startedAt = Date.now();
 
   const service = getServiceClient();
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -625,7 +575,7 @@ serve(async (req) => {
 
   let res: Response;
   try {
-    res = await buildTrip(req);
+    res = await buildTrip(req, startedAt);
   } catch (e) {
     console.error("ai-trip-builder error:", e);
     res = json({ error: "Unknown error" }, 500);
