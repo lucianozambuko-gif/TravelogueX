@@ -180,6 +180,8 @@ Deno.serve(async (req: Request) => {
       if (!found) {
         const answer = await fetchJson(`${TP_PRICES_URL}?${query}`, { headers: { "X-Access-Token": cfg.token } });
         found = flightPricesFrom(answer, input!.currency);
+        const a = answer as { success?: unknown; error?: unknown } | null;
+        if (a && a.success === false) console.warn(`partner-search: fares refused: ${String(a.error ?? "").slice(0, 120)}`);
         if (answer) remember(key, found);
       }
       return found;
