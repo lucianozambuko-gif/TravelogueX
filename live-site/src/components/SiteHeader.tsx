@@ -72,7 +72,6 @@ const SiteHeader = () => {
     { label: "Leaderboard", href: "/leaderboard" },
     { label: "Dashboard", href: "/dashboard" },
     { label: "Messages & Groups", href: "/messages" },
-    { label: "About", href: "/about" },
     ...(isAdmin ? [{ label: "Admin", href: "/admin" }] : []),
   ];
 
@@ -191,6 +190,14 @@ const SiteHeader = () => {
                     )}
                   </Link>
                 ))}
+                {/* About lives in the footer on desktop; on phones it's a small link here. */}
+                <Link
+                  to="/about"
+                  onClick={() => setMobileOpen(false)}
+                  className="px-4 py-2 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  About TravelogueX
+                </Link>
               </nav>
 
               <div className="mt-auto border-t border-border p-4 space-y-2">
