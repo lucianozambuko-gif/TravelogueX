@@ -39,3 +39,72 @@ export function effectivePortal(ownCategory: string | null | undefined, isAdmin:
   if (isAdmin && isPortalId(adminView)) return adminView;
   return ownCategory || "traveler";
 }
+
+/** The plan each portal comes with (same as portal_plan_rank in the database). */
+export const PORTAL_PLAN_RANK: Record<string, number> = {
+  traveler: 1,
+  travel_blogger: 2,
+  travel_agent: 2,
+  tourism_company: 3,
+};
+
+/**
+ * Dashboard sections a member doesn't get. Creator tools come with the blogger
+ * and agent portals or Plan 2; company tools with the company portal or Plan 3.
+ */
+export function hiddenSectionsFor(category: string, planRank: number): string[] {
+  const hidden: string[] = [];
+  if (!(category === "travel_blogger" || category === "travel_agent" || planRank >= 2)) hidden.push("creator", "payouts");
+  if (!(category === "tourism_company" || planRank >= 3)) hidden.push("business", "listings");
+  return hidden;
+}
+
+/** The sections each portal uses most, shown first in the menu under the portal's name. */
+export const PORTAL_FEATURED_SECTIONS: Record<string, string[]> = {
+  traveler: ["trips", "bookings", "consultancy"],
+  travel_blogger: ["creator", "payouts", "groups"],
+  travel_agent: ["inquiries", "quotes", "consultancy"],
+  tourism_company: ["listings", "business", "groups"],
+};
+
+export type PortalAction = { section?: string; to?: string; icon: string; title: string; text: string; highlight?: boolean };
+
+/** The quick actions on each portal's dashboard home. */
+export const PORTAL_ACTIONS: Record<string, PortalAction[]> = {
+  traveler: [
+    { to: "/trip/new", icon: "plus", title: "Share a trip", text: "Add your route, costs, photos and tips.", highlight: true },
+    { to: "/ai-trip-builder", icon: "sparkles", title: "Plan with AI", text: "Get a full travel plan in seconds." },
+    { to: "/directory", icon: "search", title: "Find travellers", text: "Meet people who've been where you're going." },
+    { section: "consultancy", icon: "dollar", title: "Offer paid advice", text: "Earn from places you know well." },
+    { section: "bookings", icon: "ticket", title: "My bookings", text: "Keep your tickets and confirmations together." },
+    { section: "groups", icon: "users", title: "Messages & groups", text: "Chat with connections and join travel groups." },
+  ],
+  travel_blogger: [
+    { section: "creator", icon: "megaphone", title: "Creator Studio", text: "Your referral code, booking links and stats.", highlight: true },
+    { section: "payouts", icon: "banknote", title: "Partner payouts", text: "What you've earned and when it's paid." },
+    { to: "/messages#groups", icon: "users", title: "Host a group chat", text: "Start a group for your followers." },
+    { to: "/trip/new", icon: "plus", title: "Share a trip", text: "Post a trip your audience can follow." },
+    { section: "profile", icon: "user", title: "Your public profile", text: "Add your platforms and follower counts." },
+    { section: "groups", icon: "message", title: "Messages", text: "Answer followers who write to you." },
+  ],
+  travel_agent: [
+    { section: "inquiries", icon: "message", title: "Trip enquiries", text: "Questions from travellers about your trips.", highlight: true },
+    { section: "quotes", icon: "receipt", title: "Quotes & deposits", text: "Send a quote and take a deposit." },
+    { to: "/trip/new", icon: "plus", title: "Share an organised trip", text: "Show a trip you run to travellers searching." },
+    { section: "subscription", icon: "crown", title: "Priority listing", text: "Appear at the top in your countries." },
+    { section: "consultancy", icon: "dollar", title: "Consultancy", text: "Paid planning sessions, paid into your wallet." },
+    { section: "groups", icon: "users", title: "Messages", text: "Every enquiry and answer in one place." },
+  ],
+  tourism_company: [
+    { section: "listings", icon: "store", title: "Stays, tours and offers", text: "Your listings, prices, dates and enquiries.", highlight: true },
+    { section: "listings", icon: "building", title: "Your company page", text: "A public page with your listings and photos." },
+    { section: "business", icon: "badge", title: "Business tools", text: "Verified badge and marketing." },
+    { section: "groups", icon: "message", title: "Messages", text: "Answer guests who enquire." },
+    { section: "subscription", icon: "crown", title: "Priority listing", text: "Appear first in your countries." },
+    { to: "/trip/new", icon: "plus", title: "Share a trip you run", text: "Show travellers what a trip with you is like." },
+  ],
+};
+
+export function portalActions(portal: string): PortalAction[] {
+  return PORTAL_ACTIONS[portal] ?? PORTAL_ACTIONS.traveler;
+}
