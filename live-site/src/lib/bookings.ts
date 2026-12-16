@@ -67,6 +67,12 @@ export const TRACKED_PARTNERS: Record<string, { name: string; kind: BookingKind;
   yesim: { name: AFFILIATES.yesim.name, kind: "esim", reportsBack: true },
   gigsky: { name: AFFILIATES.gigsky.name, kind: "esim", reportsBack: true },
   booking: { name: "Booking.com", kind: "stay", reportsBack: false },
+  // Accommodation & More searches: logged by kind, because the partner depends on which
+  // Travelpayouts brands TravelogueX has joined (see supabase/functions/partner-search).
+  hotels: { name: "Hotel search", kind: "stay", reportsBack: true },
+  flights: { name: "Flight search", kind: "flight", reportsBack: true },
+  car_rental: { name: "Car rental search", kind: "other", reportsBack: true },
+  activities: { name: "Tours and tickets search", kind: "tour", reportsBack: true },
 };
 
 export const partnerName = (id: string) => TRACKED_PARTNERS[id]?.name ?? id;

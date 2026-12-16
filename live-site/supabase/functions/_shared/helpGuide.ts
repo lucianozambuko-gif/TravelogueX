@@ -224,7 +224,7 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 # Booking and My bookings
 - Book buttons and partner links open trusted partners (flights, transfers, tours, tickets, eSIMs, stays). Bookings made through TravelogueX links show in Dashboard > My bookings after the partner confirms them (checked every hour).
 - In My bookings you can also add your own tickets and booking files (PDF or photo, up to 10 MB). Only you can see them.
-- Accommodation (/accommodation): stays listed by tourism companies on TravelogueX, plus partner hotel search.
+- Accommodation & More (/accommodation): tabs for Stays, Flights, Car rentals and Attractions. Stays listed by tourism companies on TravelogueX show under the stays search; the searches open TravelogueX's travel partners (through Travelpayouts), and the Flights tab shows recent fares for a route.
 
 # Messages, connections and groups
 - Messages (/messages, also Dashboard > Messages & groups) lists every conversation: connections, trip enquiries, stay enquiries and messages from the TravelogueX team.

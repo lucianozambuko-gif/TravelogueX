@@ -16,3 +16,7 @@ verify_jwt = false
 # the function checks both itself.
 [functions.partner-bookings-sync]
 verify_jwt = false
+
+# Open to signed-out visitors: builds Travelpayouts partner links for Accommodation & More searches.
+[functions.partner-search]
+verify_jwt = false

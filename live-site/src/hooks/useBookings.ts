@@ -211,11 +211,3 @@ export async function logPartnerClick(
   if (error) return null;
   return typeof data === "string" ? data : null;
 }
-
-/** Click handler for Booking.com stay links: logs the click in My bookings for signed-in members. */
-export function useStayClickLogger() {
-  const { user } = useAuth();
-  return () => {
-    if (user) void logPartnerClick("booking");
-  };
-}
