@@ -40,6 +40,7 @@ import TravelpayoutsLoader from "./components/TravelpayoutsLoader";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RecoveryRouteGuard from "./components/RecoveryRouteGuard";
 import ScrollToTop from "./components/ScrollToTop";
+import HelpAssistant from "./components/HelpAssistant";
 import InstallPrompt from "./components/InstallPrompt";
 import AppErrorBoundary from "./components/AppErrorBoundary";
 import ReferralCapture from "./components/ReferralCapture";
@@ -105,6 +106,7 @@ const App = () => (
             <ReferralCapture />
             <TravelpayoutsLoader />
             <ScrollToTop />
+            <HelpAssistant />
             <InstallPrompt />
             
           </BrowserRouter>

@@ -5,6 +5,10 @@ verify_jwt = false
 
 [functions.ai-quick-trip]
 verify_jwt = false
+
+# Open to signed-out visitors; the function reads the member from the token itself.
+[functions.ai-help-assistant]
+verify_jwt = false
 [functions.creator-payouts-paystack-webhook]
 verify_jwt = false
 
