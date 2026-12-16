@@ -69,6 +69,20 @@ export const DASHBOARD_MENU: { title: string; items: Item[] }[] = [
 
 export const ALL_SECTIONS = DASHBOARD_MENU.flatMap((g) => g.items);
 
+/**
+ * The menu for one portal: a first group named after the portal with Overview,
+ * My portal and the portal's main sections, then the usual groups without them.
+ */
+export function buildMenu(portalTitle?: string, featured: DashboardSection[] = []): { title: string; items: Item[] }[] {
+  if (!portalTitle) return DASHBOARD_MENU;
+  const first: DashboardSection[] = ["overview", "portal", ...featured];
+  const byId = new Map(ALL_SECTIONS.map((i) => [i.id, i]));
+  const top = first.map((id) => byId.get(id)).filter((i): i is Item => !!i);
+  const rest = DASHBOARD_MENU.map((g) => ({ ...g, items: g.items.filter((i) => !first.includes(i.id)) }))
+    .filter((g) => g.items.length > 0);
+  return [{ title: portalTitle, items: top }, ...rest];
+}
+
 type Props = {
   active: DashboardSection;
   onSelect: (s: DashboardSection) => void;
@@ -77,11 +91,15 @@ type Props = {
   onToggleDark: () => void;
   /** Sections this member's portal doesn't use (e.g. Creator Studio for non-bloggers). */
   hidden?: DashboardSection[];
+  /** Name of the portal, shown as the first menu group. */
+  portalTitle?: string;
+  /** The portal's main sections, listed first. */
+  featured?: DashboardSection[];
 };
 
-const MenuList = ({ active, onSelect, badges, darkMode, onToggleDark, hidden, onPicked }: Props & { onPicked?: () => void }) => (
+const MenuList = ({ active, onSelect, badges, darkMode, onToggleDark, hidden, portalTitle, featured, onPicked }: Props & { onPicked?: () => void }) => (
   <nav aria-label="Dashboard menu" className="flex flex-col gap-4">
-    {DASHBOARD_MENU.map((group) => (
+    {buildMenu(portalTitle, featured).map((group) => (
       <div key={group.title}>
         <p className="px-3 pb-1 text-[10px] font-body font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           {group.title}

@@ -7,7 +7,7 @@ import {
   FileText, User, MessageSquare, Settings, Plus, Star, TrendingUp,
   DollarSign, Users, Shield, Pencil, Package, Sparkles, Trash2,
   Calendar, Search, Image, ClipboardList, Moon, Sun, Globe, Lock, Crown, Award, MapPin, Heart, Wallet,
-  Megaphone, DoorOpen, Ticket
+  Megaphone, DoorOpen, Ticket, Receipt, Store, Building2, BadgeCheck, Banknote
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,8 +45,8 @@ import CreatorStudioTab from "@/components/dashboard/CreatorStudioTab";
 import CreatorPayoutsTab from "@/components/dashboard/CreatorPayoutsTab";
 import MyPortalTab from "@/components/dashboard/MyPortalTab";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
-import { PORTALS } from "@/lib/portals";
-import { effectivePortal, isPortalId, readAdminPortalView, saveAdminPortalView } from "@/lib/portalView";
+import { PORTAL_FEATURED_SECTIONS, PORTAL_PLAN_RANK, effectivePortal, hiddenSectionsFor, isPortalId, portalActions, readAdminPortalView, saveAdminPortalView } from "@/lib/portalView";
+import { PORTALS, getPortal } from "@/lib/portals";
 import { getProfileCategoryLabel } from "@/lib/profileCategories";
 import { useMyTrips, useDeleteTrip } from "@/hooks/useTrips";
 import { useMyFavoriteTrips } from "@/hooks/useFavoriteTrips";
@@ -318,6 +318,12 @@ const planExpiryLabel = (expiresAt: string) => {
   return `Expires ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
 };
 
+const PORTAL_ACTION_ICONS: Record<string, LucideIcon> = {
+  plus: Plus, sparkles: Sparkles, search: Search, dollar: DollarSign, ticket: Ticket, users: Users,
+  megaphone: Megaphone, banknote: Banknote, user: User, message: MessageSquare, receipt: Receipt,
+  crown: Crown, store: Store, building: Building2, badge: BadgeCheck,
+};
+
 const DashboardPage = () => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -406,6 +412,14 @@ const DashboardPage = () => {
   const { rank: planRank } = useMyPlan();
   // The portal this dashboard shows: the member's own, or the one an admin chose to view.
   const portal = effectivePortal(member?.profile_category, isAdmin, adminPortal);
+  // An admin looking at another portal sees exactly what that portal's members get on its plan.
+  const viewingAs = isAdmin && !!member && portal !== member.profile_category;
+  const hiddenSections = (
+    viewingAs ? hiddenSectionsFor(portal, PORTAL_PLAN_RANK[portal] ?? 1)
+    : isAdmin ? []
+    : hiddenSectionsFor(member?.profile_category ?? "traveler", planRank)
+  ) as DashboardSection[];
+  const portalInfo = getPortal(portal);
 
   // Shield rating
   const [avgRating, setAvgRating] = useState<number>(0);
@@ -700,12 +714,9 @@ const DashboardPage = () => {
             badges={{ inquiries: realtimeUnread, groups: (realtimeUnread || unreadMessages) }}
             darkMode={darkMode}
             onToggleDark={() => setDarkMode(!darkMode)}
-            hidden={isAdmin ? [] : [
-              ...(member.profile_category === "travel_blogger" || member.profile_category === "travel_agent" || planRank >= 2
-                ? []
-                : (["creator", "payouts"] as DashboardSection[])),
-              ...(member.profile_category === "tourism_company" || planRank >= 3 ? [] : (["business", "listings"] as DashboardSection[])),
-            ]}
+            hidden={hiddenSections}
+            portalTitle={`${portalInfo.name} portal`}
+            featured={(PORTAL_FEATURED_SECTIONS[portal] ?? []).filter((x) => !hiddenSections.includes(x as DashboardSection)) as DashboardSection[]}
           />
 
           <main className="min-w-0">
@@ -758,18 +769,26 @@ const DashboardPage = () => {
         </div>
 
         <div>
-                  <h2 className="font-display text-lg font-semibold text-foreground mb-3">What would you like to do?</h2>
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    <span className="h-3 w-3 rounded-full" style={{ backgroundColor: portalInfo.color }} />
+                    <h2 className="font-display text-lg font-semibold text-foreground">Your {portalInfo.name} portal</h2>
+                    <span className="text-xs text-muted-foreground">{portalInfo.tagline}</span>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                    {portal === "travel_blogger"
-                      ? actionCard({ section: "creator", icon: Megaphone, title: "Creator Studio", text: "Your links, followers, tier and earnings.", highlight: true })
-                      : actionCard({ section: "portal", icon: DoorOpen, title: "My portal", text: "What your portal gives you and how you earn." })}
-                    {actionCard({ to: "/trip/new", icon: Plus, title: "Share a trip", text: "Add a trip report for other travellers.", highlight: true })}
-                    {actionCard({ to: "/ai-trip-builder", icon: Sparkles, title: "Plan with AI", text: "Get a full travel plan in seconds.", locked: !isPaidUser })}
-                    {actionCard({ section: "bookings", icon: Ticket, title: "My bookings", text: "Keep your tickets and confirmations with your trips." })}
-                    {actionCard({ to: "/search", icon: Search, title: "Find travellers", text: "Search members by country and interest." })}
-                    {actionCard({ section: "groups", icon: Users, title: "Messages & groups", text: "Chat with members and join travel groups.", badge: (realtimeUnread || unreadMessages) })}
-                    {actionCard({ section: "browse", icon: MapPin, title: "Browse trips", text: "Get ideas from other members' trips." })}
-                    {actionCard({ section: "profile", icon: User, title: "Update your profile", text: "Add countries, languages and a bio." })}
+                    {portalActions(portal).map((a) => (
+                      <div key={a.title}>
+                        {actionCard({
+                          to: a.to,
+                          section: a.section as DashboardSection | undefined,
+                          icon: PORTAL_ACTION_ICONS[a.icon] ?? DoorOpen,
+                          title: a.title,
+                          text: a.text,
+                          highlight: a.highlight,
+                          locked: a.to === "/ai-trip-builder" && !isPaidUser,
+                          badge: a.section === "groups" ? (realtimeUnread || unreadMessages) : undefined,
+                        })}
+                      </div>
+                    ))}
                   </div>
                 </div>
                 {/* Subscription Status Banner */}
