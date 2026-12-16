@@ -343,13 +343,18 @@ export function placeCodeFrom(answer: unknown): { code: string; name: string } |
   return null;
 }
 
-export function pricesQuery(i: SearchInput): string | null {
+/**
+ * The fares query. Exact days first; with byMonth, the months of the trip, for routes where
+ * Aviasales has no recent fare saved for those exact days.
+ */
+export function pricesQuery(i: SearchInput, byMonth = false): string | null {
   if (!i.originCode || !i.destinationCode || !i.checkin) return null;
+  const day = (d: string) => (byMonth ? d.slice(0, 7) : d);
   return q({
     origin: i.originCode,
     destination: i.destinationCode,
-    departure_at: i.checkin,
-    return_at: i.checkout || undefined,
+    departure_at: day(i.checkin),
+    return_at: i.checkout ? day(i.checkout) : undefined,
     one_way: i.checkout ? "false" : "true",
     direct: "false",
     sorting: "price",
