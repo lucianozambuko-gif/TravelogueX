@@ -9,7 +9,7 @@ import { usePublicTrips } from "@/hooks/useTrips";
 import { useMyAiTrips } from "@/hooks/useAiTrips";
 import type { DisplayTrip } from "@/components/TripCard";
 import { dbTripToDisplay } from "@/lib/dataConverters";
-import { isTripPriority } from "@/lib/priorityData";
+import { isTripPriority, usePrioritySlots } from "@/lib/priorityData";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const SearchPage = () => {
@@ -18,6 +18,7 @@ const SearchPage = () => {
   const [query, setQuery] = useState(initialQuery);
   const [filters, setFilters] = useState<Record<string, string>>({});
   const { data: dbTrips, isLoading } = usePublicTrips();
+  const { data: prioritySlots } = usePrioritySlots();
   const { data: myAiTrips } = useMyAiTrips();
 
   const myAiDisplayTrips = useMemo<DisplayTrip[]>(
@@ -66,13 +67,13 @@ const SearchPage = () => {
       // Own AI-built trips first so members can always find their own plans
       if (a.source === "ai" && b.source !== "ai") return -1;
       if (b.source === "ai" && a.source !== "ai") return 1;
-      const aPriority = isTripPriority(a.memberId, a.countries, a.classifications, filters.country, filters.classification);
-      const bPriority = isTripPriority(b.memberId, b.countries, b.classifications, filters.country, filters.classification);
+      const aPriority = isTripPriority(prioritySlots, a.memberId, a.countries, a.classifications, filters.country, filters.classification);
+      const bPriority = isTripPriority(prioritySlots, b.memberId, b.countries, b.classifications, filters.country, filters.classification);
       if (aPriority && !bPriority) return -1;
       if (!aPriority && bPriority) return 1;
       return 0;
     });
-  }, [dbTrips, myAiDisplayTrips, query, filters]);
+  }, [dbTrips, myAiDisplayTrips, query, filters, prioritySlots]);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -113,7 +114,7 @@ const SearchPage = () => {
                     key={trip.id}
                     trip={trip}
                     index={i}
-                    isPriority={isTripPriority(trip.memberId, trip.countries, trip.classifications, filters.country, filters.classification)}
+                    isPriority={isTripPriority(prioritySlots, trip.memberId, trip.countries, trip.classifications, filters.country, filters.classification)}
                   />
                 ))}
               </div>
