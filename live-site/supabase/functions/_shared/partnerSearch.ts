@@ -195,12 +195,14 @@ export function searchCandidates(i: SearchInput): Candidate[] {
       return list;
     }
     case "cars":
+      // Brands TravelogueX joined on 16 Dec 2026 first, best reward first; Discover Cars only if joined later.
       return [
-        { brand: "discovercars", name: "Discover Cars", url: "https://www.discovercars.com/" },
-        { brand: "economybookings", name: "EconomyBookings", url: "https://www.economybookings.com/" },
+        { brand: "getrentacar", name: "GetRentacar", url: "https://getrentacar.com/" },
         { brand: "localrent", name: "Localrent", url: "https://localrent.com/en/" },
         { brand: "qeeq", name: "QEEQ", url: "https://www.qeeq.com/" },
-        { brand: "getrentacar", name: "GetRentacar", url: "https://getrentacar.com/" },
+        { brand: "economybookings", name: "EconomyBookings", url: "https://www.economybookings.com/" },
+        { brand: "autoeurope", name: "Auto Europe", url: "https://www.autoeurope.eu/" },
+        { brand: "discovercars", name: "Discover Cars", url: "https://www.discovercars.com/" },
       ];
     case "attractions": {
       const where = i.destination;
