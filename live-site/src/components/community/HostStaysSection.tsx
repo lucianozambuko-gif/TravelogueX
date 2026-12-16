@@ -16,7 +16,7 @@ export function matchesDestination(
   return `${l.name} ${l.city} ${l.country} ${countryName(l.country)}`.toLowerCase().includes(q);
 }
 
-/** Approved stays from tourism companies on TravelogueX, shown above the example stays. */
+/** Approved stays from tourism companies on TravelogueX, shown on Accommodation & More under the stays search. */
 const HostStaysSection = ({ destination }: { destination: string }) => {
   const { listings, loading } = useCbtListings();
   const { data: companies = {} } = useCompanyPageLinks();
@@ -45,8 +45,8 @@ const HostStaysSection = ({ destination }: { destination: string }) => {
       </div>
       {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground font-body">
-          No host stays{destination.trim() ? ` in "${destination.trim()}"` : ""} yet. The example stays below link to
-          Booking.com.
+          No host stays{destination.trim() ? ` in "${destination.trim()}"` : ""} yet. Search stays above to see our
+          partners' hotels.
         </p>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
