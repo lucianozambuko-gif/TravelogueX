@@ -82,7 +82,11 @@ async function fetchJson(url: string, init: RequestInit = {}): Promise<unknown> 
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
     const res = await fetch(url, { ...init, signal: ctrl.signal });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      // Path and status only: never the query (it holds the visitor's search) or the token.
+      console.warn(`partner-search: ${new URL(url).pathname} answered ${res.status}`);
+      return null;
+    }
     return await res.json();
   } catch {
     return null;
