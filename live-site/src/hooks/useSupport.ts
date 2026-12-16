@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { sortSupportQueue } from "@/lib/supportQueue";
 
 export interface SupportRequest {
   id: string;
@@ -48,12 +49,10 @@ export function useAllSupportRequests() {
     queryFn: async () => {
       const { data, error } = await table()
         .select("*, members:member_id(id, full_name)")
-        .order("status", { ascending: true })
-        .order("priority", { ascending: false })
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
         .limit(300);
       if (error) throw error;
-      return (data ?? []) as (SupportRequest & { members: { id: string; full_name: string } | null })[];
+      return sortSupportQueue((data ?? []) as (SupportRequest & { members: { id: string; full_name: string } | null })[]);
     },
   });
 }

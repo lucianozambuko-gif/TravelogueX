@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTrialStatus } from "@/hooks/usePlan";
 import type { DashboardSection } from "@/components/dashboard/DashboardSidebar";
 import { formatDay } from "@/lib/formatDay";
+import PrioritySlotsCard from "@/components/dashboard/PrioritySlotsCard";
 
 type Props = { goTo: (s: DashboardSection) => void };
 
@@ -102,7 +103,7 @@ const BusinessTab = ({ goTo }: Props) => {
           }
           done={!!profile?.social_featured_at}
         />
-        <Row icon={Star} title="3 priority listing slots" text="Your trips at the top of search for up to 6 countries and 6 trip types." done={paidBusiness} />
+        <Row icon={Star} title="3 priority listing slots" text={paidBusiness ? "Included with your plan. Pick their countries and trip types below." : "Your trips at the top of search for up to 6 countries and 6 trip types."} />
         <button type="button" onClick={() => goTo("listings")} className="text-left">
           <Row
             icon={Store}
@@ -112,6 +113,8 @@ const BusinessTab = ({ goTo }: Props) => {
         </button>
         <Row icon={LifeBuoy} title="Priority support" text="Your questions go to the top of our queue." done={paidBusiness} />
       </div>
+
+      {paidBusiness && <PrioritySlotsCard />}
 
       <Button variant="outline" onClick={() => goTo("support")}>Contact support</Button>
     </div>

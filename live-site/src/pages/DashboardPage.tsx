@@ -57,6 +57,7 @@ import { MEMBER_COLUMNS } from "@/lib/dbColumns";
 import { useMyPlan } from "@/hooks/usePlan";
 import SupportTab from "@/components/dashboard/SupportTab";
 import BusinessTab from "@/components/dashboard/BusinessTab";
+import PrioritySlotsCard from "@/components/dashboard/PrioritySlotsCard";
 import CompanyListingsTab from "@/components/dashboard/CompanyListingsTab";
 import { useFormatFromEur, useCurrency } from "@/contexts/CurrencyContext";
 import { getClassificationLabel } from "@/lib/mockData";
@@ -1004,6 +1005,7 @@ const DashboardPage = () => {
             {section === "wallet" && <WalletTab memberId={member.id} />}
             {section === "subscription" && (
               <div className="space-y-6">
+                <PrioritySlotsCard />
                 {/* Subscription Status Banner */}
         {!isPaidUser && (
           <div className="bg-accent/10 border border-accent/30 rounded-lg p-5 flex items-center justify-between">
