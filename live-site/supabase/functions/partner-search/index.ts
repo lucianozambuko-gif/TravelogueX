@@ -4,9 +4,10 @@
 //
 // Settings (Supabase > Edge Functions > Secrets):
 //   TRAVELPAYOUTS_API_TOKEN  Travelpayouts > Profile > API token (already used by partner-bookings-sync)
-//   TRAVELPAYOUTS_MARKER     your Travelpayouts partner ID (the number shown in your account)
-//   TRAVELPAYOUTS_TRS        the ID of the TravelogueX project in Travelpayouts > Projects
-// Without them the function still answers, with the plain partner link and tracked: false.
+// Optional overrides (not secret: both numbers appear in every partner link):
+//   TRAVELPAYOUTS_MARKER     Travelpayouts partner ID (default 819325, shown under the account email)
+//   TRAVELPAYOUTS_TRS        TravelogueX project ID "Traveloguexlivesite" (default 614158, as in the site's script)
+// Without the token the function still answers, with the plain partner link and tracked: false.
 //
 // Open to signed-out visitors (verify_jwt = false). It never converts a link a visitor sends:
 // it builds the brand links itself from the search fields (see _shared/partnerSearch.ts). The
@@ -40,6 +41,10 @@ const corsHeaders = {
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+/** TravelogueX's Travelpayouts partner ID and project ID (Luciano, 16 Dec 2026). */
+const DEFAULT_MARKER = "819325";
+const DEFAULT_TRS = "614158";
 
 const TIMEOUT_MS = 8000;
 const CACHE_MS = 10 * 60 * 1000;
@@ -88,8 +93,8 @@ async function fetchJson(url: string, init: RequestInit = {}): Promise<unknown> 
 
 function config() {
   const token = (Deno.env.get("TRAVELPAYOUTS_API_TOKEN") ?? "").trim();
-  const marker = (Deno.env.get("TRAVELPAYOUTS_MARKER") ?? "").trim();
-  const trs = (Deno.env.get("TRAVELPAYOUTS_TRS") ?? "").trim();
+  const marker = (Deno.env.get("TRAVELPAYOUTS_MARKER") || DEFAULT_MARKER).trim();
+  const trs = (Deno.env.get("TRAVELPAYOUTS_TRS") || DEFAULT_TRS).trim();
   const linksReady = !!token && /^\d+$/.test(marker) && /^\d+$/.test(trs);
   return { token, marker, trs, linksReady };
 }
