@@ -39,7 +39,8 @@ import {
   type SearchKind,
 } from "@/lib/partnerSearch";
 
-const CURRENCY_STORAGE_KEY = "tx.accommodation.currency";
+// v2: the old key held "USD" for everyone, written before the header currency was read.
+const CURRENCY_STORAGE_KEY = "tx.accommodation.currency.v2";
 const CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "AUD", "CAD", "JPY"] as const;
 type Currency = (typeof CURRENCIES)[number];
 const isCurrency = (c: string | null | undefined): c is Currency => !!c && (CURRENCIES as readonly string[]).includes(c);
@@ -126,14 +127,20 @@ export default function AccommodationPage() {
   const [children, setChildren] = useState(0);
   const [childrenAges, setChildrenAges] = useState<number[]>([]);
   const [rooms, setRooms] = useState(1);
-  const [currency, setCurrency] = useState<Currency>("USD");
+  const [currency, setCurrencyState] = useState<Currency>(() => detectCurrency());
+  const setCurrency = (c: Currency) => {
+    setCurrencyState(c);
+    try {
+      window.localStorage.setItem(CURRENCY_STORAGE_KEY, c);
+    } catch {
+      /* private browsing: the choice lasts for this visit only */
+    }
+  };
   const [oneWay, setOneWay] = useState(false);
 
+  // Follows the currency picked in the site header, unless the visitor chose one on this page.
   const { currency: siteCurrency } = useCurrency();
-  useEffect(() => { setCurrency(detectCurrency(siteCurrency)); }, [siteCurrency]);
-  useEffect(() => {
-    if (typeof window !== "undefined") window.localStorage.setItem(CURRENCY_STORAGE_KEY, currency);
-  }, [currency]);
+  useEffect(() => { setCurrencyState(detectCurrency(siteCurrency)); }, [siteCurrency]);
   useEffect(() => {
     setChildrenAges((prev) => {
       if (prev.length === children) return prev;
@@ -656,7 +663,13 @@ function FareList({
         </p>
       ) : (
         <>
-          <p className="text-sm font-semibold">Recent fares{route ? ` from ${route}` : ""}</p>
+          <p className="text-sm font-semibold">
+            {answer.nearDates ? "Recent fares in the same months" : "Recent fares for your dates"}
+            {route ? ` from ${route}` : ""}
+          </p>
+          {answer.nearDates && (
+            <p className="text-xs text-muted-foreground">No fare was saved for your exact days, so these are close to them.</p>
+          )}
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {answer.prices.map((p, i) => (
               <li key={i} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background p-4">

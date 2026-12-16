@@ -168,18 +168,25 @@ Deno.serve(async (req: Request) => {
 
   if (action === "flight_prices") {
     if (input.kind !== "flights") return json({ error: "Prices are for flights only" }, 400);
-    const query = pricesQuery(input);
-    if (!query || !cfg.token) return json({ prices: [], places, configured: !!cfg.token });
-    const key = `prices|${query}`;
-    let prices = cached<ReturnType<typeof flightPricesFrom>>(key);
-    if (!prices) {
-      const answer = await fetchJson(`${TP_PRICES_URL}?${query}`, { headers: { "X-Access-Token": cfg.token } });
-      prices = flightPricesFrom(answer, input.currency);
-      if (answer) remember(key, prices);
-    }
+    if (!pricesQuery(input) || !cfg.token) return json({ prices: [], places, configured: !!cfg.token });
+    const fares = async (byMonth: boolean) => {
+      const query = pricesQuery(input!, byMonth)!;
+      const key = `prices|${query}`;
+      let found = cached<ReturnType<typeof flightPricesFrom>>(key);
+      if (!found) {
+        const answer = await fetchJson(`${TP_PRICES_URL}?${query}`, { headers: { "X-Access-Token": cfg.token } });
+        found = flightPricesFrom(answer, input!.currency);
+        if (answer) remember(key, found);
+      }
+      return found;
+    };
+    let prices = await fares(false);
+    const nearDates = prices.length === 0;
+    if (nearDates) prices = await fares(true);
     const converted = await convert(prices, subId);
     return json({
       prices: prices.map((p, idx) => ({ ...p, url: converted[idx] ?? p.url, tracked: !!converted[idx] })),
+      nearDates,
       places,
       configured: cfg.linksReady,
     });

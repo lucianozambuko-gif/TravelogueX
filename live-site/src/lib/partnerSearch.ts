@@ -75,23 +75,25 @@ export async function openPartnerSearch(fields: SearchFields, signedIn: boolean)
 
 export interface FlightPricesAnswer {
   prices: (FlightPrice & { tracked: boolean })[];
+  /** True when no fare was saved for the exact days, so these are fares from the same months. */
+  nearDates: boolean;
   from: Place | null;
   to: Place | null;
 }
 
 /** Recent fares for a route, read by partner-search from Aviasales (prices may have changed since). */
 export async function fetchFlightPrices(fields: SearchFields): Promise<FlightPricesAnswer> {
-  const empty: FlightPricesAnswer = { prices: [], from: null, to: null };
+  const empty: FlightPricesAnswer = { prices: [], nearDates: false, from: null, to: null };
   try {
     const { data, error } = await supabase.functions.invoke("partner-search", {
       body: { action: "flight_prices", ...fields, kind: "flights" },
     });
     if (error || !data || typeof data !== "object") return empty;
-    const d = data as { prices?: unknown; places?: { from?: Place | null; to?: Place | null } | null };
+    const d = data as { prices?: unknown; nearDates?: unknown; places?: { from?: Place | null; to?: Place | null } | null };
     const prices = Array.isArray(d.prices)
       ? (d.prices as (FlightPrice & { tracked: boolean })[]).filter((p) => isSafePartnerUrl(p?.url) && Number(p?.price) > 0)
       : [];
-    return { prices, from: d.places?.from ?? null, to: d.places?.to ?? null };
+    return { prices, nearDates: d.nearDates === true, from: d.places?.from ?? null, to: d.places?.to ?? null };
   } catch {
     return empty;
   }

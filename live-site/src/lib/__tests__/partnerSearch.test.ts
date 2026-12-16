@@ -169,6 +169,9 @@ describe("flights: places and fares", () => {
     expect(qs.get("one_way")).toBe("false");
     expect(qs.get("currency")).toBe("zar");
     expect(pricesQuery(base({ kind: "flights" }))).toBeNull();
+    const month = new URLSearchParams(pricesQuery(base({ kind: "flights", originCode: "JNB", destinationCode: "CPT" }), true)!);
+    expect(month.get("departure_at")).toBe("2026-12");
+    expect(month.get("return_at")).toBe("2027-01");
   });
 
   it("keeps only usable fares and builds their Aviasales links", () => {
