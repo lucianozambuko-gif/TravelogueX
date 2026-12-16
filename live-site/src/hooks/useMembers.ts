@@ -31,6 +31,9 @@ export interface DbMember {
   category_consent_at: string | null;
 }
 
+/** Member statuses shown in the directory, search, leaderboard and member counts. */
+export const PUBLIC_MEMBER_STATUSES = ["active", "verified"];
+
 export function usePublicMembers() {
   return useQuery({
     queryKey: ["public-members"],
@@ -38,7 +41,8 @@ export function usePublicMembers() {
       const { data, error } = await supabase
         .from("members")
         .select(MEMBER_COLUMNS)
-        .eq("status", "active")
+        // Verified members are active members with a check mark, so they count too.
+        .in("status", PUBLIC_MEMBER_STATUSES)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return addTripStats(data as unknown as DbMember[]);

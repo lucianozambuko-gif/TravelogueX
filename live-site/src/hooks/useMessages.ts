@@ -4,6 +4,7 @@ import { useMyMember } from "./useConnections";
 import { useEffect } from "react";
 import { toast } from "@/hooks/use-toast";
 import { playNotificationSound, sendBrowserNotification } from "@/lib/notificationSound";
+import { sortConversations, type Conversation } from "@/lib/messaging";
 
 export interface PrivateMessage {
   id: string;
@@ -79,6 +80,7 @@ export function useSendMessage() {
     },
     onSuccess: (_, { receiverId }) => {
       qc.invalidateQueries({ queryKey: ["messages", myMember?.id, receiverId] });
+      qc.invalidateQueries({ queryKey: ["conversations", myMember?.id] });
       qc.invalidateQueries({ queryKey: ["trip-inquiries"] });
       qc.invalidateQueries({ queryKey: ["unread-inquiries"] });
     },
@@ -136,4 +138,63 @@ export function useUnreadInquiriesCount(memberId: string | undefined) {
   }, [memberId, qc]);
 
   return query;
+}
+
+/**
+ * Everyone the signed-in member has a conversation with: accepted connections
+ * plus anyone they've exchanged a message with (trip and stay enquiries,
+ * messages from the TravelogueX team). Refreshes when a message arrives.
+ */
+export function useConversations() {
+  const { data: myMember } = useMyMember();
+  const qc = useQueryClient();
+
+  const query = useQuery({
+    queryKey: ["conversations", myMember?.id],
+    enabled: !!myMember?.id,
+    queryFn: async () => {
+      const { data, error } = await (supabase.rpc as any)("list_my_conversations");
+      if (error) throw error;
+      return sortConversations((data ?? []) as Conversation[]);
+    },
+    refetchInterval: 30_000,
+    staleTime: 10_000,
+  });
+
+  useEffect(() => {
+    if (!myMember?.id) return;
+    const channel = supabase
+      .channel(`conversations-${myMember.id}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "private_messages", filter: `receiver_id=eq.${myMember.id}` },
+        () => qc.invalidateQueries({ queryKey: ["conversations", myMember.id] }),
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [myMember?.id, qc]);
+
+  return query;
+}
+
+/** Marks every message from otherMemberId to me as read. */
+export function useMarkConversationRead() {
+  const qc = useQueryClient();
+  const { data: myMember } = useMyMember();
+  return useMutation({
+    mutationFn: async (otherMemberId: string) => {
+      if (!myMember) return;
+      const { error } = await supabase
+        .from("private_messages")
+        .update({ read: true })
+        .eq("sender_id", otherMemberId)
+        .eq("receiver_id", myMember.id)
+        .eq("read", false);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["conversations", myMember?.id] });
+      qc.invalidateQueries({ queryKey: ["unread-inquiries", myMember?.id] });
+    },
+  });
 }

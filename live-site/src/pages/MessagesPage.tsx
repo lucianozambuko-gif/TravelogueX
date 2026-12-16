@@ -1,35 +1,52 @@
 import { useState, useRef, useEffect } from "react";
 import { Send, UserPlus, Check, X, MessageSquare } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { supabase } from "@/integrations/supabase/client";
 import { useMyMember, useConnections, useRespondToConnection } from "@/hooks/useConnections";
-import { useConversation, useSendMessage } from "@/hooks/useMessages";
+import { useConversation, useConversations, useMarkConversationRead, useSendMessage } from "@/hooks/useMessages";
 import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
 import { useIsActiveCreator } from "@/hooks/useCreator";
-import SubscriberGate from "@/components/SubscriberGate";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import PageBanner from "@/components/PageBanner";
 import HowItWorksGuide from "@/components/HowItWorksGuide";
 import CommunityGroups, { FeatureTag } from "@/components/groups/CommunityGroups";
+import { conversationLabels, filterConversations, portalMessaging, replyClosedReason } from "@/lib/messaging";
+import { effectivePortal, readAdminPortalView } from "@/lib/portalView";
+import { getProfileCategoryLabel } from "@/lib/profileCategories";
 
 const MessagesPage = () => {
   const { data: myMember, isLoading: memberLoading } = useMyMember();
   const { data: connections, isLoading: connectionsLoading } = useConnections();
+  const { data: conversations = [], isLoading: conversationsLoading } = useConversations();
   const respond = useRespondToConnection();
-  const { isPaid, loading: subLoading } = useIsViewerPaid();
+  const { isPaid } = useIsViewerPaid();
   // Partner-programme bloggers host and post in group chats without Premium.
   const isCreator = useIsActiveCreator();
+  const isAdmin = useIsAdmin();
+  const portal = effectivePortal(myMember?.profile_category, isAdmin, readAdminPortalView());
+  const guide = portalMessaging(portal);
 
-  const acceptedConnections = connections?.filter((c) => c.status === "accepted") || [];
   const pendingReceived = connections?.filter(
     (c) => c.status === "pending" && c.receiver_id === myMember?.id
   ) || [];
 
-  const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedId = searchParams.get("to");
+  const [selectedMemberId, setSelectedMemberId] = useState<string | null>(requestedId);
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    if (requestedId) setSelectedMemberId(requestedId);
+  }, [requestedId]);
 
   // /messages#groups jumps straight to the group section once the page has rendered.
   useEffect(() => {
@@ -38,16 +55,28 @@ const MessagesPage = () => {
     return () => clearTimeout(t);
   }, [location.hash, memberLoading, connectionsLoading]);
 
-  // Auto-select first accepted connection
+  // Open the newest conversation when nothing is picked yet.
   useEffect(() => {
-    if (!selectedMemberId && acceptedConnections.length > 0 && myMember) {
-      const first = acceptedConnections[0];
-      setSelectedMemberId(first.requester_id === myMember.id ? first.receiver_id : first.requester_id);
-    }
-  }, [acceptedConnections, myMember, selectedMemberId]);
+    if (!selectedMemberId && conversations.length > 0) setSelectedMemberId(conversations[0].other_id);
+  }, [conversations, selectedMemberId]);
+
+  const selected = conversations.find((c) => c.other_id === selectedMemberId) ?? null;
+  // Someone not in the list yet (an admin starting a chat, or a link from a profile).
+  const { data: newContact } = useQuery({
+    queryKey: ["message-contact", selectedMemberId],
+    enabled: !!selectedMemberId && !selected && !conversationsLoading,
+    queryFn: async () => {
+      const [{ data: m }, { data: allowed }] = await Promise.all([
+        supabase.from("members").select("id, full_name, avatar_url, profile_category").eq("id", selectedMemberId!).maybeSingle(),
+        (supabase.rpc as any)("can_message_member", { _other: selectedMemberId }),
+      ]);
+      return m ? { ...m, can_reply: !!allowed } : null;
+    },
+  });
 
   const { data: messages } = useConversation(selectedMemberId);
   const sendMessage = useSendMessage();
+  const markRead = useMarkConversationRead();
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -55,15 +84,16 @@ const MessagesPage = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const getOtherMember = (conn: typeof acceptedConnections[0]) => {
-    if (!myMember) return null;
-    return conn.requester_id === myMember.id ? conn.receiver : conn.requester;
-  };
+  const unreadInSelected = selected ? Number(selected.unread) || 0 : 0;
+  useEffect(() => {
+    if (selectedMemberId && unreadInSelected > 0) markRead.mutate(selectedMemberId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMemberId, unreadInSelected]);
 
-  const selectedName = acceptedConnections.find((c) => {
-    const other = getOtherMember(c);
-    return other?.id === selectedMemberId;
-  });
+  const pick = (id: string) => {
+    setSelectedMemberId(id);
+    if (requestedId) setSearchParams((p) => { p.delete("to"); return p; }, { replace: true });
+  };
 
   if (memberLoading || connectionsLoading) {
     return (
@@ -105,10 +135,26 @@ const MessagesPage = () => {
     );
   }
 
+  const threadName = selected?.full_name ?? newContact?.full_name ?? "";
+  const threadCategory = selected?.profile_category ?? newContact?.profile_category ?? null;
+  const canReply = selected ? selected.can_reply : !!newContact?.can_reply;
+  const closedReason = selected
+    ? replyClosedReason(selected, isPaid)
+    : newContact && !newContact.can_reply
+      ? "You can message this member once you're connected, or once they write to you."
+      : null;
+  const shown = filterConversations(conversations, search);
+
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMessage.trim() || !selectedMemberId) return;
-    sendMessage.mutate({ receiverId: selectedMemberId, content: newMessage.trim() });
+    if (!newMessage.trim() || !selectedMemberId || !canReply) return;
+    sendMessage.mutate(
+      { receiverId: selectedMemberId, content: newMessage.trim() },
+      {
+        onError: (err: Error) =>
+          toast({ title: "Message not sent", description: err.message?.includes("row-level security") ? "You can't message this member yet." : err.message, variant: "destructive" }),
+      },
+    );
     setNewMessage("");
   };
 
@@ -116,7 +162,7 @@ const MessagesPage = () => {
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
 
-      <PageBanner image="/images/durban.jpg" title="Stay in touch with fellow travellers" subtitle="Talk privately with your connections and meet travellers who share your interests in community groups." />
+      <PageBanner image="/images/durban.jpg" title="Stay in touch with fellow travellers" subtitle="Talk privately with your connections and the people who contact you, and meet travellers who share your interests in community groups." />
 
       <div className="container py-8 flex-1 space-y-8">
         <div>
@@ -129,8 +175,17 @@ const MessagesPage = () => {
             </a>
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Private conversations with your connections, plus group chats with travellers who share your plans.
+            Private conversations with your connections, enquiries and answers, plus group chats with travellers who share your plans.
           </p>
+        </div>
+
+        <div className="rounded-xl border border-accent/30 bg-accent/5 p-4" data-testid="portal-messaging-guide">
+          <p className="font-display text-sm font-semibold text-foreground">{guide.title}</p>
+          <ul className="mt-1 space-y-0.5">
+            {guide.points.map((p) => (
+              <li key={p} className="flex gap-1.5 text-xs text-muted-foreground"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />{p}</li>
+            ))}
+          </ul>
         </div>
 
         <HowItWorksGuide />
@@ -175,55 +230,81 @@ const MessagesPage = () => {
         )}
 
         <div>
-          <h3 className="mb-3 flex flex-wrap items-center gap-2 font-display text-lg font-semibold">
-            Private messages <FeatureTag kind="premium" />
+          <h3 className="mb-1 flex flex-wrap items-center gap-2 font-display text-lg font-semibold">
+            Private messages
           </h3>
-        {!subLoading && !isPaid ? (
-          <SubscriberGate feature="Private messaging with other members" />
-        ) : (
+          <p className="mb-3 text-xs text-muted-foreground">
+            You can always answer someone who wrote to you, on any plan.
+            {!isPaid && !isAdmin && (
+              <> Starting chats with your connections and asking about trips come with a paid plan. <Link to="/subscription?plan=subscription" className="text-accent underline">See plans</Link></>
+            )}
+          </p>
+
+          {isAdmin && <AdminNewMessage myMemberId={myMember.id} onPick={pick} />}
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 min-h-[500px]">
           {/* Conversation list */}
           <aside className="md:col-span-1 bg-card border border-border rounded-lg overflow-hidden">
-            <div className="p-3 border-b border-border">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Connections</h3>
+            <div className="p-3 border-b border-border space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Conversations</h3>
+              {conversations.length > 4 && (
+                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search conversations" className="h-8 text-xs" />
+              )}
             </div>
             <div className="divide-y divide-border">
-              {acceptedConnections.length === 0 ? (
+              {conversationsLoading ? (
+                <p className="p-4 text-center text-xs text-muted-foreground">Loading…</p>
+              ) : shown.length === 0 ? (
                 <div className="p-4 text-center">
-                  <p className="text-xs text-muted-foreground font-body">No connections yet. Visit member profiles to send connection requests.</p>
+                  <p className="text-xs text-muted-foreground font-body">
+                    {search ? "No conversation matches that." : "No conversations yet. Enquiries, answers and your connections show here."}
+                  </p>
                 </div>
               ) : (
-                acceptedConnections.map((conn) => {
-                  const other = getOtherMember(conn);
-                  if (!other) return null;
-                  return (
-                    <button
-                      key={conn.id}
-                      onClick={() => setSelectedMemberId(other.id)}
-                      className={`w-full text-left p-3 transition-colors ${
-                        selectedMemberId === other.id ? "bg-secondary" : "hover:bg-secondary/50"
-                      }`}
-                    >
-                      <p className="text-sm font-medium text-foreground font-body">{other.full_name}</p>
-                      <span className="text-[10px] text-muted-foreground">Connected</span>
-                    </button>
-                  );
-                })
+                shown.map((c) => (
+                  <button
+                    key={c.other_id}
+                    onClick={() => pick(c.other_id)}
+                    className={`w-full text-left p-3 transition-colors ${
+                      selectedMemberId === c.other_id ? "bg-secondary" : "hover:bg-secondary/50"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-medium text-foreground font-body">{c.full_name}</p>
+                      {Number(c.unread) > 0 && (
+                        <span className="rounded-full bg-accent px-1.5 text-[10px] font-semibold text-accent-foreground">{c.unread}</span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap gap-1">
+                      <span className="text-[10px] text-muted-foreground">{getProfileCategoryLabel(c.profile_category)}</span>
+                      {conversationLabels(c.kinds).map((l) => (
+                        <Badge key={l} variant="outline" className="h-4 px-1 text-[9px]">{l}</Badge>
+                      ))}
+                    </div>
+                    {c.last_message && (
+                      <p className="mt-1 truncate text-[11px] text-muted-foreground">
+                        {c.last_from_me ? "You: " : ""}{c.last_message}
+                      </p>
+                    )}
+                  </button>
+                ))
               )}
             </div>
           </aside>
 
           {/* Message thread */}
           <main className="md:col-span-2 bg-card border border-border rounded-lg flex flex-col">
-            {selectedMemberId ? (
+            {selectedMemberId && threadName ? (
               <>
-                <div className="p-3 border-b border-border">
-                  <h3 className="text-sm font-semibold text-foreground font-body">
-                    {acceptedConnections.map(getOtherMember).find((m) => m?.id === selectedMemberId)?.full_name}
-                  </h3>
+                <div className="p-3 border-b border-border flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground font-body">{threadName}</h3>
+                    <p className="text-[10px] text-muted-foreground">{getProfileCategoryLabel(threadCategory)}</p>
+                  </div>
+                  <Link to={`/member/${selectedMemberId}`} className="text-xs text-accent hover:underline">View profile</Link>
                 </div>
 
-                <div className="flex-1 p-4 space-y-3 overflow-y-auto">
+                <div className="flex-1 p-4 space-y-3 overflow-y-auto max-h-[480px]">
                   {(!messages || messages.length === 0) && (
                     <p className="text-xs text-muted-foreground text-center py-8 font-body">No messages yet. Start the conversation!</p>
                   )}
@@ -234,11 +315,14 @@ const MessagesPage = () => {
                           ? "bg-primary text-primary-foreground"
                           : "bg-secondary text-secondary-foreground"
                       }`}>
-                        <p className="text-xs font-body">{msg.content}</p>
+                        {msg.trip_id && (
+                          <Link to={`/trip/${msg.trip_id}`} className="mb-1 block text-[10px] font-semibold underline opacity-80">About a trip</Link>
+                        )}
+                        <p className="text-xs font-body whitespace-pre-wrap">{msg.content}</p>
                         <p className={`text-[10px] mt-1 ${
                           msg.sender_id === myMember.id ? "text-primary-foreground/60" : "text-muted-foreground"
                         }`}>
-                          {format(new Date(msg.created_at), "HH:mm")}
+                          {format(new Date(msg.created_at), "d MMM, HH:mm")}
                         </p>
                       </div>
                     </div>
@@ -247,32 +331,38 @@ const MessagesPage = () => {
                 </div>
 
                 <div className="p-3 border-t border-border">
-                  <form onSubmit={handleSend} className="flex gap-2">
-                    <Input
-                      value={newMessage}
-                      onChange={(e) => setNewMessage(e.target.value)}
-                      placeholder="Type a message..."
-                      className="font-body text-sm"
-                    />
-                    <Button
-                      type="submit"
-                      size="icon"
-                      className="bg-accent text-accent-foreground hover:bg-gold-dark flex-shrink-0"
-                      disabled={!newMessage.trim() || sendMessage.isPending}
-                    >
-                      <Send className="h-4 w-4" />
-                    </Button>
-                  </form>
+                  {canReply ? (
+                    <form onSubmit={handleSend} className="flex gap-2">
+                      <Input
+                        value={newMessage}
+                        onChange={(e) => setNewMessage(e.target.value)}
+                        placeholder="Type a message..."
+                        className="font-body text-sm"
+                      />
+                      <Button
+                        type="submit"
+                        size="icon"
+                        className="bg-accent text-accent-foreground hover:bg-gold-dark flex-shrink-0"
+                        disabled={!newMessage.trim() || sendMessage.isPending}
+                      >
+                        <Send className="h-4 w-4" />
+                      </Button>
+                    </form>
+                  ) : (
+                    <p className="text-xs text-muted-foreground text-center">
+                      {closedReason}{" "}
+                      {!isPaid && <Link to="/subscription?plan=subscription" className="text-accent underline">See plans</Link>}
+                    </p>
+                  )}
                 </div>
               </>
             ) : (
               <div className="flex-1 flex items-center justify-center">
-                <p className="text-sm text-muted-foreground font-body">Select a connection to start chatting.</p>
+                <p className="text-sm text-muted-foreground font-body">Pick a conversation to read it.</p>
               </div>
             )}
           </main>
         </div>
-        )}
         </div>
 
         <section id="groups" className="scroll-mt-28 border-t border-border pt-8">
@@ -282,13 +372,50 @@ const MessagesPage = () => {
           </h2>
           <p className="mt-1 mb-5 max-w-3xl text-sm text-muted-foreground">
             Find groups by keyword, join public groups straight away or ask to join private ones. Everyone can browse,
-            join and read groups for free. Premium members can also create groups and write in the chats.
+            join and read groups for free. Paid members and partner bloggers can also create groups and write in the chats,
+            and group admins can invite their connections and anyone they've talked to.
           </p>
           <CommunityGroups myMemberId={myMember.id} isPaid={isPaid || isCreator} connections={connections ?? []} />
         </section>
       </div>
 
       <SiteFooter />
+    </div>
+  );
+};
+
+/** Admins only: start a conversation with any member. */
+const AdminNewMessage = ({ myMemberId, onPick }: { myMemberId: string; onPick: (id: string) => void }) => {
+  const [q, setQ] = useState("");
+  const { data: members = [] } = useQuery({
+    queryKey: ["admin-message-members"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("members")
+        .select("id, full_name, profile_category, status")
+        .order("full_name")
+        .limit(1000);
+      if (error) throw error;
+      return data ?? [];
+    },
+    staleTime: 60_000,
+  });
+  const matches = q.trim()
+    ? members.filter((m) => m.id !== myMemberId && m.full_name?.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8)
+    : [];
+  return (
+    <div className="mb-3 rounded-lg border border-border bg-card p-3">
+      <p className="text-xs font-semibold text-foreground">Message any member (admin)</p>
+      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a member's name" className="mt-2 h-8 text-xs" />
+      {matches.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {matches.map((m) => (
+            <Button key={m.id} size="sm" variant="outline" className="h-7 text-xs" onClick={() => { onPick(m.id); setQ(""); }}>
+              {m.full_name} · {getProfileCategoryLabel(m.profile_category)}
+            </Button>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

@@ -126,7 +126,7 @@ const CompanyEnquiriesCard = () => {
                   <p className="mt-2 whitespace-pre-line text-muted-foreground">{r.message}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Button asChild size="sm" className="bg-accent text-accent-foreground hover:bg-gold-dark">
-                      <Link to="/messages">
+                      <Link to={`/messages?to=${r.traveler_member_id}`}>
                         <MessageSquare className="mr-1 h-4 w-4" /> Reply in Messages
                       </Link>
                     </Button>

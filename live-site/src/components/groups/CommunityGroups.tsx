@@ -1,3 +1,4 @@
+import { useConversations } from "@/hooks/useMessages";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
@@ -438,10 +439,15 @@ function GroupPanel({
   const requests = (members ?? []).filter((m) => m.status === "requested");
   const pendingInvites = (members ?? []).filter((m) => m.status === "invited");
   const inGroup = new Set((members ?? []).map((m) => m.member_id));
-  const invitable = connections
+  // Connections plus anyone the admin has a conversation with (the server allows both).
+  const { data: conversations = [] } = useConversations();
+  const invitableById = new Map<string, { id: string; full_name: string }>();
+  connections
     .filter((c) => c.status === "accepted")
     .map((c) => (c.requester_id === myMemberId ? c.receiver : c.requester))
-    .filter((m): m is NonNullable<typeof m> => !!m && !inGroup.has(m.id));
+    .forEach((m) => { if (m) invitableById.set(m.id, { id: m.id, full_name: m.full_name }); });
+  conversations.forEach((c) => invitableById.set(c.other_id, { id: c.other_id, full_name: c.full_name }));
+  const invitable = [...invitableById.values()].filter((m) => !inGroup.has(m.id));
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -553,16 +559,16 @@ function GroupPanel({
 
           {isAdmin && (
             <div>
-              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Invite a connection</h4>
+              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Invite someone</h4>
               {invitable.length === 0 ? (
-                <p className="text-xs text-muted-foreground">All your connections are already in this group, or you have none yet.</p>
+                <p className="text-xs text-muted-foreground">Everyone you're connected to or have talked to is already in this group.</p>
               ) : (
                 <div className="flex gap-2">
                   <select
                     value={inviteId}
                     onChange={(e) => setInviteId(e.target.value)}
                     className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm"
-                    aria-label="Choose a connection to invite"
+                    aria-label="Choose someone to invite"
                   >
                     <option value="">Choose...</option>
                     {invitable.map((m) => (

@@ -7,6 +7,8 @@ import type { DashboardSection } from "@/components/dashboard/DashboardSidebar";
 interface Props {
   category: string;
   goTo: (s: DashboardSection) => void;
+  /** Admins only: open another portal's view. */
+  adminSwitch?: (portal: string) => void;
 }
 
 /** Each portal's main next steps inside the dashboard. */
@@ -33,7 +35,7 @@ const ACTIONS: Record<string, { label: string; section?: DashboardSection; to?: 
   ],
 };
 
-const MyPortalTab = ({ category, goTo }: Props) => {
+const MyPortalTab = ({ category, goTo, adminSwitch }: Props) => {
   const portal = getPortal(category);
   const Icon = portal.icon;
   return (
@@ -80,12 +82,21 @@ const MyPortalTab = ({ category, goTo }: Props) => {
 
       <div>
         <p className="text-sm font-semibold text-foreground">The other portals</p>
-        <p className="text-xs text-muted-foreground">Your account type is fixed once you sign up. If it's wrong, contact support from your dashboard and our team will change it.</p>
+        <p className="text-xs text-muted-foreground">
+          {adminSwitch
+            ? "As an admin you can open any portal's view. Only your view changes, not your account."
+            : "Your account type is fixed once you sign up. If it's wrong, contact support from your dashboard and our team will change it."}
+        </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {PORTALS.filter((p) => p.id !== portal.id).map((p) => (
             <div key={p.id} className="rounded-xl border border-border bg-card p-3">
               <p className="font-semibold text-foreground">{p.name}</p>
               <p className="text-xs text-muted-foreground">{p.tagline}</p>
+              {adminSwitch && (
+                <Button size="sm" variant="outline" className="mt-2 h-7 text-xs" onClick={() => adminSwitch(p.id)}>
+                  Open this portal
+                </Button>
+              )}
             </div>
           ))}
         </div>
