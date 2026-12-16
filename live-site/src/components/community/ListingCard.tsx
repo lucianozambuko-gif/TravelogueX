@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Building2, MapPin, Sparkles, Star } from "lucide-react";
+import { ArrowUpRight, Building2, MapPin, Sparkles, Star, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { CBTListing } from "@/hooks/useCbtListings";
 import type { CompanyLink } from "@/hooks/useCompanyPages";
-import { categoryLabel } from "@/lib/companyListings";
+import { categoryLabel, formatListingPrice, listingPath, offerIsLive } from "@/lib/companyListings";
 import { companyPagePath } from "@/lib/companyPages";
 import { countryName } from "@/lib/listingCountry";
 
@@ -21,6 +21,8 @@ const ListingCard = ({
   const country = countryName(listing.country);
   const isPremium = listing.tier === "premium";
   const isFeatured = listing.tier === "featured";
+  const price = formatListingPrice(listing.priceFrom, listing.priceCurrency, listing.priceUnit);
+  const offer = offerIsLive(listing.offerText, listing.offerEnds);
   return (
     <article
       className={`group flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-left transition-shadow hover:shadow-lg ${
@@ -31,7 +33,7 @@ const ListingCard = ({
           : "border-border"
       }`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+      <Link to={listingPath(listing.id)} className="relative block aspect-[4/3] overflow-hidden bg-muted">
         <img
           src={listing.image ?? undefined}
           alt={`${listing.name}, community tourism project in ${listing.city ? `${listing.city}, ` : ""}${country}`}
@@ -49,11 +51,20 @@ const ListingCard = ({
               <Star className="mr-1 h-3 w-3" /> Featured
             </Badge>
           )}
+          {offer && (
+            <Badge className="border-0 bg-[#10B981] text-white">
+              <Tag className="mr-1 h-3 w-3" /> Offer
+            </Badge>
+          )}
         </div>
-      </div>
+      </Link>
       <div className="flex flex-1 flex-col p-5">
         <p className="text-[11px] font-semibold uppercase tracking-widest text-accent">{categoryLabel(listing.category)}</p>
-        <h3 className="mt-1 font-display text-lg font-semibold leading-tight">{listing.name}</h3>
+        <h3 className="mt-1 font-display text-lg font-semibold leading-tight">
+          <Link to={listingPath(listing.id)} className="hover:text-accent hover:underline">
+            {listing.name}
+          </Link>
+        </h3>
         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
           <MapPin className="h-3 w-3" /> {listing.city ? `${listing.city}, ${country}` : country}
         </p>
@@ -65,10 +76,18 @@ const ListingCard = ({
             <Building2 className="h-3 w-3" /> By {company.name}
           </Link>
         )}
+        {price && <p className="mt-2 text-sm font-semibold text-foreground">{price}</p>}
+        {offer && <p className="mt-1 line-clamp-1 text-xs font-medium text-[#10B981]">{listing.offerText}</p>}
         <p className="mt-3 line-clamp-3 text-sm text-muted-foreground font-body">
           {listing.description}
         </p>
-        <div className="mt-4 flex flex-wrap gap-3 text-sm">
+        <div className="mt-auto flex flex-wrap gap-3 pt-4 text-sm">
+          <Link
+            to={listingPath(listing.id)}
+            className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
+          >
+            {listing.ownerId && listing.acceptsEnquiries ? "Details and enquire" : "Details"}
+          </Link>
           {listing.email && (
             <a
               href={`mailto:${listing.email}`}

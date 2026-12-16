@@ -44,6 +44,22 @@ export type ListingDraft = {
   phone: string;
   website: string;
   image: string;
+  /** Price as typed, e.g. "650". Empty means "ask for a price". */
+  priceFrom: string;
+  priceCurrency: string;
+  priceUnit: string;
+  maxGuests: string;
+  minNights: string;
+  durationLabel: string;
+  /** One item per line in the form. */
+  inclusions: string;
+  cancellationPolicy: string;
+  /** Extra photos, after the main one. */
+  photos: string[];
+  offerText: string;
+  /** YYYY-MM-DD or empty. */
+  offerEnds: string;
+  acceptsEnquiries: boolean;
 };
 
 export const EMPTY_DRAFT: ListingDraft = {
@@ -58,7 +74,92 @@ export const EMPTY_DRAFT: ListingDraft = {
   phone: "",
   website: "",
   image: "",
+  priceFrom: "",
+  priceCurrency: "ZAR",
+  priceUnit: "",
+  maxGuests: "",
+  minNights: "",
+  durationLabel: "",
+  inclusions: "",
+  cancellationPolicy: "",
+  photos: [],
+  offerText: "",
+  offerEnds: "",
+  acceptsEnquiries: true,
 };
+
+/** Stays are booked by the night (check-in and check-out); everything else by the day. */
+export const STAY_CATEGORIES: ListingCategory[] = ["homestay", "guesthouse", "eco_lodge"];
+export const isStayCategory = (c?: string | null) => STAY_CATEGORIES.includes((c ?? "") as ListingCategory);
+
+export type PriceUnit = "night" | "person_night" | "person" | "group" | "day";
+export const PRICE_UNITS: { id: PriceUnit; label: string }[] = [
+  { id: "night", label: "per night" },
+  { id: "person_night", label: "per person per night" },
+  { id: "person", label: "per person" },
+  { id: "group", label: "per group" },
+  { id: "day", label: "per day" },
+];
+export const priceUnitLabel = (u?: string | null) => PRICE_UNITS.find((p) => p.id === u)?.label ?? "";
+/** The unit a new listing of this type starts with. */
+export const defaultPriceUnit = (category: string): PriceUnit => (isStayCategory(category) ? "night" : "person");
+
+export const LISTING_CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "BWP", "NAD", "ZMW", "KES", "TZS", "UGX", "MZN", "LSL", "SZL"];
+
+/** Matches the database limits. */
+export const MAX_EXTRA_PHOTOS = 7;
+export const MAX_INCLUSIONS = 12;
+export const MAX_INCLUSION_LENGTH = 80;
+export const MAX_OFFER_TEXT = 140;
+export const MAX_CANCELLATION = 1000;
+
+/** "Breakfast\nWi-Fi" -> ["Breakfast", "Wi-Fi"], dropping empty lines. */
+export function splitInclusions(text: string): string[] {
+  return text
+    .split(/\r?\n|;/)
+    .map((x) => x.trim().replace(/^[-*•]\s*/, ""))
+    .filter(Boolean);
+}
+
+/** "From ZAR 650 per night". Empty when there's no price. */
+export function formatListingPrice(
+  price: number | null | undefined,
+  currency: string | null | undefined,
+  unit: string | null | undefined,
+): string {
+  if (price == null || !Number.isFinite(Number(price))) return "";
+  const cur = /^[A-Z]{3}$/.test(currency ?? "") ? (currency as string) : "ZAR";
+  let amount: string;
+  try {
+    const digits = Number(price) % 1 === 0 ? 0 : 2;
+    amount = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: cur,
+      currencyDisplay: "code",
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(Number(price));
+  } catch {
+    amount = `${cur} ${Number(price).toFixed(0)}`;
+  }
+  // Intl puts a non-breaking space after the code; keep it readable everywhere.
+  amount = amount.replace(/\u00a0/g, " ");
+  const label = priceUnitLabel(unit);
+  return Number(price) === 0 ? "Free" : `From ${amount}${label ? ` ${label}` : ""}`;
+}
+
+/** Is the offer still running on this day (YYYY-MM-DD)? No end date means yes. */
+export function offerIsLive(offerText?: string | null, offerEnds?: string | null, today = isoToday()): boolean {
+  if (!offerText || !offerText.trim()) return false;
+  return !offerEnds || offerEnds >= today;
+}
+
+export function isoToday(d = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -97,6 +198,31 @@ export function validateListing(d: ListingDraft): Partial<Record<keyof ListingDr
     }
     if (site.length > 300) e.website = "That web address is too long.";
   }
+  const price = d.priceFrom.trim().replace(",", ".");
+  if (price) {
+    const n = Number(price);
+    if (!Number.isFinite(n) || n < 0) e.priceFrom = "Type the price as a number, like 650.";
+    else if (n > 10_000_000) e.priceFrom = "That price is too high.";
+    else if (!PRICE_UNITS.some((u) => u.id === d.priceUnit)) e.priceUnit = "Pick what the price covers.";
+  }
+  if (!/^[A-Z]{3}$/.test(d.priceCurrency)) e.priceCurrency = "Pick a currency.";
+  const guests = d.maxGuests.trim();
+  if (guests && !(Number.isInteger(Number(guests)) && Number(guests) >= 1 && Number(guests) <= 500))
+    e.maxGuests = "Use a whole number from 1 to 500.";
+  const nights = d.minNights.trim();
+  if (nights && !(Number.isInteger(Number(nights)) && Number(nights) >= 1 && Number(nights) <= 60))
+    e.minNights = "Use a whole number of nights from 1 to 60.";
+  if (d.durationLabel.trim().length > 60) e.durationLabel = "Keep the length under 60 characters.";
+  const inc = splitInclusions(d.inclusions);
+  if (inc.length > MAX_INCLUSIONS) e.inclusions = `List up to ${MAX_INCLUSIONS} things.`;
+  else if (inc.some((x) => x.length > MAX_INCLUSION_LENGTH))
+    e.inclusions = `Keep each line under ${MAX_INCLUSION_LENGTH} characters.`;
+  if (d.cancellationPolicy.trim().length > MAX_CANCELLATION)
+    e.cancellationPolicy = `Keep it under ${MAX_CANCELLATION} characters.`;
+  if (d.photos.length > MAX_EXTRA_PHOTOS) e.photos = `Add up to ${MAX_EXTRA_PHOTOS} extra photos.`;
+  if (d.offerText.trim().length > MAX_OFFER_TEXT) e.offerText = `Keep the offer under ${MAX_OFFER_TEXT} characters.`;
+  if (d.offerEnds && !/^\d{4}-\d{2}-\d{2}$/.test(d.offerEnds)) e.offerEnds = "Pick a date.";
+  if (d.offerEnds && !d.offerText.trim()) e.offerText = "Describe the offer, or clear the end date.";
   return e;
 }
 
@@ -115,13 +241,29 @@ export function toListingRow(d: ListingDraft) {
     phone: opt(d.phone),
     website: opt(normaliseWebsite(d.website)),
     image: opt(d.image),
+    price_from: d.priceFrom.trim() ? Number(d.priceFrom.trim().replace(",", ".")) : null,
+    price_currency: d.priceCurrency,
+    price_unit: d.priceFrom.trim() ? d.priceUnit : null,
+    max_guests: d.maxGuests.trim() ? Number(d.maxGuests.trim()) : null,
+    min_nights: isStayCategory(d.category) && d.minNights.trim() ? Number(d.minNights.trim()) : null,
+    duration_label: d.durationLabel.trim(),
+    inclusions: splitInclusions(d.inclusions),
+    cancellation_policy: d.cancellationPolicy.trim(),
+    photos: d.photos.slice(0, MAX_EXTRA_PHOTOS),
+    offer_text: d.offerText.trim(),
+    offer_ends: d.offerEnds || null,
+    accepts_enquiries: d.acceptsEnquiries,
   };
 }
 
 /** Turns a database error into words for the member. */
 export function listingErrorMessage(message?: string | null): string {
   const m = message ?? "";
+  if (/cbt_listings_offer_check/.test(m)) return "One of the price, guest, photo or offer fields isn't valid. Please check and try again.";
   if (/cbt_listings_fields_check/.test(m)) return "One of the fields is too long or isn't a web address. Please check and try again.";
   if (/row-level security/i.test(m)) return "You can only change your own listings.";
   return m || "Something went wrong. Please try again.";
 }
+
+/** Address of a listing's own page. */
+export const listingPath = (id: string) => `/listing/${id}`;

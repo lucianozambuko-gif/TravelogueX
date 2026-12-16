@@ -21,6 +21,19 @@ export type CBTListing = {
   createdAt: number;
   /** The member who added it, if a company added it from the dashboard. */
   ownerId: string | null;
+  priceFrom: number | null;
+  priceCurrency: string;
+  priceUnit: string | null;
+  maxGuests: number | null;
+  minNights: number | null;
+  durationLabel: string;
+  inclusions: string[];
+  cancellationPolicy: string;
+  /** Extra photos after the main image. */
+  photos: string[];
+  offerText: string;
+  offerEnds: string | null;
+  acceptsEnquiries: boolean;
 };
 
 const FALLBACK_IMAGE =
@@ -42,6 +55,18 @@ export type ListingRow = {
   tier: string;
   created_at: string;
   owner_id?: string | null;
+  price_from?: number | string | null;
+  price_currency?: string | null;
+  price_unit?: string | null;
+  max_guests?: number | null;
+  min_nights?: number | null;
+  duration_label?: string | null;
+  inclusions?: string[] | null;
+  cancellation_policy?: string | null;
+  photos?: string[] | null;
+  offer_text?: string | null;
+  offer_ends?: string | null;
+  accepts_enquiries?: boolean | null;
 };
 
 export function toListing(r: ListingRow): CBTListing {
@@ -61,6 +86,18 @@ export function toListing(r: ListingRow): CBTListing {
     tier: (["free", "featured", "premium"].includes(r.tier) ? r.tier : "free") as Tier,
     createdAt: new Date(r.created_at).getTime(),
     ownerId: r.owner_id ?? null,
+    priceFrom: r.price_from == null || r.price_from === "" ? null : Number(r.price_from),
+    priceCurrency: r.price_currency || "ZAR",
+    priceUnit: r.price_unit ?? null,
+    maxGuests: r.max_guests ?? null,
+    minNights: r.min_nights ?? null,
+    durationLabel: r.duration_label ?? "",
+    inclusions: Array.isArray(r.inclusions) ? r.inclusions : [],
+    cancellationPolicy: r.cancellation_policy ?? "",
+    photos: Array.isArray(r.photos) ? r.photos : [],
+    offerText: r.offer_text ?? "",
+    offerEnds: r.offer_ends ?? null,
+    acceptsEnquiries: r.accepts_enquiries !== false,
   };
 }
 

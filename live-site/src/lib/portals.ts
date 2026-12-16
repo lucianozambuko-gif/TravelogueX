@@ -89,8 +89,9 @@ export const PORTALS: Portal[] = [
     tagline: "Local operators and hosts",
     who: "Tour operators, eco-tourism and community-based tourism projects, guesthouses and local experience providers.",
     gets: [
-      "A company profile with your trips, photos and languages",
-      "Community-based tourism listing so travellers find you",
+      "A company page with your stays, tours and photos",
+      "Priced stays, tours and offers, with the dates you're already full",
+      "Enquiries with travellers' dates and group size, answered in Messages",
       "Priority listing in your countries and specialisations",
     ],
     earns: [

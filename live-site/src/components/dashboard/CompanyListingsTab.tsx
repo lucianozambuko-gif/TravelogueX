@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, Eye, EyeOff, ImagePlus, Loader2, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { Building2, CalendarX2, ExternalLink, Eye, EyeOff, ImagePlus, Loader2, MapPin, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,10 +17,22 @@ import { getCitiesForCountry } from "@/lib/cities";
 import { formatDay } from "@/lib/formatDay";
 import { resizePhoto } from "@/lib/resizePhoto";
 import CompanyPageCard from "@/components/dashboard/CompanyPageCard";
+import CompanyEnquiriesCard from "@/components/dashboard/CompanyEnquiriesCard";
+import BlockedDatesDialog from "@/components/dashboard/BlockedDatesDialog";
 import {
   EMPTY_DRAFT,
   LISTING_CATEGORIES,
+  LISTING_CURRENCIES,
+  MAX_CANCELLATION,
   MAX_DESCRIPTION,
+  MAX_EXTRA_PHOTOS,
+  MAX_OFFER_TEXT,
+  PRICE_UNITS,
+  defaultPriceUnit,
+  formatListingPrice,
+  isStayCategory,
+  isoToday,
+  listingPath,
   MAX_OPEN_LISTINGS,
   categoryLabel,
   listingErrorMessage,
@@ -48,6 +60,18 @@ type ListingRow = {
   review_note: string;
   submitted_at: string | null;
   updated_at: string;
+  price_from: number | string | null;
+  price_currency: string | null;
+  price_unit: string | null;
+  max_guests: number | null;
+  min_nights: number | null;
+  duration_label: string | null;
+  inclusions: string[] | null;
+  cancellation_policy: string | null;
+  photos: string[] | null;
+  offer_text: string | null;
+  offer_ends: string | null;
+  accepts_enquiries: boolean | null;
 };
 
 const toneClass: Record<string, string> = {
@@ -69,6 +93,18 @@ const rowToDraft = (r: ListingRow): ListingDraft => ({
   phone: r.phone ?? "",
   website: r.website ?? "",
   image: r.image ?? "",
+  priceFrom: r.price_from == null ? "" : String(Number(r.price_from)),
+  priceCurrency: r.price_currency || "ZAR",
+  priceUnit: r.price_unit ?? defaultPriceUnit(r.category),
+  maxGuests: r.max_guests == null ? "" : String(r.max_guests),
+  minNights: r.min_nights == null ? "" : String(r.min_nights),
+  durationLabel: r.duration_label ?? "",
+  inclusions: (r.inclusions ?? []).join("\n"),
+  cancellationPolicy: r.cancellation_policy ?? "",
+  photos: r.photos ?? [],
+  offerText: r.offer_text ?? "",
+  offerEnds: r.offer_ends ?? "",
+  acceptsEnquiries: r.accepts_enquiries !== false,
 });
 
 /** Tourism companies: add, edit and hide their community tourism listings. Admins approve each one. */
@@ -76,6 +112,7 @@ const CompanyListingsTab = () => {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<{ id: string | null; draft: ListingDraft } | null>(null);
+  const [datesFor, setDatesFor] = useState<ListingRow | null>(null);
 
   const { data: canList, isLoading: accessLoading } = useQuery({
     queryKey: ["company-listing-access", user?.id ?? null],
@@ -175,12 +212,13 @@ const CompanyListingsTab = () => {
           <Button
             className="bg-accent text-accent-foreground hover:bg-gold-dark"
             disabled={atLimit}
-            onClick={() => setEditing({ id: null, draft: { ...EMPTY_DRAFT } })}
+            onClick={() => setEditing({ id: null, draft: { ...EMPTY_DRAFT, priceUnit: defaultPriceUnit(EMPTY_DRAFT.category) } })}
           >
             <Plus className="mr-1 h-4 w-4" /> Add a listing
           </Button>
         )}
       </div>
+      <CompanyEnquiriesCard />
       <CompanyPageCard
         userId={user.id}
         canCreate={!!canList}
@@ -227,6 +265,11 @@ const CompanyListingsTab = () => {
                     {l.submitted_at ? ` · sent ${formatDay(l.submitted_at)}` : ""}
                   </p>
                 </div>
+                {l.price_from != null && (
+                  <p className="text-sm font-medium text-foreground">
+                    {formatListingPrice(Number(l.price_from), l.price_currency, l.price_unit)}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">{info.text}</p>
                 {l.status === "changes_requested" && l.review_note && (
                   <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
@@ -237,6 +280,14 @@ const CompanyListingsTab = () => {
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => setEditing({ id: l.id, draft: rowToDraft(l) })}>
                     <Pencil className="mr-1 h-4 w-4" /> Edit
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setDatesFor(l)}>
+                    <CalendarX2 className="mr-1 h-4 w-4" /> Dates you're full
+                  </Button>
+                  <Button asChild size="sm" variant="ghost">
+                    <Link to={listingPath(l.id)}>
+                      <ExternalLink className="mr-1 h-4 w-4" /> {l.status === "published" ? "View" : "Preview"}
+                    </Link>
                   </Button>
                   {l.status === "archived" ? (
                     <Button
@@ -275,6 +326,15 @@ const CompanyListingsTab = () => {
         })}
       </div>
 
+      {datesFor && (
+        <BlockedDatesDialog
+          listingId={datesFor.id}
+          listingName={datesFor.name}
+          stay={isStayCategory(datesFor.category)}
+          onClose={() => setDatesFor(null)}
+        />
+      )}
+
       {editing && (
         <ListingFormDialog
           userId={user.id}
@@ -309,6 +369,50 @@ function ListingFormDialog({ userId, listingId, initial, wasLive, onClose, onSav
   const fileRef = useRef<HTMLInputElement>(null);
   const set = (k: keyof ListingDraft) => (v: string) => setD((x) => ({ ...x, [k]: v }));
   const cities = d.country ? getCitiesForCountry(d.country) : [];
+
+  const extraRef = useRef<HTMLInputElement>(null);
+  const stay = isStayCategory(d.category);
+
+  const uploadPhoto = async (file: File): Promise<string | null> => {
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Please pick a photo", variant: "destructive" });
+      return null;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      toast({ title: "That photo is over 15 MB", description: "Please pick a smaller one.", variant: "destructive" });
+      return null;
+    }
+    const blob = await resizePhoto(file);
+    const path = `${userId}/listings/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    const { error } = await supabase.storage.from("trip-gallery").upload(path, blob, { contentType: "image/jpeg" });
+    if (error) throw error;
+    return supabase.storage.from("trip-gallery").getPublicUrl(path).data.publicUrl;
+  };
+
+  const onExtraPhotos = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const room = MAX_EXTRA_PHOTOS - d.photos.length;
+    if (room <= 0) {
+      toast({ title: `You can add up to ${MAX_EXTRA_PHOTOS} extra photos`, variant: "destructive" });
+      return;
+    }
+    setUploading(true);
+    try {
+      const added: string[] = [];
+      for (const f of Array.from(files).slice(0, room)) {
+        const url = await uploadPhoto(f);
+        if (url) added.push(url);
+      }
+      setD((x) => ({ ...x, photos: [...x.photos, ...added].slice(0, MAX_EXTRA_PHOTOS) }));
+      if (files.length > room) {
+        toast({ title: `Only ${room} more photo${room === 1 ? "" : "s"} fit`, description: `Listings take up to ${MAX_EXTRA_PHOTOS} extra photos.` });
+      }
+    } catch (e: any) {
+      toast({ title: "Photo upload failed", description: e?.message, variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const onPhoto = async (file?: File) => {
     if (!file) return;
@@ -365,7 +469,8 @@ function ListingFormDialog({ userId, listingId, initial, wasLive, onClose, onSav
           <DialogTitle>{listingId ? "Edit listing" : "Add a listing"}</DialogTitle>
           <DialogDescription>
             Everything here, including your contact details, shows on your public listing once our team approves it.
-            {wasLive && " While we check your changes, the listing is taken out of the directory."}
+            {wasLive &&
+              " While we check changes to text or photos, the listing is taken out of the directory. Price, guests, the offer end date and taking enquiries change straight away."}
           </DialogDescription>
         </DialogHeader>
 
@@ -380,7 +485,10 @@ function ListingFormDialog({ userId, listingId, initial, wasLive, onClose, onSav
             <select
               id="cl-cat"
               value={d.category}
-              onChange={(e) => set("category")(e.target.value)}
+              onChange={(e) => {
+                const c = e.target.value;
+                setD((x) => ({ ...x, category: c, priceUnit: x.priceFrom.trim() ? x.priceUnit : defaultPriceUnit(c) }));
+              }}
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
             >
               {LISTING_CATEGORIES.map((c) => (
@@ -461,7 +569,135 @@ function ListingFormDialog({ userId, listingId, initial, wasLive, onClose, onSav
             <Input id="cl-web" value={d.website} maxLength={300} onChange={(e) => set("website")(e.target.value)} />
             {err("website")}
           </div>
+          <div className="sm:col-span-2 border-t border-border pt-4">
+            <p className="font-semibold text-foreground">Price and details</p>
+            <p className="text-xs text-muted-foreground">Leave the price empty if travellers should ask you for one.</p>
+          </div>
+          <div>
+            <Label htmlFor="cl-price">Price from</Label>
+            <div className="flex gap-2">
+              <select
+                aria-label="Currency"
+                value={d.priceCurrency}
+                onChange={(e) => set("priceCurrency")(e.target.value)}
+                className="h-10 w-24 rounded-md border border-input bg-background px-2 text-sm"
+              >
+                {LISTING_CURRENCIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+              <Input
+                id="cl-price"
+                inputMode="decimal"
+                value={d.priceFrom}
+                maxLength={12}
+                placeholder="650"
+                onChange={(e) => set("priceFrom")(e.target.value)}
+              />
+            </div>
+            {err("priceFrom")}
+            {err("priceCurrency")}
+          </div>
+          <div>
+            <Label htmlFor="cl-unit">The price is</Label>
+            <select
+              id="cl-unit"
+              value={d.priceUnit}
+              onChange={(e) => set("priceUnit")(e.target.value)}
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="">Pick one</option>
+              {PRICE_UNITS.map((u) => (
+                <option key={u.id} value={u.id}>{u.label}</option>
+              ))}
+            </select>
+            {err("priceUnit")}
+          </div>
+          <div>
+            <Label htmlFor="cl-guests">Most guests at once (optional)</Label>
+            <Input id="cl-guests" inputMode="numeric" value={d.maxGuests} maxLength={3} onChange={(e) => set("maxGuests")(e.target.value)} />
+            {err("maxGuests")}
+          </div>
+          {stay ? (
+            <div>
+              <Label htmlFor="cl-nights">Fewest nights (optional)</Label>
+              <Input id="cl-nights" inputMode="numeric" value={d.minNights} maxLength={2} onChange={(e) => set("minNights")(e.target.value)} />
+              {err("minNights")}
+            </div>
+          ) : (
+            <div>
+              <Label htmlFor="cl-duration">How long it takes (optional)</Label>
+              <Input
+                id="cl-duration"
+                value={d.durationLabel}
+                maxLength={60}
+                placeholder="3 hours"
+                onChange={(e) => set("durationLabel")(e.target.value)}
+              />
+              {err("durationLabel")}
+            </div>
+          )}
           <div className="sm:col-span-2">
+            <Label htmlFor="cl-inc">What's included (optional, one per line)</Label>
+            <Textarea
+              id="cl-inc"
+              rows={3}
+              value={d.inclusions}
+              onChange={(e) => set("inclusions")(e.target.value)}
+              placeholder={stay ? "Breakfast\nWi-Fi\nAirport pick-up" : "Local guide\nLunch\nEntry fees"}
+            />
+            {err("inclusions")}
+          </div>
+          <div className="sm:col-span-2">
+            <Label htmlFor="cl-cancel">Cancellation policy (optional)</Label>
+            <Textarea
+              id="cl-cancel"
+              rows={2}
+              maxLength={MAX_CANCELLATION}
+              value={d.cancellationPolicy}
+              onChange={(e) => set("cancellationPolicy")(e.target.value)}
+              placeholder="Free cancellation up to 7 days before arrival."
+            />
+            {err("cancellationPolicy")}
+          </div>
+          <div className="sm:col-span-2">
+            <Label htmlFor="cl-offer">Special offer (optional)</Label>
+            <div className="grid gap-2 sm:grid-cols-[1fr_180px]">
+              <Input
+                id="cl-offer"
+                value={d.offerText}
+                maxLength={MAX_OFFER_TEXT}
+                placeholder="10% off stays of 5 nights or more"
+                onChange={(e) => set("offerText")(e.target.value)}
+              />
+              <Input
+                type="date"
+                aria-label="Offer ends"
+                min={isoToday()}
+                value={d.offerEnds}
+                onChange={(e) => set("offerEnds")(e.target.value)}
+              />
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">The date is the last day of the offer. Leave it empty if it doesn't end.</p>
+            {err("offerText")}
+            {err("offerEnds")}
+          </div>
+          <label className="sm:col-span-2 flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={d.acceptsEnquiries}
+              onChange={(e) => setD((x) => ({ ...x, acceptsEnquiries: e.target.checked }))}
+            />
+            <span>
+              Take enquiries through TravelogueX
+              <span className="block text-xs text-muted-foreground">
+                Travellers send their dates from your listing. You see them here and reply in Messages.
+              </span>
+            </span>
+          </label>
+
+          <div className="sm:col-span-2 border-t border-border pt-4">
             <Label>Main photo</Label>
             <div className="mt-1 flex flex-wrap items-center gap-3">
               {d.image ? (
@@ -492,6 +728,47 @@ function ListingFormDialog({ userId, listingId, initial, wasLive, onClose, onSav
               )}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">Use a photo you took or have permission to use.</p>
+          </div>
+          <div className="sm:col-span-2">
+            <Label>More photos (up to {MAX_EXTRA_PHOTOS})</Label>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {d.photos.map((src, i) => (
+                <div key={src + i} className="relative">
+                  <img src={src} alt="" className="h-20 w-28 rounded-md object-cover" />
+                  <button
+                    type="button"
+                    aria-label={`Remove photo ${i + 1}`}
+                    onClick={() => setD((x) => ({ ...x, photos: x.photos.filter((_, j) => j !== i) }))}
+                    className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-background/90 text-foreground shadow"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              {d.photos.length < MAX_EXTRA_PHOTOS && (
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => extraRef.current?.click()}
+                  className="grid h-20 w-28 place-items-center rounded-md border border-dashed border-border text-muted-foreground hover:text-foreground"
+                  aria-label="Add photos"
+                >
+                  {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
+                </button>
+              )}
+            </div>
+            <input
+              ref={extraRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                onExtraPhotos(e.target.files);
+                e.target.value = "";
+              }}
+            />
+            {err("photos")}
           </div>
         </div>
 

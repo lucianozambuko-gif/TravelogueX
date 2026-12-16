@@ -31,6 +31,7 @@ import PrivacyPage from "./pages/PrivacyPage";
 import AccommodationPage from "./pages/AccommodationPage";
 import CommunityTourismPage from "./pages/CommunityTourismPage";
 import CompanyPage from "./pages/CompanyPage";
+import ListingPage from "./pages/ListingPage";
 import PortalsPage from "./pages/PortalsPage";
 import GoPage from "./pages/GoPage";
 import NotFound from "./pages/NotFound";
@@ -82,6 +83,7 @@ const App = () => (
               <Route path="/accommodation" element={<AccommodationPage />} />
               <Route path="/community-tourism" element={<CommunityTourismPage />} />
               <Route path="/company/:slug" element={<CompanyPage />} />
+              <Route path="/listing/:id" element={<ListingPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/reset-password" element={<RecoveryRouteGuard><ResetPasswordPage /></RecoveryRouteGuard>} />
