@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Search,
   MapPin,
@@ -30,9 +30,13 @@ import { POPULAR_DESTINATIONS } from "@/lib/accommodations";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import {
+  airlineLogoUrl,
   fetchFlightPrices,
+  formatDuration,
   openFare,
   openPartnerSearch,
+  searchPlaces,
+  type PlaceOption,
   type FlightPricesAnswer,
   type PartnerLink,
   type SearchFields,
@@ -119,8 +123,27 @@ export default function AccommodationPage() {
   };
 
   // ─── Shared search state (the stay dates carry over to flights and car rentals) ───
-  const [destination, setDestination] = useState("");
-  const [origin, setOrigin] = useState("");
+  const [destination, setDestinationText] = useState("");
+  const [origin, setOriginText] = useState("");
+  // Airport or city codes, set when a visitor picks a suggestion; typing again clears them.
+  const [originCode, setOriginCode] = useState<string | undefined>();
+  const [destinationCode, setDestinationCode] = useState<string | undefined>();
+  const setOrigin = (v: string) => {
+    setOriginText(v);
+    setOriginCode(undefined);
+  };
+  const setDestination = (v: string) => {
+    setDestinationText(v);
+    setDestinationCode(undefined);
+  };
+  const pickOrigin = (p: PlaceOption) => {
+    setOriginText(placeLabel(p));
+    setOriginCode(p.code);
+  };
+  const pickDestination = (p: PlaceOption) => {
+    setDestinationText(placeLabel(p));
+    setDestinationCode(p.code);
+  };
   const [checkin, setCheckin] = useState(todayPlus(14));
   const [checkout, setCheckout] = useState(todayPlus(17));
   const [adults, setAdults] = useState(2);
@@ -165,6 +188,7 @@ export default function AccommodationPage() {
     childrenAges,
     rooms,
     currency,
+    ...(kind === "flights" ? { originCode, destinationCode } : {}),
   });
 
   async function search(kind: SearchKind) {
@@ -287,8 +311,8 @@ export default function AccommodationPage() {
                     <Plane className="h-4 w-4 text-primary" /> Add flights to your trip
                   </p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-                    <Input value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Flying from (e.g. Johannesburg)" className="h-10" />
-                    <Input value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Flying to" className="h-10" />
+                    <PlaceInput value={origin} onChange={setOrigin} code={originCode} onPick={pickOrigin} placeholder="Flying from (e.g. Johannesburg)" size="sm" />
+                    <PlaceInput value={destination} onChange={setDestination} code={destinationCode} onPick={pickDestination} placeholder="Flying to" size="sm" />
                     <Button
                       variant="secondary"
                       className="h-10"
@@ -322,10 +346,10 @@ export default function AccommodationPage() {
               <div className="mt-8 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)] md:p-5">
                 <div className="grid gap-3 md:grid-cols-[1.5fr_1.5fr_1fr_1fr]">
                   <Field label="Flying from" icon={<MapPin />}>
-                    <Input value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="City or airport, e.g. Johannesburg" className="h-11 pl-9" />
+                    <PlaceInput value={origin} onChange={setOrigin} code={originCode} onPick={pickOrigin} placeholder="City or airport, e.g. Johannesburg" />
                   </Field>
                   <Field label="Flying to" icon={<MapPin />}>
-                    <Input value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="City or airport" className="h-11 pl-9" list="popular-destinations" />
+                    <PlaceInput value={destination} onChange={setDestination} code={destinationCode} onPick={pickDestination} placeholder="City or airport" />
                   </Field>
                   <DateField label="Depart" value={checkin} onChange={setCheckin} />
                   {oneWay ? (
@@ -357,6 +381,8 @@ export default function AccommodationPage() {
                   onOpen={(url) => void openFare(url, !!user)}
                   onSearchAll={() => search("flights")}
                   busy={opening === "flights"}
+                  origin={origin}
+                  destination={destination}
                 />
                 <PartnerNote link={lastLink.flights} />
               </div>
@@ -623,13 +649,102 @@ function PartnerNote({ link }: { link?: PartnerLink }) {
   );
 }
 
+/** "Johannesburg (JNB)" for a picked city or airport. */
+function placeLabel(p: PlaceOption): string {
+  return `${p.name.split(",")[0]} (${p.code})`;
+}
+
+/** A place box that suggests cities and airports as the visitor types. */
+function PlaceInput({
+  value,
+  onChange,
+  code,
+  onPick,
+  placeholder,
+  size = "md",
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  code?: string;
+  onPick: (p: PlaceOption) => void;
+  placeholder: string;
+  size?: "sm" | "md";
+}) {
+  const [options, setOptions] = useState<PlaceOption[]>([]);
+  const [open, setOpen] = useState(false);
+  const typed = useRef(false);
+  useEffect(() => {
+    if (code || !typed.current || value.trim().length < 2) {
+      setOptions([]);
+      return;
+    }
+    let stale = false;
+    const timer = setTimeout(() => {
+      void searchPlaces(value).then((list) => {
+        if (!stale) setOptions(list);
+      });
+    }, 300);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [value, code]);
+
+  return (
+    <div className="relative">
+      <Input
+        value={value}
+        onChange={(e) => {
+          typed.current = true;
+          onChange(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        placeholder={placeholder}
+        className={size === "sm" ? "h-10" : "h-11 pl-9"}
+        autoComplete="off"
+        role="combobox"
+        aria-expanded={open && options.length > 0}
+      />
+      {open && options.length > 0 && (
+        <ul role="listbox" className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-lg border border-border bg-card shadow-lg">
+          {options.map((p) => (
+            <li key={`${p.type}${p.code}`}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={false}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  onPick(p);
+                  setOpen(false);
+                }}
+                className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-primary/10"
+              >
+                <span className="flex items-center gap-2">
+                  {p.type === "airport" ? <Plane className="h-3.5 w-3.5 text-muted-foreground" /> : <MapPin className="h-3.5 w-3.5 text-muted-foreground" />}
+                  {p.name}
+                </span>
+                <span className="font-mono text-xs font-semibold text-muted-foreground">{p.code}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 const fmtDay = (iso: string) => {
-  const d = new Date(iso);
+  const d = new Date(iso.slice(0, 10) + "T12:00:00Z");
   return Number.isNaN(d.getTime())
     ? ""
-    : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+    : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 };
-const stops = (n: number | null) => (n === null ? "" : n === 0 ? "direct" : `${n} stop${n > 1 ? "s" : ""}`);
+/** The local departure time as Aviasales gives it (the airport's own time). */
+const fmtTime = (iso: string) => (/T\d{2}:\d{2}/.test(iso) ? iso.slice(11, 16) : "");
+const stops = (n: number | null) => (n === null ? "" : n === 0 ? "Direct" : `${n} stop${n > 1 ? "s" : ""}`);
 
 function FareList({
   answer,
@@ -637,60 +752,87 @@ function FareList({
   onOpen,
   onSearchAll,
   busy,
+  origin,
+  destination,
 }: {
   answer: FlightPricesAnswer | null;
   loading: boolean;
   onOpen: (url: string) => void;
   onSearchAll: () => void;
   busy: boolean;
+  origin: string;
+  destination: string;
 }) {
   if (loading) {
     return (
       <p className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Looking up recent fares…
+        <Loader2 className="h-4 w-4 animate-spin" /> Looking up flight prices…
       </p>
     );
   }
   if (!answer) return null;
   const route = answer.from && answer.to ? `${answer.from.name} to ${answer.to.name}` : "";
+  const missing = !answer.from ? origin : !answer.to ? destination : "";
   return (
     <div className="mt-5">
       {answer.prices.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {answer.from && answer.to
-            ? "No recent fares were found for these dates. The partner's search shows every live option."
-            : "We couldn't match one of those places to an airport. Try a city name, or search on the partner's site."}
+          {missing
+            ? `We couldn't find an airport for "${missing}". Start typing the city and pick it from the list.`
+            : "No prices were found for this route and month yet. The partner's search shows every live option."}
         </p>
       ) : (
         <>
           <p className="text-sm font-semibold">
-            {answer.nearDates ? "Recent fares in the same months" : "Recent fares for your dates"}
+            {answer.prices.length} flight option{answer.prices.length === 1 ? "" : "s"}
             {route ? ` from ${route}` : ""}
           </p>
-          {answer.nearDates && (
-            <p className="text-xs text-muted-foreground">No fare was saved for your exact days, so these are close to them.</p>
-          )}
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-            {answer.prices.map((p, i) => (
-              <li key={i} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background p-4">
-                <div className="text-sm">
-                  <p className="font-display text-xl font-semibold">
-                    {new Intl.NumberFormat(undefined, { style: "currency", currency: p.currency, maximumFractionDigits: 0 }).format(p.price)}
-                  </p>
-                  <p className="text-muted-foreground">
-                    {fmtDay(p.departureAt)}
-                    {p.returnAt ? ` to ${fmtDay(p.returnAt)}` : ""} · {stops(p.transfers)}
-                    {p.airline ? ` · ${p.airline}` : ""}
-                  </p>
-                </div>
-                <Button size="sm" onClick={() => onOpen(p.url)}>
-                  View <ExternalLink className="h-3.5 w-3.5" />
-                </Button>
-              </li>
-            ))}
+          <p className="text-xs text-muted-foreground">
+            {answer.nearDates
+              ? "No fare was saved for your exact days, so these are the cheapest in the same months."
+              : "Cheapest first, for your dates."}
+          </p>
+          <ul className="mt-3 grid gap-3 lg:grid-cols-2">
+            {answer.prices.map((p, i) => {
+              const logo = airlineLogoUrl(p.airline);
+              const there = [fmtDay(p.departureAt), fmtTime(p.departureAt)].filter(Boolean).join(", ");
+              const back = p.returnAt ? fmtDay(p.returnAt) : "";
+              const legs = [
+                `${p.origin || ""} → ${p.destination || ""}`.trim(),
+                stops(p.transfers),
+                formatDuration(p.durationTo ?? (p.returnAt ? null : p.durationMinutes)),
+              ].filter((x) => x && x !== "→");
+              return (
+                <li key={i} className="flex items-center gap-4 rounded-xl border border-border bg-background p-4">
+                  {logo ? (
+                    <img src={logo} alt={p.airline} width={40} height={40} loading="lazy" className="h-10 w-10 shrink-0 rounded-md bg-white object-contain p-0.5" />
+                  ) : (
+                    <Plane className="h-8 w-8 shrink-0 text-muted-foreground" />
+                  )}
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="font-semibold">
+                      {there}
+                      {back ? <span className="font-normal text-muted-foreground"> · back {back}</span> : null}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {legs.join(" · ")}
+                      {p.returnAt && p.returnTransfers !== null ? ` · return ${stops(p.returnTransfers).toLowerCase()}` : ""}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-display text-xl font-semibold">
+                      {new Intl.NumberFormat(undefined, { style: "currency", currency: p.currency, maximumFractionDigits: 0 }).format(p.price)}
+                    </p>
+                    <Button size="sm" className="mt-1" onClick={() => onOpen(p.url)}>
+                      Book <ExternalLink className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
           <p className="mt-2 text-xs text-muted-foreground">
-            Fares Aviasales found recently; the partner's site shows the live price before you pay.
+            Price per adult, from fares Aviasales found recently. Aviasales shows the live price for your whole group before you pay.
           </p>
         </>
       )}

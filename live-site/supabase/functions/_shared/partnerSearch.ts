@@ -328,19 +328,49 @@ export function joinedBrands(candidates: Candidate[], converted: (string | null)
 export const TP_PLACES_URL = "https://autocomplete.travelpayouts.com/places2";
 export const TP_PRICES_URL = "https://api.travelpayouts.com/aviasales/v3/prices_for_dates";
 
-/** The city (or airport) code for what a visitor typed, from Travelpayouts' place search. */
-export function placeCodeFrom(answer: unknown): { code: string; name: string } | null {
-  if (!Array.isArray(answer)) return null;
+export interface Place {
+  code: string;
+  /** City or airport name, with its country. */
+  name: string;
+  type: "city" | "airport";
+}
+
+/** Cities and airports from Travelpayouts' place search, best match first. */
+export function placesFrom(answer: unknown, max = 6): Place[] {
+  if (!Array.isArray(answer)) return [];
+  const out: Place[] = [];
+  const seen = new Set<string>();
   for (const p of answer) {
     const item = (p && typeof p === "object" ? p : {}) as Record<string, unknown>;
     const code = cleanIata(item.code);
-    if (code && (item.type === "city" || item.type === "airport")) {
-      const name = cleanText(item.name, 60);
-      const country = cleanText(item.country_name, 60);
-      return { code, name: [name, country].filter(Boolean).join(", ") };
-    }
+    const type = item.type === "city" || item.type === "airport" ? item.type : null;
+    if (!code || !type || seen.has(`${type}${code}`)) continue;
+    seen.add(`${type}${code}`);
+    const name = cleanText(item.name, 60);
+    const country = cleanText(item.country_name, 60);
+    const city = type === "airport" ? cleanText(item.city_name, 60) : "";
+    out.push({ code, type, name: [name, city && city !== name ? city : "", country].filter(Boolean).join(", ") });
+    if (out.length >= max) break;
   }
-  return null;
+  return out;
+}
+
+/** The city (or airport) code for what a visitor typed, from Travelpayouts' place search. */
+export function placeCodeFrom(answer: unknown): { code: string; name: string } | null {
+  const first = placesFrom(answer, 1)[0];
+  return first ? { code: first.code, name: first.name } : null;
+}
+
+/**
+ * What to look up for a typed place, in order: the words as typed, then the part before a comma
+ * ("Paris, France" -> "Paris"), then without a trailing code in brackets ("Johannesburg (JNB)").
+ */
+export function placeTerms(typed: string): string[] {
+  const t = cleanText(typed, 80);
+  const out = [t, t.split(",")[0].trim(), t.replace(/\s*\([A-Za-z]{3}\)\s*$/, "").trim()];
+  const bracket = /\(([A-Za-z]{3})\)\s*$/.exec(t);
+  if (bracket) out.push(bracket[1].toUpperCase());
+  return [...new Set(out.filter((x) => x.length >= 2))];
 }
 
 /**
@@ -360,7 +390,7 @@ export function pricesQuery(i: SearchInput, byMonth = false): string | null {
     sorting: "price",
     unique: "false",
     currency: i.currency.toLowerCase(),
-    limit: 6,
+    limit: 10,
     page: 1,
   });
 }
@@ -374,6 +404,12 @@ export interface FlightPrice {
   transfers: number;
   returnTransfers: number | null;
   durationMinutes: number | null;
+  /** Minutes there and back, when Aviasales gives them. */
+  durationTo: number | null;
+  durationBack: number | null;
+  flightNumber: string;
+  origin: string;
+  destination: string;
   /** Aviasales search page for this fare (converted to a partner link by the function). */
   url: string;
 }
@@ -399,8 +435,13 @@ export function flightPricesFrom(answer: unknown, currency: string): FlightPrice
       transfers: num(r.transfers) ?? 0,
       returnTransfers: num(r.return_transfers),
       durationMinutes: num(r.duration),
+      durationTo: num(r.duration_to),
+      durationBack: num(r.duration_back),
+      flightNumber: cleanText(r.flight_number, 8),
+      origin: cleanIata(r.origin_airport) || cleanIata(r.origin),
+      destination: cleanIata(r.destination_airport) || cleanIata(r.destination),
       url: `https://www.aviasales.com${link.replace(/[^\w/?=&%.-]/g, "")}`,
     });
   }
-  return out.slice(0, 6);
+  return out.slice(0, 10);
 }
