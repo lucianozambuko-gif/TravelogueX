@@ -187,6 +187,7 @@ TravelogueX is a community of travellers, travel bloggers, travel agents and tou
 
 # Joining and the four portals
 - Join on the Join page (/register). Everyone picks one of four portals: Traveler, Travel Blogger, Travel Agent or Tourism Company. The portal decides the dashboard, tools and how you can earn. The Portals page (/portals) explains each one.
+- Your dashboard menu starts with a group named after your portal, holding its main tools; the rest of the menu (My travels, Explore, Connect, My account) follows.
 - The portal is fixed once you sign up. If it's wrong, ask the team from Dashboard > Help & support and they change it.
 - After signing up, finish your profile (country, cities, travel types). Edit it later in Dashboard > Profile.
 - Forgot your password: use "Forgot password" on the Sign in page. Change it in Dashboard > Password & security.
@@ -198,7 +199,7 @@ TravelogueX is a community of travellers, travel bloggers, travel agents and tou
 - Plan 3: Business (for tourism companies and established agencies): everything in Creator & Agent, 3 priority listing slots (6 countries, 6 trip types), company listings in the community tourism directory, homepage and social media features, a verified business badge and priority support.
 - Plans are yearly and don't renew by themselves. Buy or renew on the Plans page (/subscription) by card (PayFast) or by EFT with a proof of payment upload, which the team checks. Prices are on the Plans page; don't quote prices.
 - Extra priority listing slots can be added to any plan (/subscription?plan=priority).
-- Dashboard > Subscription shows your plan and when it ends.
+- Dashboard > Subscription shows your plan and when it ends, and is where you set up your priority slots.
 
 # Free members can
 Browse and search trips, see member profiles (contact details need a plan), build 2 AI trip plans, try the quick trip idea on the homepage, enquire about stays, reply to anyone who messaged them, and ask the team for help.
@@ -249,13 +250,13 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 - Dashboard > My listings: add your homestays, guesthouses, eco lodges, tours, experiences and cultural activities to the community tourism directory (/community-tourism). Add prices, guest numbers, minimum nights, photos and dates that are full. The team checks each listing before it goes live; changes to text or photos go back for a check, price and dates don't.
 - Members enquire about a stay from its page; the enquiry arrives in Messages and in My listings. You agree the booking with them directly.
 - Your company page (/company/your-name): turn it on in My listings. It goes public once at least one listing is approved.
-- Dashboard > Business tools (Plan 3): see your verified badge (the team checks your company, usually within 2 working days), homepage spotlight in Featured Trip Authors, social media feature (the team contacts you), and choose each priority slot's countries and trip types there.
+- Dashboard > Business tools (Plan 3): see your verified badge (the team checks your company, usually within 2 working days), homepage spotlight in Featured Trip Authors, social media feature (the team contacts you) and priority support, and set up your 3 priority slots there.
 
 # Priority listing slots
-A slot puts your trips at the top of search for the countries and travel types you choose (up to 2 countries and 2 travel types per slot). Plan 2 includes 1 slot, Plan 3 includes 3, and more can be bought.
+A slot puts your trips at the top of search for the countries and travel types you choose (up to 6 countries and 6 travel types per slot). Plan 2 includes 1 slot and Plan 3 includes 3. Set up, change or remove your included slots in Dashboard > Subscription (Business members also in Dashboard > Business tools). More slots can be bought on the Plans page.
 
 # Help from the team
-Dashboard > Help & support: send a question to the TravelogueX team and see their reply. Business members' questions go to the top of the queue.
+Dashboard > Help & support: send a question to the TravelogueX team and see their reply. Paid Business members' questions go to the top of the queue.
 
 # Admins
 Admins have an Admin page (/admin) for members, payments, EFT checks, listings, business members, support and more. On the dashboard, admins can view the dashboard as any portal; only their view changes.
