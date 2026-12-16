@@ -33,7 +33,7 @@ const BlockedDatesDialog = ({
   const { data: rows = [], isLoading } = useQuery({
     queryKey: ["listing-blocked", listingId],
     queryFn: async () => {
-      const { data, error } = await (supabase.from("listing_blocked_dates") as any)
+      const { data, error } = await (supabase as any).from("listing_blocked_dates")
         .select("id, starts_on, ends_on, note")
         .eq("listing_id", listingId)
         .gte("ends_on", today)
@@ -50,7 +50,7 @@ const BlockedDatesDialog = ({
 
   const add = useMutation({
     mutationFn: async () => {
-      const { error } = await (supabase.from("listing_blocked_dates") as any).insert({
+      const { error } = await (supabase as any).from("listing_blocked_dates").insert({
         listing_id: listingId,
         starts_on: from,
         ends_on: to || from,
@@ -70,7 +70,7 @@ const BlockedDatesDialog = ({
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await (supabase.from("listing_blocked_dates") as any).delete().eq("id", id);
+      const { error } = await (supabase as any).from("listing_blocked_dates").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: refresh,

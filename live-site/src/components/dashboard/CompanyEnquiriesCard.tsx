@@ -61,7 +61,7 @@ const CompanyEnquiriesCard = () => {
   const markFull = useMutation({
     mutationFn: async (r: EnquiryRow) => {
       const range = rangeForEnquiry(r.check_in, r.check_out);
-      const { error } = await (supabase.from("listing_blocked_dates") as any).insert({
+      const { error } = await (supabase as any).from("listing_blocked_dates").insert({
         listing_id: r.listing_id,
         ...range,
         note: `Enquiry from ${r.traveler_name}`.slice(0, 120),
