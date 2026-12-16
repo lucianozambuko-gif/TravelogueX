@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import HostStaysSection from "@/components/community/HostStaysSection";
 import { useEffect, useMemo, useState } from "react";
 import {
   Search,
@@ -501,7 +502,8 @@ export default function AccommodationPage() {
         </div>
       </section>
 
-
+      {/* ─── Stays from tourism companies on TravelogueX ─── */}
+      <HostStaysSection destination={destination} />
 
       {/* ─── Results + filters ─── */}
       <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">

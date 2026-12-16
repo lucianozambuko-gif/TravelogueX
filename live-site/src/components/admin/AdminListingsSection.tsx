@@ -9,7 +9,7 @@ import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { getProfileCategoryLabel } from "@/lib/profileCategories";
 import { formatDay } from "@/lib/formatDay";
-import { categoryLabel, statusInfo } from "@/lib/companyListings";
+import { categoryLabel, formatListingPrice, statusInfo } from "@/lib/companyListings";
 import AdminCompanyPagesSection from "@/components/admin/AdminCompanyPagesSection";
 
 interface AdminListing {
@@ -35,6 +35,17 @@ interface AdminListing {
   owner_name: string | null;
   owner_category: string | null;
   owner_email: string | null;
+  price_from: number | string | null;
+  price_currency: string | null;
+  price_unit: string | null;
+  max_guests: number | null;
+  min_nights: number | null;
+  duration_label: string | null;
+  inclusions: string[] | null;
+  cancellation_policy: string | null;
+  photos: string[] | null;
+  offer_text: string | null;
+  offer_ends: string | null;
 }
 
 type Filter = "pending" | "changes_requested" | "published" | "archived";
@@ -127,6 +138,39 @@ const AdminListingsSection = () => {
                   {r.address ? ` · ${r.address}` : ""}
                 </p>
                 <p className="whitespace-pre-line text-sm text-foreground/90">{r.description}</p>
+                {(r.price_from != null || r.max_guests || r.min_nights || r.duration_label) && (
+                  <p className="text-xs text-foreground">
+                    {[
+                      r.price_from != null ? formatListingPrice(Number(r.price_from), r.price_currency, r.price_unit) : "",
+                      r.max_guests ? `up to ${r.max_guests} guests` : "",
+                      r.min_nights ? `at least ${r.min_nights} nights` : "",
+                      r.duration_label ?? "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+                {(r.inclusions ?? []).length > 0 && (
+                  <p className="text-xs text-muted-foreground">Included: {(r.inclusions ?? []).join(", ")}</p>
+                )}
+                {r.cancellation_policy && (
+                  <p className="whitespace-pre-line text-xs text-muted-foreground">Cancellation: {r.cancellation_policy}</p>
+                )}
+                {r.offer_text && (
+                  <p className="text-xs text-muted-foreground">
+                    Offer: {r.offer_text}
+                    {r.offer_ends ? ` (until ${r.offer_ends})` : ""}
+                  </p>
+                )}
+                {(r.photos ?? []).length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {(r.photos ?? []).map((src) => (
+                      <a key={src} href={src} target="_blank" rel="noopener noreferrer">
+                        <img src={src} alt="" className="h-14 w-20 rounded object-cover" loading="lazy" />
+                      </a>
+                    ))}
+                  </div>
+                )}
                 <p className="text-xs text-muted-foreground break-words">
                   {[r.email, r.email2, r.phone, r.website].filter(Boolean).join(" · ") || "No contact details"}
                 </p>
