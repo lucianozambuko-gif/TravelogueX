@@ -644,6 +644,26 @@ GRANT ALL ON public.agent_whatsapp_taps TO service_role;
 
 ALTER TABLE public.members ADD COLUMN IF NOT EXISTS agent_whatsapp_enquiries boolean NOT NULL DEFAULT false;
 
+-- Chat stays a paid perk. A quote request is a message, and the messages rules let
+-- anyone answer someone who wrote to them. So a quote request only opens that reply
+-- path for a member on a paid plan (a Travel Agent on the R199 plan, for one).
+-- A Starter agent answers a request with a quote instead. Everything else is as
+-- in 20261216150000_messages_for_every_portal.sql.
+CREATE OR REPLACE FUNCTION public.member_has_written_to(_from uuid, _to uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT public.current_member_id() IN (_from, _to) AND EXISTS (
+    SELECT 1 FROM public.private_messages pm
+    WHERE pm.sender_id = _from AND pm.receiver_id = _to
+      AND pm.created_at > now() - interval '365 days'
+      AND (
+        NOT EXISTS (SELECT 1 FROM public.agent_quote_requests r WHERE r.message_id = pm.id)
+        OR public.is_premium_user()
+      )
+  )
+$$;
+REVOKE EXECUTE ON FUNCTION public.member_has_written_to(uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.member_has_written_to(uuid, uuid) TO authenticated;
+
 -- What a visitor can use to reach this agent (no numbers here).
 CREATE OR REPLACE FUNCTION public.agent_contact_options(_member uuid)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
