@@ -44,7 +44,7 @@ const AgentContactCard = ({ agentId, firstName, signedIn, isOwn }: Props) => {
   const submit = async () => {
     try {
       await sendRequest.mutateAsync({ agentId, message });
-      toast({ title: "Quote request sent", description: `${firstName} can answer with a quote, which shows in Dashboard > Quotes.` });
+      toast({ title: "Quote request sent", description: `${firstName} can answer with a quote, which shows under Quotes on your dashboard.` });
       setOpen(false);
       setMessage("");
     } catch (e) {
@@ -112,7 +112,7 @@ const AgentContactCard = ({ agentId, firstName, signedIn, isOwn }: Props) => {
           <DialogHeader>
             <DialogTitle className="font-display">Request a quote from {firstName}</DialogTitle>
             <DialogDescription className="font-body">
-              Say where and when you'd like to go, how many people, and your budget. {firstName} can answer with a quote, which shows in Dashboard > Quotes.
+              Say where and when you'd like to go, how many people, and your budget. {firstName} can answer with a quote, which shows under Quotes on your dashboard.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
