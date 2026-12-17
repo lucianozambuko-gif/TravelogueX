@@ -23,6 +23,7 @@ const ICONS: Record<NotificationKind, typeof Bell> = {
   creator_verified: BadgeCheck,
   trial_ending: Clock,
   plan_ended: Clock,
+  plan_ending: Clock,
   agent_quote: FileText,
   quote_deposit: Wallet,
 };

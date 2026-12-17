@@ -133,6 +133,27 @@ export function validateQuote(d: QuoteDraft, today: string = isoDay(new Date()))
   return null;
 }
 
+/**
+ * A draft filled from an existing quote. "edit" keeps its expiry date (or today, if that has
+ * passed); "copy" starts a fresh validity period, as for a new quote.
+ */
+export function draftFromQuote(
+  q: Pick<AgentQuote, "title" | "details" | "travel_start" | "travel_end" | "travellers" | "total_price" | "valid_until" | "link_ids">,
+  mode: "edit" | "copy",
+  today: string = isoDay(new Date()),
+): QuoteDraft {
+  return {
+    title: q.title,
+    details: q.details ?? "",
+    travelStart: q.travel_start ?? "",
+    travelEnd: q.travel_end ?? "",
+    travellers: q.travellers ? String(q.travellers) : "",
+    totalPrice: String(q.total_price),
+    validUntil: mode === "copy" ? addDays(today, DEFAULT_VALID_DAYS) : q.valid_until < today ? today : q.valid_until,
+    linkIds: [...(q.link_ids ?? [])].slice(0, MAX_QUOTE_LINKS),
+  };
+}
+
 export function draftToRow(d: QuoteDraft) {
   return {
     title: d.title.trim(),

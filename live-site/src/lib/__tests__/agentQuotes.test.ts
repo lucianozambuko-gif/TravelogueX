@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, canRespond, draftToRow, isExpired, statusInfo, validateQuote, type QuoteDraft } from "@/lib/agentQuotes";
+import { addDays, canRespond, draftToRow, isExpired, statusInfo, validateQuote, type QuoteDraft, draftFromQuote } from "@/lib/agentQuotes";
 import { linkHost, outPath, validateAgentLink } from "@/lib/agentLinks";
 
 const today = "2026-12-12";
@@ -92,5 +92,22 @@ describe("free Starter tier", () => {
     expect(quotesLeft({ tier: "starter", quotes_used: 1, quote_limit: 3, link_limit: 3 })).toBe(2);
     expect(quotesLeft({ tier: "starter", quotes_used: 5, quote_limit: 3, link_limit: 3 })).toBe(0);
     expect(quotesLeft({ tier: "paid", quotes_used: 40, quote_limit: null, link_limit: 20 })).toBeNull();
+  });
+});
+
+describe("draftFromQuote", () => {
+  const q = {
+    title: "T", details: "D", travel_start: "2027-01-01", travel_end: null, travellers: 2,
+    total_price: 1500, valid_until: "2026-12-30", link_ids: ["a"],
+  };
+  it("keeps the expiry when editing, or moves it to today once passed", () => {
+    expect(draftFromQuote(q, "edit", "2026-12-17").validUntil).toBe("2026-12-30");
+    expect(draftFromQuote({ ...q, valid_until: "2026-12-01" }, "edit", "2026-12-17").validUntil).toBe("2026-12-17");
+  });
+  it("starts a fresh validity period when copying", () => {
+    const d = draftFromQuote(q, "copy", "2026-12-17");
+    expect(d.validUntil).toBe("2026-12-31");
+    expect(d.totalPrice).toBe("1500");
+    expect(d.linkIds).toEqual(["a"]);
   });
 });

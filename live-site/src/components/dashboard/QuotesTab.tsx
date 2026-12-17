@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Check, ExternalLink, FileText, MessageSquare, Users, X } from "lucide-react";
+import { CalendarDays, Check, Copy, ExternalLink, FileText, Loader2, MessageCircle, MessageSquare, Pencil, Users, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import { useCanSendQuotes, useMyQuotes, useUpdateQuote, type QuoteWithPeople } from "@/hooks/useAgentQuotes";
 import { useQuoteLinks } from "@/hooks/useAgentLinks";
-import { canRespond, formatRand, quoteErrorMessage, statusInfo } from "@/lib/agentQuotes";
+import { canRespond, formatRand, isoDay, quoteErrorMessage, statusInfo } from "@/lib/agentQuotes";
 import { outPath } from "@/lib/agentLinks";
+import SendQuoteDialog from "@/components/quotes/SendQuoteDialog";
+import { useAgentContactOptions, useAgentWhatsApp } from "@/hooks/useAgentContact";
+import { whatsAppUrl } from "@/lib/whatsapp";
 import { formatDay } from "@/lib/formatDay";
 
 const toneClass: Record<string, string> = {
@@ -50,6 +53,51 @@ const QuoteLinks = ({ q }: { q: QuoteWithPeople }) => {
   );
 };
 
+/** WhatsApp the agent about a quote, when the agent's plan and settings allow it. */
+const WhatsAppAgentButton = ({ q }: { q: QuoteWithPeople }) => {
+  const agentId = q.agent?.id ?? q.agent_member_id;
+  const { data: options } = useAgentContactOptions(agentId);
+  const whatsApp = useAgentWhatsApp();
+  if (!options?.whatsapp) return null;
+  const first = q.agent?.full_name?.split(" ")[0] ?? "the agent";
+
+  const go = async () => {
+    // Open the tab during the tap, so phone browsers don't block it.
+    const tab = window.open("", "_blank");
+    try {
+      const number = await whatsApp.mutateAsync(agentId);
+      const url = number ? whatsAppUrl(number, `Hi ${first}, it's about your TravelogueX quote "${q.title}".`) : "";
+      if (!url) {
+        tab?.close();
+        toast({ title: "WhatsApp isn't available", description: `Message ${first} on TravelogueX instead.` });
+        return;
+      }
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = url;
+      } else {
+        window.location.href = url;
+      }
+    } catch (err) {
+      tab?.close();
+      toast({ title: "Couldn't open WhatsApp", description: quoteErrorMessage(err), variant: "destructive" });
+    }
+  };
+
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={go}
+      disabled={whatsApp.isPending}
+      className="text-xs gap-1.5 border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10"
+    >
+      {whatsApp.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <MessageCircle className="h-3 w-3" />}
+      WhatsApp {first}
+    </Button>
+  );
+};
+
 const QuoteCard = ({ q, viewer }: { q: QuoteWithPeople; viewer: "agent" | "traveller" }) => {
   const update = useUpdateQuote();
   const [declining, setDeclining] = useState(false);
@@ -73,7 +121,7 @@ const QuoteCard = ({ q, viewer }: { q: QuoteWithPeople; viewer: "agent" | "trave
     <div className="bg-card border border-border rounded-lg p-4 space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-sm font-semibold text-foreground">{q.title}</p>
+          <p className="font-display text-sm font-semibold text-foreground break-words">{q.title}</p>
           <p className="text-xs text-muted-foreground font-body">
             {viewer === "agent" ? "For " : "From "}
             {other ? (
@@ -171,6 +219,33 @@ const QuoteCard = ({ q, viewer }: { q: QuoteWithPeople; viewer: "agent" | "trave
               <MessageSquare className="h-3 w-3" /> Message {other.full_name.split(" ")[0]}
             </Link>
           </Button>
+        )}
+        {viewer === "traveller" && (q.status === "accepted" || q.status === "sent") && <WhatsAppAgentButton q={q} />}
+        {viewer === "agent" && q.status === "sent" && q.valid_until >= isoDay(new Date()) && (
+          <SendQuoteDialog
+            mode="edit"
+            quote={q}
+            agentMemberId={q.agent_member_id}
+            travellerMemberId={q.traveler_member_id}
+            travellerName={other?.full_name ?? "the traveller"}
+          >
+            <Button size="sm" variant="outline" className="text-xs gap-1.5">
+              <Pencil className="h-3 w-3" /> Edit
+            </Button>
+          </SendQuoteDialog>
+        )}
+        {viewer === "agent" && (
+          <SendQuoteDialog
+            mode="copy"
+            quote={q}
+            agentMemberId={q.agent_member_id}
+            travellerMemberId={q.traveler_member_id}
+            travellerName={other?.full_name ?? "the traveller"}
+          >
+            <Button size="sm" variant="outline" className="text-xs gap-1.5">
+              <Copy className="h-3 w-3" /> Copy to a new quote
+            </Button>
+          </SendQuoteDialog>
         )}
         {viewer === "agent" && q.status === "sent" && (
           <Button

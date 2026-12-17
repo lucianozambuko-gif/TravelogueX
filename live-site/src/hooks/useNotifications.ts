@@ -14,6 +14,7 @@ export type NotificationKind =
   | "creator_verified"
   | "trial_ending"
   | "plan_ended"
+  | "plan_ending"
   | "agent_quote"
   | "quote_deposit";
 

@@ -26,7 +26,8 @@ import type { DbMember } from "@/hooks/useMembers";
 import TripCard from "@/components/TripCard";
 import QuotesTab from "@/components/dashboard/QuotesTab";
 import AgentLinksTab from "@/components/dashboard/AgentLinksTab";
-import FreeWeekPlanCard from "@/components/dashboard/FreeWeekPlanCard";
+import PlanStatusCard from "@/components/dashboard/PlanStatusCard";
+import AgentStatsCard from "@/components/dashboard/AgentStatsCard";
 import MemberAvatar from "@/components/MemberAvatar";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,7 +54,6 @@ import { useMyTrips, useDeleteTrip } from "@/hooks/useTrips";
 import { useMyFavoriteTrips } from "@/hooks/useFavoriteTrips";
 import { useUnreadInquiriesCount } from "@/hooks/useMessages";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
-import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
 import { MEMBER_COLUMNS } from "@/lib/dbColumns";
 import { useMyPlan } from "@/hooks/usePlan";
 import SupportTab from "@/components/dashboard/SupportTab";
@@ -313,13 +313,6 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
   );
 };
 
-/** Complimentary owner plans run for decades: say so instead of showing a date 100 years away. */
-const planExpiryLabel = (expiresAt: string) => {
-  const d = new Date(expiresAt);
-  if (d.getFullYear() - new Date().getFullYear() > 20) return "No expiry";
-  return `Expires ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
-};
-
 const PORTAL_ACTION_ICONS: Record<string, LucideIcon> = {
   plus: Plus, sparkles: Sparkles, search: Search, dollar: DollarSign, ticket: Ticket, users: Users,
   megaphone: Megaphone, banknote: Banknote, user: User, message: MessageSquare, receipt: Receipt,
@@ -410,7 +403,6 @@ const DashboardPage = () => {
   const [packages, setPackages] = useState<any[]>([]);
   const fmtEur = useFormatFromEur();
   const { convert, format: fmtCcy, currency: displayCcy } = useCurrency();
-  const { premium: premiumPrice, ready: premiumReady } = useSubscriptionPackages();
   const { rank: planRank } = useMyPlan();
   // The portal this dashboard shows: the member's own, or the one an admin chose to view.
   const portal = effectivePortal(member?.profile_category, isAdmin, adminPortal);
@@ -736,6 +728,7 @@ const DashboardPage = () => {
 
             {section === "overview" && (
               <div className="space-y-6">
+                {portal === "travel_agent" && member.profile_category === "travel_agent" && <AgentStatsCard />}
                 {/* Shield Rating & Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
           <div className="bg-card border border-border rounded-lg p-4 text-center">
@@ -799,38 +792,7 @@ const DashboardPage = () => {
                   </div>
                 </div>
                 {/* Subscription Status Banner */}
-        {!isPaidUser && (
-          <div className="bg-accent/10 border border-accent/30 rounded-lg p-5 flex items-center justify-between">
-            <div>
-              <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
-                <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {premiumReady ? fmtEur(premiumPrice) : "…"}/year
-              </h3>
-              <p className="text-sm text-muted-foreground font-body mt-1">
-                Unlock AI Trip Builder, community posts, private messaging, and full member profiles.
-              </p>
-            </div>
-            <Link to="/subscription">
-              <Button className="bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm">Upgrade Now</Button>
-            </Link>
-          </div>
-        )}
-        {isPaidUser && !activeSubscription && <FreeWeekPlanCard />}
-        {isPaidUser && activeSubscription && (
-          <div className="bg-accent/5 border border-accent/20 rounded-lg p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Crown className="h-5 w-5 text-accent" />
-                <div>
-                  <p className="text-sm font-semibold text-foreground font-body">Premium Subscriber</p>
-                  <p className="text-xs text-muted-foreground font-body">
-                    {planExpiryLabel(activeSubscription.expires_at)}
-                  </p>
-                </div>
-              </div>
-              <Link to="/subscription"><Button variant="outline" size="sm" className="font-body text-xs">Manage</Button></Link>
-            </div>
-          </div>
-        )}
+        <PlanStatusCard isPaid={isPaidUser} subscription={activeSubscription} category={member?.profile_category} />
 
         <DashboardGroupsCard />
               </div>
@@ -1020,38 +982,7 @@ const DashboardPage = () => {
               <div className="space-y-6">
                 <PrioritySlotsCard />
                 {/* Subscription Status Banner */}
-        {!isPaidUser && (
-          <div className="bg-accent/10 border border-accent/30 rounded-lg p-5 flex items-center justify-between">
-            <div>
-              <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
-                <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {premiumReady ? fmtEur(premiumPrice) : "…"}/year
-              </h3>
-              <p className="text-sm text-muted-foreground font-body mt-1">
-                Unlock AI Trip Builder, community posts, private messaging, and full member profiles.
-              </p>
-            </div>
-            <Link to="/subscription">
-              <Button className="bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm">Upgrade Now</Button>
-            </Link>
-          </div>
-        )}
-        {isPaidUser && !activeSubscription && <FreeWeekPlanCard />}
-        {isPaidUser && activeSubscription && (
-          <div className="bg-accent/5 border border-accent/20 rounded-lg p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Crown className="h-5 w-5 text-accent" />
-                <div>
-                  <p className="text-sm font-semibold text-foreground font-body">Premium Subscriber</p>
-                  <p className="text-xs text-muted-foreground font-body">
-                    {planExpiryLabel(activeSubscription.expires_at)}
-                  </p>
-                </div>
-              </div>
-              <Link to="/subscription"><Button variant="outline" size="sm" className="font-body text-xs">Manage</Button></Link>
-            </div>
-          </div>
-        )}
+        <PlanStatusCard isPaid={isPaidUser} subscription={activeSubscription} category={member?.profile_category} />
 
         {/* Priority Listing Management */}
         {prioritySlots.length > 0 && (

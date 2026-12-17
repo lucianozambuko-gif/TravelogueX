@@ -416,6 +416,18 @@ BEGIN
   END IF;
 
   IF NEW.status = OLD.status THEN
+    -- The agent changed an open quote: tell the traveller once per edit.
+    IF NEW.status = 'sent' AND (NEW.title <> OLD.title OR NEW.details <> OLD.details
+       OR NEW.total_price <> OLD.total_price OR NEW.valid_until <> OLD.valid_until
+       OR NEW.travel_start IS DISTINCT FROM OLD.travel_start OR NEW.travel_end IS DISTINCT FROM OLD.travel_end
+       OR NEW.travellers IS DISTINCT FROM OLD.travellers OR NEW.link_ids IS DISTINCT FROM OLD.link_ids) THEN
+      v_total := 'R' || to_char(NEW.total_price, 'FM999G999G990D00');
+      PERFORM public.notify_member(
+        NEW.traveler_member_id, NEW.agent_member_id, 'agent_quote',
+        public.member_display_name(NEW.agent_member_id) || ' updated a quote',
+        NEW.title || ' · ' || v_total,
+        '/dashboard?section=quotes');
+    END IF;
     RETURN NEW;
   END IF;
 
@@ -593,3 +605,147 @@ BEGIN
 END $$;
 REVOKE EXECUTE ON FUNCTION public.run_plan_housekeeping() FROM PUBLIC, anon, authenticated;
 
+-- ================================================================ 4. reaching an agent (17 Dec 2026, second round)
+--
+-- a) "Request a quote" on an agent's profile: any signed-in member can write
+--    to a Travel Agent (Starter or paid) without connecting or a paid plan.
+--    The message lands in the agent's Trip inquiries and Messages, and the
+--    agent can answer and quote as for any enquiry. Limits: 5 requests a day
+--    per member, 1 a day to the same agent.
+-- b) WhatsApp enquiries, a paid Travel Agent plan feature: the agent turns it
+--    on and keeps a WhatsApp number on their profile; signed-in members then
+--    get a "WhatsApp" button that opens a chat with a message ready. The
+--    number is only handed out while the agent's paid plan and the switch
+--    are on, and each tap is counted for the agent.
+
+CREATE TABLE IF NOT EXISTS public.agent_quote_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  agent_member_id uuid NOT NULL REFERENCES public.members(id) ON DELETE CASCADE,
+  traveler_member_id uuid NOT NULL REFERENCES public.members(id) ON DELETE CASCADE,
+  message_id uuid,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS agent_quote_requests_agent_idx ON public.agent_quote_requests (agent_member_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS agent_quote_requests_traveler_idx ON public.agent_quote_requests (traveler_member_id, created_at DESC);
+ALTER TABLE public.agent_quote_requests ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.agent_quote_requests FROM anon, authenticated;
+GRANT ALL ON public.agent_quote_requests TO service_role;
+
+CREATE TABLE IF NOT EXISTS public.agent_whatsapp_taps (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  agent_member_id uuid NOT NULL REFERENCES public.members(id) ON DELETE CASCADE,
+  viewer_member_id uuid REFERENCES public.members(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS agent_whatsapp_taps_agent_idx ON public.agent_whatsapp_taps (agent_member_id, created_at DESC);
+ALTER TABLE public.agent_whatsapp_taps ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.agent_whatsapp_taps FROM anon, authenticated;
+GRANT ALL ON public.agent_whatsapp_taps TO service_role;
+
+ALTER TABLE public.members ADD COLUMN IF NOT EXISTS agent_whatsapp_enquiries boolean NOT NULL DEFAULT false;
+
+-- What a visitor can use to reach this agent (no numbers here).
+CREATE OR REPLACE FUNCTION public.agent_contact_options(_member uuid)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT jsonb_build_object(
+    'quote_requests', public.agent_tier(_member) IN ('paid', 'starter'),
+    'whatsapp', public.agent_tier(_member) = 'paid' AND EXISTS (
+      SELECT 1 FROM public.members m
+      WHERE m.id = _member AND m.agent_whatsapp_enquiries AND coalesce(btrim(m.whatsapp_number), '') <> ''
+    )
+  )
+$$;
+GRANT EXECUTE ON FUNCTION public.agent_contact_options(uuid) TO anon, authenticated;
+
+-- A quote request from the signed-in member to a Travel Agent.
+CREATE OR REPLACE FUNCTION public.send_agent_quote_request(_agent uuid, _message text)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_me uuid := public.current_member_id();
+  v_msg text := btrim(coalesce(_message, ''));
+  v_id uuid;
+BEGIN
+  IF v_me IS NULL THEN RAISE EXCEPTION 'Please sign in to request a quote.'; END IF;
+  IF v_me = _agent THEN RAISE EXCEPTION 'You can''t request a quote from yourself.'; END IF;
+  IF public.agent_tier(_agent) NOT IN ('paid', 'starter') THEN
+    RAISE EXCEPTION 'This member doesn''t take quote requests.';
+  END IF;
+  IF char_length(v_msg) < 10 THEN RAISE EXCEPTION 'Tell the agent a little about your trip (at least 10 characters).'; END IF;
+  IF char_length(v_msg) > 2000 THEN RAISE EXCEPTION 'Keep your request under 2,000 characters.'; END IF;
+  IF (SELECT count(*) FROM public.agent_quote_requests
+      WHERE traveler_member_id = v_me AND created_at > now() - interval '24 hours') >= 5 THEN
+    RAISE EXCEPTION 'You can send 5 quote requests a day. Please try again tomorrow.';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.agent_quote_requests
+             WHERE traveler_member_id = v_me AND agent_member_id = _agent AND created_at > now() - interval '24 hours') THEN
+    RAISE EXCEPTION 'You already asked this agent today. Carry on the conversation in Messages.';
+  END IF;
+
+  INSERT INTO public.private_messages (sender_id, receiver_id, content)
+  VALUES (v_me, _agent, 'Quote request: ' || v_msg)
+  RETURNING id INTO v_id;
+  INSERT INTO public.agent_quote_requests (agent_member_id, traveler_member_id, message_id)
+  VALUES (_agent, v_me, v_id);
+  RETURN v_id;
+END $$;
+REVOKE EXECUTE ON FUNCTION public.send_agent_quote_request(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.send_agent_quote_request(uuid, text) TO authenticated;
+
+-- The agent's WhatsApp number for a signed-in member who taps the button,
+-- while the agent's paid plan and the switch are on. Counts the tap.
+CREATE OR REPLACE FUNCTION public.agent_whatsapp_contact(_agent uuid)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_me uuid := public.current_member_id();
+  v_number text;
+BEGIN
+  IF v_me IS NULL THEN RAISE EXCEPTION 'Please sign in to message this agent on WhatsApp.'; END IF;
+  IF public.agent_tier(_agent) <> 'paid' THEN RETURN NULL; END IF;
+  SELECT nullif(btrim(m.whatsapp_number), '') INTO v_number
+    FROM public.members m WHERE m.id = _agent AND m.agent_whatsapp_enquiries;
+  IF v_number IS NULL THEN RETURN NULL; END IF;
+  IF v_me <> _agent THEN
+    INSERT INTO public.agent_whatsapp_taps (agent_member_id, viewer_member_id) VALUES (_agent, v_me);
+  END IF;
+  RETURN v_number;
+END $$;
+REVOKE EXECUTE ON FUNCTION public.agent_whatsapp_contact(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.agent_whatsapp_contact(uuid) TO authenticated;
+
+-- The signed-in agent's numbers for the dashboard overview.
+CREATE OR REPLACE FUNCTION public.my_agent_stats()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT jsonb_build_object(
+    'open_quotes', (SELECT count(*) FROM public.agent_quotes q
+                    WHERE q.agent_member_id = t.me AND q.status = 'sent' AND q.valid_until >= current_date),
+    'accepted_30d', (SELECT count(*) FROM public.agent_quotes q
+                     WHERE q.agent_member_id = t.me AND q.status = 'accepted' AND q.responded_at > now() - interval '30 days'),
+    'quotes_this_month', public.agent_quotes_this_month(t.me),
+    'unread_enquiries', (SELECT count(*) FROM public.private_messages p WHERE p.receiver_id = t.me AND NOT p.read),
+    'quote_requests_30d', (SELECT count(*) FROM public.agent_quote_requests r
+                           WHERE r.agent_member_id = t.me AND r.created_at > now() - interval '30 days'),
+    'link_clicks', (SELECT coalesce(sum(l.clicks), 0) FROM public.agent_links l WHERE l.member_id = t.me),
+    'whatsapp_taps_30d', (SELECT count(*) FROM public.agent_whatsapp_taps w
+                          WHERE w.agent_member_id = t.me AND w.created_at > now() - interval '30 days'),
+    'whatsapp_on', coalesce((SELECT m.agent_whatsapp_enquiries FROM public.members m WHERE m.id = t.me), false),
+    'plan_expires_at', (SELECT max(s.expires_at) FROM public.member_subscriptions s
+                        WHERE s.user_id = auth.uid() AND s.plan = 'agent' AND s.status = 'active' AND s.expires_at > now())
+  )
+  FROM (SELECT public.current_member_id() AS me) t
+$$;
+GRANT EXECUTE ON FUNCTION public.my_agent_stats() TO authenticated;
+
+-- Turn WhatsApp enquiries on or off (the number itself is saved as before).
+CREATE OR REPLACE FUNCTION public.set_agent_whatsapp_enquiries(_on boolean)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_me uuid := public.current_member_id();
+BEGIN
+  IF v_me IS NULL THEN RAISE EXCEPTION 'Please sign in.'; END IF;
+  IF coalesce(_on, false) AND public.agent_tier(v_me) <> 'paid' THEN
+    RAISE EXCEPTION 'WhatsApp enquiries come with the Travel Agent plan.';
+  END IF;
+  UPDATE public.members SET agent_whatsapp_enquiries = coalesce(_on, false) WHERE id = v_me;
+  RETURN coalesce(_on, false);
+END $$;
+REVOKE EXECUTE ON FUNCTION public.set_agent_whatsapp_enquiries(boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.set_agent_whatsapp_enquiries(boolean) TO authenticated;

@@ -108,6 +108,7 @@ export function useSendQuote() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["agent-quotes"] });
       qc.invalidateQueries({ queryKey: ["agent-tier"] });
+      qc.invalidateQueries({ queryKey: ["agent-stats"] });
     },
   });
 }
@@ -121,6 +122,10 @@ export function useUpdateQuote() {
       if (!data) throw new Error("You can't change this quote.");
       return data as AgentQuote;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["agent-quotes"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["agent-quotes"] });
+      qc.invalidateQueries({ queryKey: ["agent-quote-links"] });
+      qc.invalidateQueries({ queryKey: ["agent-stats"] });
+    },
   });
 }

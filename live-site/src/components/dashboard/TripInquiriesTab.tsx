@@ -148,7 +148,7 @@ const TripInquiriesTab = ({ memberId }: { memberId: string }) => {
                 </div>
               </Link>
               {canQuote && (
-                <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 border-t border-border px-4 py-2.5">
                   <p className="text-[11px] text-muted-foreground font-body">Ready to price it? Send a written quote. You arrange booking and payment with them directly.</p>
                   <SendQuoteDialog
                     agentMemberId={memberId}

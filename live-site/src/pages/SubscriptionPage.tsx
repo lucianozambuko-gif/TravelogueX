@@ -1218,7 +1218,7 @@ const SubscriptionPage = () => {
                 <h2 className="font-display text-lg font-semibold text-foreground">What does a plan unlock?</h2>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed font-body mb-4">
-                Every plan is a yearly membership that unlocks full access to TravelogueX's content and communication features. Plan 1: Traveler is the simplest; Plans 2 and 3 add priority listing slots and tools for creators, agents and tourism companies.
+                Every plan unlocks full access to TravelogueX's content and communication features. Plans 1 to 3 are yearly; Plan 4: Travel Agent is paid month by month. Plan 1: Traveler is the simplest; Plans 2 and 3 add priority listing slots and tools for creators and tourism companies, and Plan 4 adds the travel agent tools.
               </p>
               <h3 className="font-body text-sm font-semibold text-foreground mb-2">What You Get</h3>
               <ul className="space-y-2 text-sm text-muted-foreground font-body mb-4">
@@ -1244,6 +1244,10 @@ const SubscriptionPage = () => {
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
                   <span>Plan 1 costs <strong className="text-foreground">{eur(SUBSCRIPTION_COST)}/year</strong> — a single annual payment with <strong className="text-foreground">no auto-renewal</strong>.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-semibold text-foreground min-w-[6px]">•</span>
+                  <span>Plan 4: Travel Agent costs <strong className="text-foreground">{agentOnSale ? `${agentPrice(agentCost)}/month` : "…"}</strong>, paid one month at a time with <strong className="text-foreground">no auto-renewal</strong>. Travel Agents who don't pay keep the free Starter plan.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>

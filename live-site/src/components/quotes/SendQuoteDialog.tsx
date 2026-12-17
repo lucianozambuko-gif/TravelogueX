@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
-import { quotesLeft, useAgentTier, useSendQuote } from "@/hooks/useAgentQuotes";
+import { quotesLeft, useAgentTier, useSendQuote, useUpdateQuote } from "@/hooks/useAgentQuotes";
 import { useMyAgentLinks } from "@/hooks/useAgentLinks";
 import { linkHost } from "@/lib/agentLinks";
 import {
@@ -16,10 +16,12 @@ import {
   MAX_QUOTE_LINKS,
   MAX_VALID_DAYS,
   addDays,
+  draftFromQuote,
   draftToRow,
   isoDay,
   quoteErrorMessage,
   validateQuote,
+  type AgentQuote,
   type QuoteDraft,
 } from "@/lib/agentQuotes";
 
@@ -29,6 +31,10 @@ interface Props {
   travellerName: string;
   trip?: { id: string; title: string } | null;
   children?: React.ReactNode;
+  /** new (default), edit an open quote, or copy a quote into a new one for the same traveller. */
+  mode?: "new" | "edit" | "copy";
+  /** The quote to edit or copy. */
+  quote?: AgentQuote;
 }
 
 const blank = (title = ""): QuoteDraft => ({
@@ -42,18 +48,24 @@ const blank = (title = ""): QuoteDraft => ({
   linkIds: [],
 });
 
-const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip, children }: Props) => {
+const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip, children, mode = "new", quote }: Props) => {
+  const editing = mode === "edit" && !!quote;
+  const startDraft = () =>
+    quote && mode !== "new" ? draftFromQuote(quote, mode === "edit" ? "edit" : "copy") : blank(trip?.title ?? "");
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<QuoteDraft>(() => blank(trip?.title ?? ""));
+  const [draft, setDraft] = useState<QuoteDraft>(startDraft);
   const send = useSendQuote();
+  const update = useUpdateQuote();
+  const busy = send.isPending || update.isPending;
   const { data: myLinks = [] } = useMyAgentLinks(open ? agentMemberId : null);
-  const { data: tier } = useAgentTier(open);
-  const left = quotesLeft(tier);
+  const { data: tier } = useAgentTier(open && !editing);
+  const left = editing ? null : quotesLeft(tier);
   const outOfQuotes = left !== null && left <= 0;
 
   useEffect(() => {
-    if (open) setDraft(blank(trip?.title ?? ""));
-  }, [open, trip?.title]);
+    if (open) setDraft(startDraft());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const set = (key: keyof QuoteDraft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));
@@ -73,16 +85,21 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
       return;
     }
     try {
-      await send.mutateAsync({
-        ...draftToRow(draft),
-        agent_member_id: agentMemberId,
-        traveler_member_id: travellerMemberId,
-        trip_id: trip?.id ?? null,
-      });
-      toast({ title: "Quote sent", description: `${travellerName} can accept or decline it from their dashboard.` });
+      if (editing) {
+        await update.mutateAsync({ id: quote.id, patch: draftToRow(draft) });
+        toast({ title: "Quote updated", description: `${travellerName} has been told about the change.` });
+      } else {
+        await send.mutateAsync({
+          ...draftToRow(draft),
+          agent_member_id: agentMemberId,
+          traveler_member_id: travellerMemberId,
+          trip_id: trip?.id ?? quote?.trip_id ?? null,
+        });
+        toast({ title: "Quote sent", description: `${travellerName} can accept or decline it from their dashboard.` });
+      }
       setOpen(false);
     } catch (err) {
-      toast({ title: "Quote not sent", description: quoteErrorMessage(err), variant: "destructive" });
+      toast({ title: editing ? "Quote not changed" : "Quote not sent", description: quoteErrorMessage(err), variant: "destructive" });
     }
   };
 
@@ -97,7 +114,9 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
       </DialogTrigger>
       <DialogContent className="bg-card border-border max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display text-base text-foreground">Quote for {travellerName}</DialogTitle>
+          <DialogTitle className="font-display text-base text-foreground">
+            {editing ? `Edit quote for ${travellerName}` : mode === "copy" ? `New quote for ${travellerName}` : `Quote for ${travellerName}`}
+          </DialogTitle>
           <DialogDescription className="text-xs font-body">
             A written offer for {travellerName}. They can accept or decline it here. TravelogueX doesn't take bookings
             or payments: you arrange those with {travellerName} directly.
@@ -166,7 +185,7 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
               <p className="text-[11px] text-muted-foreground">
                 Add your own affiliate links in{" "}
                 <Link to="/dashboard?section=links" className="text-accent hover:underline" onClick={() => setOpen(false)}>
-                  Booking links
+                  Links &amp; WhatsApp
                 </Link>{" "}
                 to attach them to quotes.
               </p>
@@ -191,11 +210,11 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
             <Button
               size="sm"
               onClick={submit}
-              disabled={send.isPending || outOfQuotes}
+              disabled={busy || outOfQuotes}
               className="bg-accent text-accent-foreground hover:bg-gold-dark text-xs gap-1.5"
             >
-              {send.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-              Send quote
+              {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+              {editing ? "Save changes" : "Send quote"}
             </Button>
           </div>
         </div>

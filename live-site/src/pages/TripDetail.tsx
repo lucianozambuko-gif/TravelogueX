@@ -367,7 +367,7 @@ const TripDetail = () => {
               {member && (
                 <div className="bg-card border border-border rounded-lg p-5">
                   <h3 className="font-display text-sm font-semibold text-foreground mb-3">
-                    {showOrganised ? "Book this organised trip" : "Interested?"}
+                    {showOrganised ? "Ask about this organised trip" : "Interested?"}
                   </h3>
                   {showOrganised && trip.organised_info && (
                     <p className="text-xs text-muted-foreground font-body whitespace-pre-line mb-3">{trip.organised_info}</p>

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { useAgentTier } from "@/hooks/useAgentQuotes";
+import AgentWhatsAppCard from "@/components/dashboard/AgentWhatsAppCard";
 import { useDeleteAgentLink, useMyAgentLinks, useSaveAgentLink } from "@/hooks/useAgentLinks";
 import { MAX_AGENT_LINKS, linkHost, outPath, validateAgentLink, type AgentLink, type AgentLinkDraft } from "@/lib/agentLinks";
 
@@ -196,6 +197,8 @@ const AgentLinksTab = ({ memberId }: { memberId: string }) => {
           You can keep up to {linkLimit} links{starter ? " on the free Starter plan" : ""}. Remove one to add another.
         </p>
       )}
+
+      {canQuote && <AgentWhatsAppCard memberId={memberId} paid={tier?.tier === "paid"} />}
     </div>
   );
 };

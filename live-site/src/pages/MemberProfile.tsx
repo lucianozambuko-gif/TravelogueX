@@ -15,6 +15,7 @@ import BusinessBadge from "@/components/BusinessBadge";
 import { useMemberContact, useMemberOffers } from "@/hooks/usePlan";
 import ConsultancyBookingDialog from "@/components/ConsultancyBookingDialog";
 import AgentBookingLinks from "@/components/AgentBookingLinks";
+import AgentContactCard from "@/components/AgentContactCard";
 import { MemberTravelMap } from "@/components/TravelMap";
 import { getCountryFlag } from "@/lib/countryCoords";
 import { getClassificationLabel } from "@/lib/mockData";
@@ -251,7 +252,15 @@ const MemberProfile = () => {
 
               {/* A travel agent's own booking links */}
               {(member as any).profile_category === "travel_agent" && (
-                <AgentBookingLinks memberId={member.id} firstName={member.full_name?.split(" ")[0] || "this agent"} />
+                <>
+                  <AgentContactCard
+                    agentId={member.id}
+                    firstName={member.full_name?.split(" ")[0] || "this agent"}
+                    signedIn={!!user}
+                    isOwn={isOwnProfile}
+                  />
+                  <AgentBookingLinks memberId={member.id} firstName={member.full_name?.split(" ")[0] || "this agent"} />
+                </>
               )}
 
               {/* Author Shield Rating */}
