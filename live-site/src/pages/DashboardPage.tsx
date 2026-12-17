@@ -7,7 +7,7 @@ import {
   FileText, User, MessageSquare, Settings, Plus, Star, TrendingUp,
   DollarSign, Users, Shield, Pencil, Package, Sparkles, Trash2,
   Calendar, Search, Image, ClipboardList, Moon, Sun, Globe, Lock, Crown, Award, MapPin, Heart, Wallet,
-  Megaphone, DoorOpen, Ticket, Receipt, Store, Building2, BadgeCheck, Banknote
+  Megaphone, DoorOpen, Ticket, Receipt, Store, Building2, BadgeCheck, Banknote, Link2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,7 @@ import { addTripStats } from "@/lib/memberStats";
 import type { DbMember } from "@/hooks/useMembers";
 import TripCard from "@/components/TripCard";
 import QuotesTab from "@/components/dashboard/QuotesTab";
+import AgentLinksTab from "@/components/dashboard/AgentLinksTab";
 import FreeWeekPlanCard from "@/components/dashboard/FreeWeekPlanCard";
 import MemberAvatar from "@/components/MemberAvatar";
 import { toast } from "@/hooks/use-toast";
@@ -322,7 +323,7 @@ const planExpiryLabel = (expiresAt: string) => {
 const PORTAL_ACTION_ICONS: Record<string, LucideIcon> = {
   plus: Plus, sparkles: Sparkles, search: Search, dollar: DollarSign, ticket: Ticket, users: Users,
   megaphone: Megaphone, banknote: Banknote, user: User, message: MessageSquare, receipt: Receipt,
-  crown: Crown, store: Store, building: Building2, badge: BadgeCheck,
+  crown: Crown, store: Store, building: Building2, badge: BadgeCheck, link: Link2,
 };
 
 const DashboardPage = () => {
@@ -346,8 +347,8 @@ const DashboardPage = () => {
     if (isAdmin && isPortalId(portalParam) && portalParam !== adminPortal) setAdminPortal(portalParam);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, portalParam]);
-  const goTo = (next: DashboardSection) => {
-    const params = new URLSearchParams();
+  const goTo = (next: DashboardSection, extra?: Record<string, string>) => {
+    const params = new URLSearchParams(extra);
     if (next !== "overview") params.set("section", next);
     setSearchParams(params);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -511,8 +512,11 @@ const DashboardPage = () => {
         .select("*")
         .eq("is_active", true)
         .order("price", { ascending: true });
-      // Show the three membership plans; extra priority slots are sold on /subscription.
-      setPackages((pkgs || []).filter((p: any) => ["premium", "bundle", "business"].includes(p.package_type)));
+      // Show the membership plans that fit this portal; extra priority slots are sold on /subscription.
+      // Travel Agents see their monthly plan in place of the Creator plan.
+      const isAgent = memberData.profile_category === "travel_agent";
+      const types = isAgent ? ["premium", "agent", "business"] : ["premium", "bundle", "business"];
+      setPackages((pkgs || []).filter((p: any) => types.includes(p.package_type) && Number(p.price) > 0));
     };
     fetchAll();
   }, [user]);
@@ -700,11 +704,13 @@ const DashboardPage = () => {
               </div>
             </div>
           </div>
-          <Link to={`/member/${member.id}`}>
-            <Button variant="outline" className="border-white/40 bg-white/10 text-white hover:bg-white/20 font-body text-sm">
-              <User className="h-4 w-4 mr-1.5" /> View my public profile
-            </Button>
-          </Link>
+          <Button
+            variant="outline"
+            onClick={() => goTo("profile", { edit: "1" })}
+            className="border-white/40 bg-white/10 text-white hover:bg-white/20 font-body text-sm"
+          >
+            <Pencil className="h-4 w-4 mr-1.5" /> Edit my profile
+          </Button>
         </div>
         </div>
 
@@ -848,6 +854,7 @@ const DashboardPage = () => {
             {section === "trips" && <MyTripsSection aiTrips={aiTrips} handleDeleteAiTrip={handleDeleteAiTrip} isPaidUser={isPaidUser} userId={user?.id} />}
             {section === "bookings" && <MyBookingsTab />}
             {section === "quotes" && <QuotesTab memberId={member.id} />}
+            {section === "links" && <AgentLinksTab memberId={member.id} />}
             {section === "inquiries" && <TripInquiriesTab memberId={member.id} />}
             {section === "favorites" && <FavoriteTripsTab />}
             {section === "reviews" && <TripReviewsTab />}
@@ -867,7 +874,13 @@ const DashboardPage = () => {
                 <DashboardGroupsCard />
               </div>
             )}
-            {section === "profile" && <ProfileEditCard member={member} onUpdated={(updated) => setMember(updated)} />}
+            {section === "profile" && (
+              <ProfileEditCard
+                member={member}
+                onUpdated={(updated) => setMember(updated)}
+                startEditing={searchParams.get("edit") === "1"}
+              />
+            )}
             {section === "consultancy" && (
               <>
               {/* Consultancy Settings */}
@@ -1092,7 +1105,7 @@ const DashboardPage = () => {
                 <h3 className="font-display text-sm font-bold text-foreground mb-1">{pkg.name}</h3>
                 <p className="text-lg font-bold text-accent mb-2">
                   {fmtCcy(convert(Number(pkg.price) || 0, pkg.currency || "EUR"))}
-                  <span className="text-xs text-muted-foreground font-normal">/{Math.round(pkg.duration_days / 365)}yr</span>
+                  <span className="text-xs text-muted-foreground font-normal">{pkg.duration_days < 60 ? "/month" : `/${Math.round(pkg.duration_days / 365)}yr`}</span>
                   {(pkg.currency || "EUR").toUpperCase() !== displayCcy && (
                     <span className="block text-[10px] text-muted-foreground font-normal mt-0.5">
                       Billed {pkg.currency} {pkg.price} · live FX

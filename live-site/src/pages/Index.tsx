@@ -20,7 +20,7 @@ import { dbTripToDisplay, dbMemberToDisplay } from "@/lib/dataConverters";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
-import { useFormatFromEur } from "@/contexts/CurrencyContext";
+import { useCurrency, useFormatFromEur } from "@/contexts/CurrencyContext";
 import { useFreeTrips } from "@/hooks/useFreeTrips";
 import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
 import { MEMBERSHIP_PLANS } from "@/lib/plans";
@@ -64,6 +64,7 @@ const Index = () => {
   const { user } = useAuth();
   const { isPaid } = useSubscriptionStatus();
   const fmtEur = useFormatFromEur();
+  const { convert, format } = useCurrency();
   const freeTrips = useFreeTrips();
   const freeCtaHref = user ? (isPaid || freeTrips.remaining > 0 ? "/ai-trip-builder" : "/subscription?plan=subscription") : "/register";
   const freeCtaLabel = user
@@ -83,6 +84,9 @@ const Index = () => {
     priority: costPerSlot,
     bundle: bundleCost,
     business: businessCost,
+    agent: agentCost,
+    agentCurrency,
+    agentOnSale,
     ready: pricesReady,
   } = useSubscriptionPackages();
   const [recentTeasers, setRecentTeasers] = useState<RecentTeaser[]>([]);
@@ -777,14 +781,20 @@ const Index = () => {
             </p>
             <h2 className="font-display text-2xl font-bold text-foreground mb-2">A plan for every portal</h2>
             <p className="hidden md:block text-sm text-muted-foreground font-body max-w-lg mx-auto">
-              Every new member gets 7 days free of the plan that matches their account type. After that, one
-              yearly payment, no auto-renewal.
+              Every new member gets 7 days free of the plan that matches their account type. After that, a yearly
+              payment (monthly for travel agents), with no auto-renewal.
             </p>
           </motion.div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
             {MEMBERSHIP_PLANS.map((plan, i) => {
               const Icon = plan.icon;
               const price = plan.id === "traveler" ? subscriptionCost : plan.id === "creator" ? bundleCost : businessCost;
+              const monthly = plan.billing === "month";
+              const priceText = !pricesReady
+                ? "…"
+                : monthly
+                  ? agentOnSale ? format(convert(agentCost, agentCurrency)) : "Coming soon"
+                  : fmtEur(price);
               const highlighted = plan.id === "creator";
               return (
                 <motion.div
@@ -820,10 +830,14 @@ const Index = () => {
                   </ul>
                   <div className="mb-4">
                     <p className="font-display text-2xl font-bold text-foreground">
-                      {pricesReady ? fmtEur(price) : "…"}
-                      <span className="text-sm font-normal text-muted-foreground">/year</span>
+                      {priceText}
+                      {(!monthly || agentOnSale) && (
+                        <span className="text-sm font-normal text-muted-foreground">{monthly ? "/month" : "/year"}</span>
+                      )}
                     </p>
-                    <p className="text-[10px] text-muted-foreground font-body">One-time annual payment · No auto-renewal</p>
+                    <p className="text-[10px] text-muted-foreground font-body">
+                      {monthly ? "Pay month by month · No auto-renewal" : "One-time annual payment · No auto-renewal"}
+                    </p>
                   </div>
                   <Link to={`/subscription?plan=${plan.tab}`}>
                     <Button

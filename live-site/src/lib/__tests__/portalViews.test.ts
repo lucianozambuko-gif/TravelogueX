@@ -8,14 +8,14 @@ const sectionIds = new Set(ALL_SECTIONS.map((s) => s.id as string));
 describe("each portal's dashboard is different", () => {
   it("shows each portal only the tools its plan includes", () => {
     const view = (p: string) => hiddenSectionsFor(p, PORTAL_PLAN_RANK[p]);
-    expect(view("traveler")).toEqual(["creator", "payouts", "business", "listings"]);
-    expect(view("travel_blogger")).toEqual(["business", "listings"]);
+    expect(view("traveler")).toEqual(["creator", "payouts", "business", "listings", "links"]);
+    expect(view("travel_blogger")).toEqual(["business", "listings", "links"]);
     expect(view("travel_agent")).toEqual(["business", "listings"]);
-    expect(view("tourism_company")).toEqual([]);
+    expect(view("tourism_company")).toEqual(["links"]);
   });
   it("keeps the old rule for real members on higher plans", () => {
-    expect(hiddenSectionsFor("traveler", 2)).toEqual(["business", "listings"]);
-    expect(hiddenSectionsFor("traveler", 3)).toEqual([]);
+    expect(hiddenSectionsFor("traveler", 2)).toEqual(["business", "listings", "links"]);
+    expect(hiddenSectionsFor("traveler", 3)).toEqual(["links"]);
   });
   it("gives every portal its own quick actions, each pointing somewhere real", () => {
     const firsts = PORTALS.map((p) => portalActions(p)[0].title);

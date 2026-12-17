@@ -14,6 +14,7 @@ import ConnectionButton from "@/components/ConnectionButton";
 import BusinessBadge from "@/components/BusinessBadge";
 import { useMemberContact, useMemberOffers } from "@/hooks/usePlan";
 import ConsultancyBookingDialog from "@/components/ConsultancyBookingDialog";
+import AgentBookingLinks from "@/components/AgentBookingLinks";
 import { MemberTravelMap } from "@/components/TravelMap";
 import { getCountryFlag } from "@/lib/countryCoords";
 import { getClassificationLabel } from "@/lib/mockData";
@@ -246,6 +247,11 @@ const MemberProfile = () => {
                   rate={Number(member.consultancy_rate)}
                   currency={member.consultancy_currency || "USD"}
                 />
+              )}
+
+              {/* A travel agent's own booking links */}
+              {(member as any).profile_category === "travel_agent" && (
+                <AgentBookingLinks memberId={member.id} firstName={member.full_name?.split(" ")[0] || "this agent"} />
               )}
 
               {/* Author Shield Rating */}

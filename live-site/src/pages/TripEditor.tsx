@@ -128,7 +128,7 @@ const TripEditor = () => {
   const [endDate, setEndDate] = useState("");
   const [totalCost, setTotalCost] = useState("");
   const [isPublic, setIsPublic] = useState(true);
-  // Organised trips (Plan 2 Creator & Agent and Plan 3 Business): travellers can book or enquire.
+  // Organised trips (Plan 2 Creator, Plan 3 Business, Plan 4 Travel Agent): travellers can enquire.
   const { rank: planRank } = useMyPlan();
   const canOrganise = planRank >= 2;
   const [isOrganised, setIsOrganised] = useState(false);
@@ -452,8 +452,8 @@ const TripEditor = () => {
               {canOrganise ? (
                 <Switch checked={isOrganised} onCheckedChange={setIsOrganised} />
               ) : (
-                <Link to="/subscription?plan=both" className="text-xs text-accent hover:underline whitespace-nowrap">
-                  Plan 2 or 3
+                <Link to="/subscription" className="text-xs text-accent hover:underline whitespace-nowrap">
+                  See plans
                 </Link>
               )}
             </div>

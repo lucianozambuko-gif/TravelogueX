@@ -50,12 +50,14 @@ export const PORTAL_PLAN_RANK: Record<string, number> = {
 
 /**
  * Dashboard sections a member doesn't get. Creator tools come with the blogger
- * and agent portals or Plan 2; company tools with the company portal or Plan 3.
+ * and agent portals or a rank-2 plan; company tools with the company portal or Plan 3;
+ * booking links with the agent portal.
  */
 export function hiddenSectionsFor(category: string, planRank: number): string[] {
   const hidden: string[] = [];
   if (!(category === "travel_blogger" || category === "travel_agent" || planRank >= 2)) hidden.push("creator", "payouts");
   if (!(category === "tourism_company" || planRank >= 3)) hidden.push("business", "listings");
+  if (category !== "travel_agent") hidden.push("links");
   return hidden;
 }
 
@@ -63,7 +65,7 @@ export function hiddenSectionsFor(category: string, planRank: number): string[] 
 export const PORTAL_FEATURED_SECTIONS: Record<string, string[]> = {
   traveler: ["trips", "bookings", "consultancy"],
   travel_blogger: ["creator", "payouts", "groups"],
-  travel_agent: ["inquiries", "quotes", "consultancy"],
+  travel_agent: ["inquiries", "quotes", "links", "consultancy"],
   tourism_company: ["listings", "business", "groups"],
 };
 
@@ -89,10 +91,10 @@ export const PORTAL_ACTIONS: Record<string, PortalAction[]> = {
   ],
   travel_agent: [
     { section: "inquiries", icon: "message", title: "Trip enquiries", text: "Questions from travellers about your trips.", highlight: true },
-    { section: "quotes", icon: "receipt", title: "Quotes & deposits", text: "Send a quote and take a deposit." },
+    { section: "quotes", icon: "receipt", title: "Quotes", text: "Send a written quote. You arrange booking and payment directly." },
+    { section: "links", icon: "link", title: "Booking links", text: "Your own affiliate links, on your profile and quotes." },
     { to: "/trip/new", icon: "plus", title: "Share an organised trip", text: "Show a trip you run to travellers searching." },
-    { section: "subscription", icon: "crown", title: "Priority listing", text: "Appear at the top in your countries." },
-    { section: "consultancy", icon: "dollar", title: "Consultancy", text: "Paid planning sessions, paid into your wallet." },
+    { section: "subscription", icon: "crown", title: "Your monthly plan", text: "Renew each month and add priority listing." },
     { section: "groups", icon: "users", title: "Messages", text: "Every enquiry and answer in one place." },
   ],
   tourism_company: [

@@ -374,7 +374,7 @@ const TripDetail = () => {
                   )}
                   {showOrganised && !isOwnTrip && (
                     <p className="text-[11px] text-muted-foreground font-body mb-3">
-                      Tell {member.full_name.split(" ")[0]} your dates and group size. They can send you a quote, and you pay the deposit securely here on TravelogueX.
+                      Tell {member.full_name.split(" ")[0]} your dates and group size. They can send you a quote to accept or decline here; you book and pay with them directly.
                     </p>
                   )}
                   <TripInquiryDialog

@@ -33,6 +33,7 @@ async function withPeople(rows: AgentQuote[]): Promise<QuoteWithPeople[]> {
     platform_fee: Number(r.platform_fee),
     payout_amount: Number(r.payout_amount),
     fee_pct: Number(r.fee_pct),
+    link_ids: r.link_ids ?? [],
     agent: byId.get(r.agent_member_id) ?? null,
     traveller: byId.get(r.traveler_member_id) ?? null,
     trip: r.trip_id ? tripById.get(r.trip_id) ?? null : null,
@@ -60,23 +61,13 @@ export function useMyQuotes(memberId?: string | null) {
   });
 }
 
-/** Can the signed-in member send quotes (Travel Agent on Plan 2+, or admin)? */
+/** Can the signed-in member send quotes (Travel Agent with an active plan or free week, or admin)? */
 export function useCanSendQuotes(enabled = true) {
   return useQuery({
     queryKey: ["can-send-agent-quotes"],
     enabled,
     staleTime: 60_000,
     queryFn: () => rpc<boolean>("can_send_agent_quotes").catch(() => false),
-  });
-}
-
-/** The fee TravelogueX keeps from each deposit, as a percentage. */
-export function useDepositFeePct(enabled = true) {
-  return useQuery({
-    queryKey: ["agent-deposit-fee-pct"],
-    enabled,
-    staleTime: 60_000,
-    queryFn: async () => Number(await rpc<number>("agent_deposit_fee_pct").catch(() => 0)) || 0,
   });
 }
 
@@ -103,45 +94,4 @@ export function useUpdateQuote() {
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["agent-quotes"] }),
   });
-}
-
-/**
- * Send the traveller to PayFast for the deposit. The amount comes from the
- * quote on the server, never from here.
- */
-export async function startDepositPayment(quote: Pick<AgentQuote, "id">, userId: string) {
-  const origin = window.location.origin;
-  const { data, error } = await supabase.functions.invoke("payfast-payment", {
-    body: {
-      paymentType: "agent_deposit",
-      agentQuoteId: quote.id,
-      userId,
-      returnUrl: `${origin}/dashboard?section=quotes&deposit=success`,
-      cancelUrl: `${origin}/dashboard?section=quotes&deposit=cancelled`,
-    },
-  });
-  if (error) {
-    // supabase-js hides the function's JSON error behind a generic message.
-    let message = error.message;
-    try {
-      const body = await (error as { context?: { json?: () => Promise<{ error?: string }> } }).context?.json?.();
-      if (body?.error) message = body.error;
-    } catch {
-      // keep the generic message
-    }
-    throw new Error(message);
-  }
-  if (!data?.paymentUrl || !data?.paymentData) throw new Error(data?.error || "Could not start the payment.");
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = data.paymentUrl;
-  Object.entries(data.paymentData).forEach(([k, v]) => {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = k;
-    input.value = String(v);
-    form.appendChild(input);
-  });
-  document.body.appendChild(form);
-  form.submit();
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addDays, canPayDeposit, draftToRow, feeFor, isExpired, statusInfo, validateQuote, type QuoteDraft } from "@/lib/agentQuotes";
+import { addDays, canRespond, draftToRow, isExpired, statusInfo, validateQuote, type QuoteDraft } from "@/lib/agentQuotes";
+import { linkHost, outPath, validateAgentLink } from "@/lib/agentLinks";
 
 const today = "2026-12-12";
 const draft = (over: Partial<QuoteDraft> = {}): QuoteDraft => ({
@@ -9,56 +10,78 @@ const draft = (over: Partial<QuoteDraft> = {}): QuoteDraft => ({
   travelEnd: "2027-01-17",
   travellers: "2",
   totalPrice: "20000",
-  deposit: "5000",
   validUntil: "2026-12-26",
+  linkIds: [],
   ...over,
 });
 
-describe("agent quotes", () => {
+describe("agent quotes (quotes only, no deposits)", () => {
   it("accepts a sensible quote", () => {
     expect(validateQuote(draft(), today)).toBeNull();
   });
 
-  it("rejects bad amounts and dates", () => {
-    expect(validateQuote(draft({ deposit: "30000" }), today)).toMatch(/more than the total/);
-    expect(validateQuote(draft({ deposit: "5" }), today)).toMatch(/at least/);
+  it("rejects bad amounts, dates and too many links", () => {
     expect(validateQuote(draft({ totalPrice: "" }), today)).toMatch(/total price/);
+    expect(validateQuote(draft({ totalPrice: "6000000" }), today)).toMatch(/5,000,000/);
     expect(validateQuote(draft({ travelEnd: "2027-01-01" }), today)).toMatch(/end before/);
     expect(validateQuote(draft({ validUntil: "2026-12-11" }), today)).toMatch(/past/);
     expect(validateQuote(draft({ validUntil: addDays(today, 91) }), today)).toMatch(/90 days/);
     expect(validateQuote(draft({ validUntil: addDays(today, 90) }), today)).toBeNull();
     expect(validateQuote(draft({ travellers: "1.5" }), today)).toMatch(/whole number/);
     expect(validateQuote(draft({ title: "ab" }), today)).toMatch(/title/);
+    expect(validateQuote(draft({ linkIds: Array.from({ length: 11 }, (_, i) => String(i)) }), today)).toMatch(/10 booking links/);
   });
 
   it("adds days across month ends", () => {
     expect(addDays("2026-12-25", 14)).toBe("2027-01-08");
   });
 
-  it("is open until the end of its last day", () => {
+  it("can be answered until the end of its last day", () => {
     expect(isExpired({ status: "sent", valid_until: today }, today)).toBe(false);
     expect(isExpired({ status: "sent", valid_until: "2026-12-11" }, today)).toBe(true);
-    expect(canPayDeposit({ status: "sent", valid_until: today }, today)).toBe(true);
-    expect(canPayDeposit({ status: "declined", valid_until: today }, today)).toBe(false);
-    expect(isExpired({ status: "deposit_paid", valid_until: "2026-01-01" }, today)).toBe(false);
+    expect(canRespond({ status: "sent", valid_until: today }, today)).toBe(true);
+    expect(canRespond({ status: "sent", valid_until: "2026-12-11" }, today)).toBe(false);
+    expect(canRespond({ status: "accepted", valid_until: today }, today)).toBe(false);
+    expect(isExpired({ status: "accepted", valid_until: "2026-01-01" }, today)).toBe(false);
   });
 
-  it("labels statuses for each side", () => {
-    expect(statusInfo({ status: "sent", valid_until: today }, "traveller", today).label).toBe("Deposit due");
-    expect(statusInfo({ status: "sent", valid_until: today }, "agent", today).label).toBe("Waiting for deposit");
+  it("labels statuses for each side, and old paid deposits", () => {
+    expect(statusInfo({ status: "sent", valid_until: today }, "traveller", today).label).toBe("Waiting for your reply");
+    expect(statusInfo({ status: "sent", valid_until: today }, "agent", today).label).toBe("Waiting for a reply");
     expect(statusInfo({ status: "sent", valid_until: "2026-12-01" }, "agent", today).label).toBe("Expired");
-    expect(statusInfo({ status: "deposit_paid", valid_until: today }, "agent", today).tone).toBe("good");
+    expect(statusInfo({ status: "accepted", valid_until: today }, "agent", today)).toEqual({ label: "Accepted", tone: "good" });
+    expect(statusInfo({ status: "deposit_paid", valid_until: today }, "agent", today).label).toMatch(/old quote/);
   });
 
-  it("works out the fee like the database", () => {
-    expect(feeFor(3000, 5)).toEqual({ fee: 150, payout: 2850 });
-    expect(feeFor(1000, 0)).toEqual({ fee: 0, payout: 1000 });
-    expect(feeFor(999.99, 2.5)).toEqual({ fee: 25, payout: 974.99 });
-  });
-
-  it("turns a draft into a database row", () => {
-    expect(draftToRow(draft({ travellers: "", travelStart: "", travelEnd: "" }))).toMatchObject({
-      travellers: null, travel_start: null, travel_end: null, total_price: 20000, deposit_amount: 5000,
+  it("turns a draft into a database row with no deposit", () => {
+    const row = draftToRow(draft({ travellers: "", travelStart: "", travelEnd: "", linkIds: ["a"] }));
+    expect(row).toMatchObject({
+      travellers: null, travel_start: null, travel_end: null, total_price: 20000, link_ids: ["a"],
     });
+    expect(row).not.toHaveProperty("deposit_amount");
+  });
+});
+
+describe("agents' own booking links", () => {
+  const ok = { label: "Flights on Kiwi", description: "", url: "https://www.kiwi.com/en/?affilid=abc123" };
+
+  it("accepts a normal https affiliate link", () => {
+    expect(validateAgentLink(ok)).toBeNull();
+    expect(validateAgentLink({ ...ok, url: "https://booking.com:8443/x#y" })).toBeNull();
+  });
+
+  it("refuses anything that isn't a plain https address", () => {
+    expect(validateAgentLink({ ...ok, url: "http://kiwi.com" })).toMatch(/https/);
+    expect(validateAgentLink({ ...ok, url: "javascript:alert(1)" })).toMatch(/https/);
+    expect(validateAgentLink({ ...ok, url: "https://good.com@evil.com/" })).toMatch(/web address/);
+    expect(validateAgentLink({ ...ok, url: "https://localhost/x" })).toMatch(/web address/);
+    expect(validateAgentLink({ ...ok, url: "https://kiwi.com/a b" })).toMatch(/web address/);
+    expect(validateAgentLink({ ...ok, url: "" })).toMatch(/Paste/);
+    expect(validateAgentLink({ ...ok, label: "x" })).toMatch(/name/);
+  });
+
+  it("shows only the site a link goes to", () => {
+    expect(linkHost("https://www.Booking.com/index.html?aid=1")).toBe("booking.com");
+    expect(outPath("abc")).toBe("/out/abc");
   });
 });

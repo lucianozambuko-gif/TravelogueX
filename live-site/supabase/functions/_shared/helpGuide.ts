@@ -39,7 +39,8 @@ export const PORTAL_LABELS: Record<Portal, string> = {
 
 export const PLAN_LABELS: Record<PlanKey, string> = {
   premium: "Plan 1: Traveler",
-  bundle: "Plan 2: Creator & Agent",
+  // Rank 2: Plan 2 Creator, or the monthly Plan 4 Travel Agent (same features rank).
+  bundle: "Plan 2: Creator or Plan 4: Travel Agent",
   business: "Plan 3: Business",
 };
 
@@ -64,8 +65,9 @@ export const HELP_LINKS: HelpLink[] = [
   { path: "/messages", label: "Messages" },
   { path: "/subscription", label: "Plans" },
   { path: "/subscription?plan=subscription", label: "Plan 1: Traveler" },
-  { path: "/subscription?plan=both", label: "Plan 2: Creator & Agent" },
+  { path: "/subscription?plan=both", label: "Plan 2: Creator" },
   { path: "/subscription?plan=business", label: "Plan 3: Business" },
+  { path: "/subscription?plan=agent", label: "Plan 4: Travel Agent (monthly)" },
   { path: "/subscription?plan=priority", label: "Extra priority slots" },
   { path: "/about", label: "About" },
   { path: "/register", label: "Join" },
@@ -82,7 +84,8 @@ export const HELP_LINKS: HelpLink[] = [
   section("business", "Business tools"),
   section("trips", "My trips"),
   section("bookings", "My bookings"),
-  section("quotes", "Quotes & deposits"),
+  section("quotes", "Quotes"),
+  section("links", "Booking links"),
   section("inquiries", "Trip inquiries"),
   section("favorites", "Favourites"),
   section("reviews", "Experience reports"),
@@ -195,9 +198,10 @@ TravelogueX is a community of travellers, travel bloggers, travel agents and tou
 # Plans and the free week
 - Every new member gets 7 days of their portal's plan free, counted from when their profile was made. The app reminds you near the end.
 - Plan 1: Traveler (for travellers and locals): full member profiles and contact details, complete itineraries, costs and maps, private messaging with trip authors, creating and posting in travel groups, full AI Trip Builder plans, offering paid consultancy.
-- Plan 2: Creator & Agent (for travel bloggers and new travel agents): everything in Traveler, 1 priority listing slot, Creator Studio (referral code, booking links, live stats, earning a share of bookings and memberships you bring in), organised trips, trip enquiries, quotes and deposits.
-- Plan 3: Business (for tourism companies and established agencies): everything in Creator & Agent, 3 priority listing slots (6 countries, 6 trip types), company listings in the community tourism directory, homepage and social media features, a verified business badge and priority support.
-- Plans are yearly and don't renew by themselves. Buy or renew on the Plans page (/subscription) by card (PayFast) or by EFT with a proof of payment upload, which the team checks. Prices are on the Plans page; don't quote prices.
+- Plan 2: Creator (for travel bloggers): everything in Traveler, 1 priority listing slot, Creator Studio (referral code, booking links, live stats, earning a share of bookings and memberships you bring in).
+- Plan 3: Business (for tourism companies, and agencies who want marketing help): everything in Creator and Travel Agent, 3 priority listing slots (6 countries, 6 trip types), company listings in the community tourism directory, homepage and social media features, a verified business badge and priority support.
+- Plan 4: Travel Agent (for travel agents, paid monthly): everything in Traveler, organised trips, trip enquiries, written quotes, your own affiliate booking links on your profile and quotes, paid consultancy, Creator Studio. Each payment covers one month; paying early adds the next month after the current one.
+- Plans 1 to 3 are yearly; Plan 4: Travel Agent is monthly. No plan renews by itself. Buy or renew on the Plans page (/subscription) by card (PayFast) or by EFT with a proof of payment upload, which the team checks. Prices are on the Plans page; don't quote prices.
 - Extra priority listing slots can be added to any plan (/subscription?plan=priority).
 - Dashboard > Subscription shows your plan and when it ends, and is where you set up your priority slots.
 
@@ -213,7 +217,7 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 
 # Sharing your own trips
 - Share a trip at /trip/new: title, countries, places, days, costs, travel types, photos and tips. It appears in search once saved as public. Find and edit your trips in Dashboard > My trips.
-- Members on Plan 2 or 3 can mark a trip as an organised trip they run, with details for people who want to join.
+- Members on the Creator, Travel Agent or Business plan can mark a trip as an organised trip they run, with details for people who want to join.
 - Dashboard > Experience reports: write reports on places you've been. Dashboard > Photo gallery: your trip photos.
 
 # AI Trip Builder
@@ -234,17 +238,18 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 
 # Consultancy and the wallet
 - Dashboard > Consultancy: offer paid advice on places you know and set your rate. Members book and pay for sessions from your profile.
-- Dashboard > Wallet: money you earn (consultancy, deposits, partner earnings) and withdrawals to your bank. Request a withdrawal there; the team pays it out.
+- Dashboard > Wallet: money you earn (consultancy, partner earnings) and withdrawals to your bank. Request a withdrawal there; the team pays it out.
 
 # Travel Blogger tools (Creator Studio)
-- Dashboard > Creator Studio (Plan 2 or 3, or the free week): join the partner programme by reading and agreeing to the partner terms (/partner-terms). You then get a referral code and ready-made booking links to put in your bio, posts and videos, live click stats, a tier, and a share of the commissions on bookings and memberships you bring in.
+- Dashboard > Creator Studio (Creator, Travel Agent or Business plan, or the free week): join the partner programme by reading and agreeing to the partner terms (/partner-terms). You then get a referral code and ready-made booking links to put in your bio, posts and videos, live click stats, a tier, and a share of the commissions on bookings and memberships you bring in.
 - Earnings are added once the partner confirms the booking. Dashboard > Partner payouts: add your bank account, see statements; payouts are monthly after the team checks them.
 - You can leave the programme from Creator Studio at any time.
 
 # Travel Agent tools
 - Showcase organised trips and take trip enquiries (shown in Dashboard > Trip inquiries and Messages).
-- Dashboard > Quotes & deposits (Plan 2 or 3): send a quote to a traveller who has messaged you. Quotes are in ZAR. The traveller accepts and pays the deposit by card; the deposit, less the TravelogueX fee, goes to your wallet. Travellers see quotes they received in the same place.
-- Established agencies can take Plan 3: Business for 3 priority slots, the verified badge and marketing help.
+- Dashboard > Quotes (Travel Agent plan or free week): send a written quote to a traveller who has messaged you. Quotes are in ZAR. The traveller accepts or declines it there. Nothing is paid on TravelogueX: no deposits, no bookings; the agent and the traveller arrange booking and payment directly. Travellers see quotes they received in the same place.
+- Dashboard > Booking links: add your own affiliate links (airlines, hotels, tours and so on). They show on your public profile and you can attach them to quotes. Travellers book on the partner's site; TravelogueX takes no share.
+- Agencies who want marketing help can take Plan 3: Business for 3 priority slots, the verified badge and marketing help.
 
 # Tourism Company tools
 - Dashboard > My listings: add your homestays, guesthouses, eco lodges, tours, experiences and cultural activities to the community tourism directory (/community-tourism). Add prices, guest numbers, minimum nights, photos and dates that are full. The team checks each listing before it goes live; changes to text or photos go back for a check, price and dates don't.

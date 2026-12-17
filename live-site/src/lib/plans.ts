@@ -1,26 +1,29 @@
 import type { LucideIcon } from "lucide-react";
-import { Compass, Megaphone, Building2 } from "lucide-react";
+import { Compass, Megaphone, Briefcase, Building2 } from "lucide-react";
 import type { ProfileCategory } from "@/lib/profileCategories";
 
 /**
- * The three TravelogueX membership plans, matched to the four portals.
+ * The TravelogueX membership plans, matched to the four portals.
  *
- *  1. Traveler            -> Traveler portal            (package_type "premium")
- *  2. Creator & Agent     -> Travel Blogger + beginner Travel Agent (package_type "bundle")
- *  3. Business            -> established agents + Tourism Companies (package_type "business")
+ *  1. Traveler      -> Traveler portal          (package_type "premium", yearly)
+ *  2. Creator       -> Travel Blogger portal    (package_type "bundle", yearly)
+ *  3. Business      -> Tourism Companies, and agencies who want marketing help (package_type "business", yearly)
+ *  4. Travel Agent  -> Travel Agent portal      (package_type "agent", monthly, since 17 Dec 2026)
  *
  * Prices live in the `subscription_packages` table (admin-editable) and are
  * read through useSubscriptionPackages(). Extra priority slots ("priority")
- * stay on sale as an add-on for any plan.
+ * stay on sale as a yearly add-on for any plan. No plan renews by itself.
  */
-export type PlanId = "traveler" | "creator" | "business";
+export type PlanId = "traveler" | "creator" | "agent" | "business";
 /** Tab value on /subscription (kept stable for old ?plan= deep links). */
-export type PlanTab = "subscription" | "both" | "business";
-export type PlanPackageType = "premium" | "bundle" | "business";
+export type PlanTab = "subscription" | "both" | "agent" | "business";
+export type PlanPackageType = "premium" | "bundle" | "agent" | "business";
 
 export interface MembershipPlan {
   id: PlanId;
-  number: 1 | 2 | 3;
+  number: 1 | 2 | 3 | 4;
+  /** How long one payment lasts. */
+  billing: "year" | "month";
   tab: PlanTab;
   packageType: PlanPackageType;
   name: string;
@@ -40,6 +43,7 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
   {
     id: "traveler",
     number: 1,
+    billing: "year",
     tab: "subscription",
     packageType: "premium",
     name: "Traveler",
@@ -61,35 +65,36 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
   {
     id: "creator",
     number: 2,
+    billing: "year",
     tab: "both",
     packageType: "bundle",
-    name: "Creator & Agent",
-    forWho: "For travel bloggers and new travel agents",
-    portals: ["travel_blogger", "travel_agent"],
-    summary: "Grow an audience and find your first clients.",
+    name: "Creator",
+    forWho: "For travel bloggers",
+    portals: ["travel_blogger"],
+    summary: "Grow an audience and earn from the bookings you inspire.",
     features: [
       "Everything in Traveler",
       "1 priority listing slot: your trips at the top of search",
       "Creator Studio: referral code, booking links and live stats",
       "Earn a share of bookings and memberships you bring in",
-      "Showcase organised trips, take enquiries, send quotes and collect deposits",
     ],
     includedSlots: 1,
-    cta: "Choose Creator & Agent",
+    cta: "Choose Creator",
     icon: Megaphone,
     badge: "Most popular",
   },
   {
     id: "business",
     number: 3,
+    billing: "year",
     tab: "business",
     packageType: "business",
     name: "Business",
-    forWho: "For tourism companies and established agencies",
+    forWho: "For tourism companies, and agencies who want our marketing help",
     portals: ["tourism_company", "travel_agent"],
     summary: "Everything on TravelogueX, plus our team helps market your company.",
     features: [
-      "Everything in Creator & Agent",
+      "Everything in Creator and Travel Agent",
       "3 priority listing slots (6 countries, 6 trip types)",
       "Company listings in the community tourism directory",
       "Marketing help: homepage and social media features",
@@ -99,6 +104,28 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
     cta: "Choose Business",
     icon: Building2,
     badge: "Everything included",
+  },
+  {
+    id: "agent",
+    number: 4,
+    billing: "month",
+    tab: "agent",
+    packageType: "agent",
+    name: "Travel Agent",
+    forWho: "For travel agents",
+    portals: ["travel_agent"],
+    summary: "Show your trips, answer enquiries and send quotes, paid month by month.",
+    features: [
+      "Everything in Traveler",
+      "Showcase organised trips to travellers searching your countries",
+      "Trip enquiries and private messaging with travellers",
+      "Send written quotes; you arrange booking and payment with your client directly",
+      "Your own affiliate booking links on your profile and quotes",
+      "Paid consultancy sessions",
+    ],
+    includedSlots: 0,
+    cta: "Choose Travel Agent",
+    icon: Briefcase,
   },
 ];
 
@@ -110,12 +137,16 @@ export const getPlan = (id: PlanId) => MEMBERSHIP_PLANS.find((p) => p.id === id)
 /** The plan that best fits a member's portal (profile category). */
 export const planForPortal = (portal?: string | null): MembershipPlan => {
   if (portal === "tourism_company") return getPlan("business");
-  if (portal === "travel_blogger" || portal === "travel_agent") return getPlan("creator");
+  if (portal === "travel_agent") return getPlan("agent");
+  if (portal === "travel_blogger") return getPlan("creator");
   return getPlan("traveler");
 };
 
+/** "/year" or "/month". */
+export const perPeriod = (plan: Pick<MembershipPlan, "billing">) => (plan.billing === "month" ? "/month" : "/year");
+
 /**
- * Total yearly price of a plan for a given number of priority slots.
+ * Total price of a plan for a given number of priority slots.
  * Slots above the ones included cost the add-on slot price each.
  */
 export const planTotal = (

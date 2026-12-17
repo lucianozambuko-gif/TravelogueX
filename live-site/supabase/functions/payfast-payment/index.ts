@@ -1,10 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.2";
 import {
+  AGENT_PAYMENT_TYPE,
   FALLBACK_ZAR_PER_EUR,
+  agentMonthlyPrice,
   countSlots,
   expectedEurTotal,
   fetchZarPerEur,
   isMembershipPaymentType,
+  priceInZar,
   pricesFromRows,
   toCents,
 } from "../_shared/membershipPricing.ts";
@@ -106,7 +109,37 @@ Deno.serve(async (req: Request) => {
     // to activate anything PayFast settled for less.
     let chargeAmount = Number(amount);
     let expectedAmount: number | null = null;
-    if (isMembershipPaymentType(paymentType)) {
+    if (paymentType === AGENT_PAYMENT_TYPE) {
+      // Monthly Travel Agent plan: only for members with the Travel Agent
+      // portal, priced from its own row (ZAR or EUR), one month per payment.
+      const jsonError = (message: string, status: number) =>
+        new Response(JSON.stringify({ error: message }), {
+          status,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      const { data: agentMember } = await supabase
+        .from("members")
+        .select("id, user_id, profile_category")
+        .eq("id", memberId)
+        .maybeSingle();
+      if (!agentMember || agentMember.user_id !== userId || agentMember.profile_category !== "travel_agent") {
+        return jsonError("The Travel Agent plan is for members with a Travel Agent account.", 403);
+      }
+      const { data: pkgRows, error: pkgErr } = await supabase
+        .from("subscription_packages")
+        .select("package_type, price, currency, is_active")
+        .eq("package_type", AGENT_PAYMENT_TYPE);
+      const price = pkgErr ? null : agentMonthlyPrice(pkgRows);
+      if (!price) return jsonError("The monthly Travel Agent plan isn't on sale yet.", 400);
+      let zarPerEur = 1;
+      if (price.currency === "EUR") {
+        const liveRate = await fetchZarPerEur();
+        const storedRate = Number(settingsMap.eur_zar_rate);
+        zarPerEur = liveRate ?? (Number.isFinite(storedRate) && storedRate > 0 ? storedRate : FALLBACK_ZAR_PER_EUR);
+      }
+      expectedAmount = priceInZar(price, zarPerEur);
+      chargeAmount = expectedAmount;
+    } else if (isMembershipPaymentType(paymentType)) {
       const { data: pkgRows, error: pkgErr } = await supabase
         .from("subscription_packages")
         .select("package_type, price")

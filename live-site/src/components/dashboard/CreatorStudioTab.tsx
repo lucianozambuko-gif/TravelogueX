@@ -455,7 +455,7 @@ const AgreementCard = ({ profile }: { profile: CreatorProfile }) => {
 // ------------------------------------------------------------------ main tab
 
 const CreatorStudioTab = ({ member, onMemberUpdated, goTo }: Props) => {
-  // Creator Studio comes with Plan 2 (Creator & Agent) and Plan 3 (Business), or the free week.
+  // Creator Studio comes with Plan 2 (Creator), Plan 3 (Business) and Plan 4 (Travel Agent), or the free week.
   const { rank: planRank, loading: planLoading } = useMyPlan();
   const hasPlan = planRank >= 2;
   const { data: profile, isLoading: profileLoading } = useCreatorProfile(member.id);
@@ -484,10 +484,10 @@ const CreatorStudioTab = ({ member, onMemberUpdated, goTo }: Props) => {
       <Card>
         <CardContent className="p-6 font-body">
           <Megaphone className="h-6 w-6 text-accent" />
-          <p className="mt-2 font-semibold text-foreground">Creator Studio comes with Plan 2: Creator & Agent</p>
+          <p className="mt-2 font-semibold text-foreground">Creator Studio comes with Plan 2: Creator</p>
           <p className="mt-1 text-sm text-muted-foreground">
             {joined
-              ? "Your referral code is kept. Choose Plan 2 or Plan 3 to use your links, stats and earnings again."
+              ? "Your referral code is kept. Choose a Creator, Business or Travel Agent plan to use your links, stats and earnings again."
               : "Get your own referral code and booking links, live stats, and a share of the bookings and memberships you bring in."}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">

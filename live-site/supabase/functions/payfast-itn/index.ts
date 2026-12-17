@@ -1,10 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.2";
 import {
+  AGENT_PAYMENT_TYPE,
   MIN_ZAR_PER_EUR,
+  agentMonthlyPrice,
   countSlots,
   expectedEurTotal,
   isMembershipPaymentType,
   isPaidInFull,
+  priceInZar,
   pricesFromRows,
   toCents,
 } from "../_shared/membershipPricing.ts";
@@ -157,18 +160,27 @@ export async function handlePayfastItn(
       if (!(Number.isFinite(expected) && expected > 0)) {
         const { data: pkgRows, error: pkgErr } = await supabase
           .from("subscription_packages")
-          .select("package_type, price")
+          .select("package_type, price, currency, is_active")
           .eq("is_active", true);
         if (pkgErr) {
           console.error("Package price lookup error:", pkgErr);
           return new Response("Internal error", { status: 500 });
         }
-        const eur = expectedEurTotal(paymentType, countSlots(slotsJson), pricesFromRows(pkgRows));
-        if (eur === null) {
-          console.error(`Cannot price ${paymentType} payment ${paymentId}; refusing to activate.`);
-          return new Response("Unknown price", { status: 400 });
+        if (paymentType === AGENT_PAYMENT_TYPE) {
+          const price = agentMonthlyPrice(pkgRows);
+          if (!price) {
+            console.error(`Cannot price ${paymentType} payment ${paymentId}; refusing to activate.`);
+            return new Response("Unknown price", { status: 400 });
+          }
+          expected = priceInZar(price, MIN_ZAR_PER_EUR);
+        } else {
+          const eur = expectedEurTotal(paymentType, countSlots(slotsJson), pricesFromRows(pkgRows));
+          if (eur === null) {
+            console.error(`Cannot price ${paymentType} payment ${paymentId}; refusing to activate.`);
+            return new Response("Unknown price", { status: 400 });
+          }
+          expected = toCents(eur * MIN_ZAR_PER_EUR);
         }
-        expected = toCents(eur * MIN_ZAR_PER_EUR);
       }
       if (!isPaidInFull(amountGross, expected)) {
         console.error(
@@ -180,8 +192,11 @@ export async function handlePayfastItn(
     }
 
     // Membership plans: subscription = Plan 1 Traveler, bundle = Plan 2
-    // Creator & Agent, business = Plan 3 Business. All unlock Premium.
-    if (paymentType === "subscription" || paymentType === "bundle" || paymentType === "business") {
+    // Creator, business = Business, agent = the monthly Travel Agent plan.
+    // All unlock Premium. For "agent", a database trigger sets the period
+    // (one month, after any month already paid).
+    if (paymentType === "subscription" || paymentType === "bundle" || paymentType === "business" ||
+        paymentType === AGENT_PAYMENT_TYPE) {
       // ── Idempotency guard ──────────────────────────────────────────────
       // PayFast retries ITNs on any non-200 response and occasionally
       // delivers the same successful event twice. Before inserting we
