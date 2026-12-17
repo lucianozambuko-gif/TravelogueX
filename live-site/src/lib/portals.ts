@@ -73,7 +73,7 @@ export const PORTALS: Portal[] = [
       "Direct enquiries and private messaging with travellers",
       "Send written quotes; you and your client arrange booking and payment directly",
       "Use your own affiliate booking links on your profile and quotes",
-      "A monthly plan, paid month by month with no auto-renewal",
+      "Start free on Starter (3 quotes a month, 3 booking links), or go unlimited on the monthly Travel Agent plan",
     ],
     earns: [
       "New clients from trip enquiries, with no commission taken on your own deals",

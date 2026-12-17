@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
-import { useSendQuote } from "@/hooks/useAgentQuotes";
+import { quotesLeft, useAgentTier, useSendQuote } from "@/hooks/useAgentQuotes";
 import { useMyAgentLinks } from "@/hooks/useAgentLinks";
 import { linkHost } from "@/lib/agentLinks";
 import {
@@ -47,6 +47,9 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
   const [draft, setDraft] = useState<QuoteDraft>(() => blank(trip?.title ?? ""));
   const send = useSendQuote();
   const { data: myLinks = [] } = useMyAgentLinks(open ? agentMemberId : null);
+  const { data: tier } = useAgentTier(open);
+  const left = quotesLeft(tier);
+  const outOfQuotes = left !== null && left <= 0;
 
   useEffect(() => {
     if (open) setDraft(blank(trip?.title ?? ""));
@@ -102,6 +105,16 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
         </DialogHeader>
 
         <div className="space-y-3 font-body">
+          {tier?.tier === "starter" && left !== null && (
+            <div className={`rounded-md border p-2.5 text-xs ${outOfQuotes ? "border-orange-500/40 bg-orange-500/10" : "border-border bg-muted/40"}`}>
+              {outOfQuotes
+                ? "You've used this month's 3 free Starter quotes. "
+                : `Free Starter plan: ${left} of 3 quotes left this month. `}
+              <Link to="/subscription?plan=agent" className="text-accent hover:underline" onClick={() => setOpen(false)}>
+                The Travel Agent plan has no limit.
+              </Link>
+            </div>
+          )}
           <div>
             <Label htmlFor="q-title" className="text-xs">Title</Label>
             <Input id="q-title" value={draft.title} onChange={set("title")} maxLength={140} placeholder="7 nights in Cape Town" />
@@ -178,7 +191,7 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
             <Button
               size="sm"
               onClick={submit}
-              disabled={send.isPending}
+              disabled={send.isPending || outOfQuotes}
               className="bg-accent text-accent-foreground hover:bg-gold-dark text-xs gap-1.5"
             >
               {send.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}

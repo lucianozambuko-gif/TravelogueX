@@ -10,8 +10,10 @@
 --    same agent features as before (plan rank 2). Each payment covers one
 --    period (duration_days, 30 by default), added after any period already
 --    paid. Like every plan, it doesn't renew by itself; the member is reminded
---    3 days before it ends. The package starts inactive until the owner sets
---    the monthly price (Admin > Packages, or the UPDATE at the end of this file).
+--    3 days before it ends. Price R199 a month, chosen by the owner on 17 Dec 2026.
+--    Travel Agents without a paid plan (after the free week) keep a free
+--    Starter tier: their profile, enquiries, 3 quotes a calendar month and 3
+--    booking links (no click counts, organised trips or Creator Studio).
 -- 3. Agents keep their own affiliate booking links (agent_links), shown on
 --    their public profile and attachable to quotes. Visitors reach them through
 --    /out/<id>, so the site's own Travelpayouts script can't rewrite them.
@@ -39,6 +41,55 @@ ALTER TABLE public.agent_quotes ADD CONSTRAINT agent_quotes_link_ids_chk CHECK (
 UPDATE public.agent_quotes
   SET deposit_amount = 0, platform_fee = 0, payout_amount = 0, fee_pct = 0
   WHERE status = 'sent';
+
+-- ================================================================ 2a. Starter tier helpers
+
+-- 'paid'    : Travel Agent plan (or another rank-2+ plan, or the free week), or an admin
+-- 'starter' : a Travel Agent account without one (free Starter tier)
+-- 'none'    : any other member
+CREATE OR REPLACE FUNCTION public.agent_tier(_member uuid)
+RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE
+    WHEN public.member_can_send_quotes(_member) THEN 'paid'
+    WHEN EXISTS (SELECT 1 FROM public.members m WHERE m.id = _member AND m.profile_category = 'travel_agent') THEN 'starter'
+    ELSE 'none'
+  END
+$$;
+REVOKE EXECUTE ON FUNCTION public.agent_tier(uuid) FROM PUBLIC, anon, authenticated;
+
+-- Limits of the free Starter tier.
+CREATE OR REPLACE FUNCTION public.agent_starter_quote_limit() RETURNS int LANGUAGE sql IMMUTABLE AS $$ SELECT 3 $$;
+CREATE OR REPLACE FUNCTION public.agent_starter_link_limit() RETURNS int LANGUAGE sql IMMUTABLE AS $$ SELECT 3 $$;
+
+-- Quotes an agent has sent this calendar month (South African time), whatever happened to them since.
+CREATE OR REPLACE FUNCTION public.agent_quotes_this_month(_member uuid)
+RETURNS int LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT count(*)::int FROM public.agent_quotes
+  WHERE agent_member_id = _member
+    AND created_at >= (date_trunc('month', now() AT TIME ZONE 'Africa/Johannesburg') AT TIME ZONE 'Africa/Johannesburg')
+$$;
+REVOKE EXECUTE ON FUNCTION public.agent_quotes_this_month(uuid) FROM PUBLIC, anon, authenticated;
+
+-- What the signed-in member's agent tools allow: tier, quotes used and allowed
+-- this month (null = no limit), and how many booking links they can keep.
+CREATE OR REPLACE FUNCTION public.my_agent_tier()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT jsonb_build_object(
+    'tier', t.tier,
+    'quotes_used', public.agent_quotes_this_month(t.me),
+    'quote_limit', CASE t.tier WHEN 'starter' THEN public.agent_starter_quote_limit() WHEN 'paid' THEN NULL ELSE 0 END,
+    'link_limit', CASE t.tier WHEN 'starter' THEN public.agent_starter_link_limit() WHEN 'paid' THEN 20 ELSE 0 END
+  )
+  FROM (SELECT public.current_member_id() AS me, public.agent_tier(public.current_member_id()) AS tier) t
+$$;
+GRANT EXECUTE ON FUNCTION public.my_agent_tier() TO authenticated;
+
+-- Travel Agents can quote on the Starter tier too (within its monthly limit).
+CREATE OR REPLACE FUNCTION public.can_send_agent_quotes()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT public.agent_tier(public.current_member_id()) IN ('paid', 'starter')
+$$;
+GRANT EXECUTE ON FUNCTION public.can_send_agent_quotes() TO authenticated;
 
 -- ================================================================ 3. agent links (table first: the quote guard checks it)
 
@@ -89,9 +140,13 @@ BEGIN
     IF (SELECT count(*) FROM public.agent_links WHERE member_id = NEW.member_id) >= 20 THEN
       RAISE EXCEPTION 'You can keep up to 20 booking links.';
     END IF;
+    IF NOT v_admin AND public.agent_tier(NEW.member_id) = 'starter'
+       AND (SELECT count(*) FROM public.agent_links WHERE member_id = NEW.member_id) >= public.agent_starter_link_limit() THEN
+      RAISE EXCEPTION 'The free Starter plan keeps up to 3 booking links. The Travel Agent plan keeps 20.';
+    END IF;
   END IF;
-  IF NOT v_admin AND NOT public.member_can_send_quotes(NEW.member_id) THEN
-    RAISE EXCEPTION 'Booking links are part of the Travel Agent plan.';
+  IF NOT v_admin AND public.agent_tier(NEW.member_id) = 'none' THEN
+    RAISE EXCEPTION 'Booking links are for Travel Agent accounts.';
   END IF;
   NEW.label := btrim(NEW.label);
   NEW.description := btrim(NEW.description);
@@ -132,15 +187,29 @@ RETURNS text LANGUAGE sql IMMUTABLE AS $$
   SELECT lower(regexp_replace(substring(_url FROM '^https://([^/?#:]+)'), '^www\.', ''))
 $$;
 
--- An agent's links on their public profile, while their plan covers them.
+-- Links visitors can open: all of a paid agent's, the first 3 on the Starter
+-- tier, none for anyone else.
+CREATE OR REPLACE FUNCTION public.agent_visible_links(_member uuid)
+RETURNS SETOF public.agent_links
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT l.id, l.member_id, l.label, l.description, l.url, l.sort_order, l.clicks, l.created_at, l.updated_at FROM (
+    SELECT al.*, row_number() OVER (ORDER BY al.sort_order, al.created_at, al.id) AS n
+    FROM public.agent_links al WHERE al.member_id = _member
+  ) l
+  WHERE CASE public.agent_tier(_member)
+    WHEN 'paid' THEN true
+    WHEN 'starter' THEN l.n <= public.agent_starter_link_limit()
+    ELSE false END
+  ORDER BY l.n
+$$;
+REVOKE EXECUTE ON FUNCTION public.agent_visible_links(uuid) FROM PUBLIC, anon, authenticated;
+
+-- An agent's links on their public profile.
 CREATE OR REPLACE FUNCTION public.agent_public_links(_member uuid)
 RETURNS TABLE (id uuid, label text, description text, host text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT l.id, l.label, l.description, public.link_host(l.url)
-  FROM public.agent_links l
-  WHERE l.member_id = _member
-    AND public.member_can_send_quotes(_member)
-  ORDER BY l.sort_order, l.created_at
+  FROM public.agent_visible_links(_member) l
 $$;
 GRANT EXECUTE ON FUNCTION public.agent_public_links(uuid) TO anon, authenticated;
 
@@ -150,7 +219,7 @@ RETURNS TABLE (id uuid, label text, description text, host text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT l.id, l.label, l.description, public.link_host(l.url)
   FROM public.agent_quotes q
-  JOIN public.agent_links l ON l.id = ANY (q.link_ids) AND l.member_id = q.agent_member_id
+  JOIN LATERAL public.agent_visible_links(q.agent_member_id) l ON l.id = ANY (q.link_ids)
   WHERE q.id = _quote
     AND (q.agent_member_id = public.current_member_id()
          OR q.traveler_member_id = public.current_member_id()
@@ -160,14 +229,14 @@ $$;
 GRANT EXECUTE ON FUNCTION public.agent_quote_links(uuid) TO authenticated;
 
 -- Where /out/<id> sends the visitor, and a click counted. Nothing when the
--- link is gone or the agent's plan no longer covers it.
+-- link is gone or the agent's tier no longer shows it.
 CREATE OR REPLACE FUNCTION public.open_agent_link(_link uuid)
 RETURNS TABLE (url text, label text, host text, agent_name text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE l public.agent_links;
 BEGIN
   SELECT * INTO l FROM public.agent_links WHERE agent_links.id = _link;
-  IF l.id IS NULL OR NOT public.member_can_send_quotes(l.member_id) THEN
+  IF l.id IS NULL OR NOT EXISTS (SELECT 1 FROM public.agent_visible_links(l.member_id) v WHERE v.id = l.id) THEN
     RETURN;
   END IF;
   PERFORM set_config('app.agent_link_click', 'on', true);
@@ -191,8 +260,12 @@ BEGIN
     IF NOT v_service AND NOT v_admin AND NEW.agent_member_id IS DISTINCT FROM v_me THEN
       RAISE EXCEPTION 'You can only send quotes as yourself.';
     END IF;
-    IF NOT public.member_can_send_quotes(NEW.agent_member_id) THEN
-      RAISE EXCEPTION 'Quotes are for Travel Agents with an active Travel Agent plan.';
+    IF public.agent_tier(NEW.agent_member_id) = 'none' THEN
+      RAISE EXCEPTION 'Quotes are for Travel Agent accounts.';
+    END IF;
+    IF NOT v_admin AND public.agent_tier(NEW.agent_member_id) = 'starter'
+       AND public.agent_quotes_this_month(NEW.agent_member_id) >= public.agent_starter_quote_limit() THEN
+      RAISE EXCEPTION 'The free Starter plan includes 3 quotes a month. The Travel Agent plan has no limit.';
     END IF;
     -- Quotes answer an enquiry: the traveller must have written to the agent first.
     IF NOT v_admin AND NOT EXISTS (
@@ -418,11 +491,11 @@ ALTER TABLE public.subscription_packages DROP CONSTRAINT IF EXISTS subscription_
 ALTER TABLE public.subscription_packages ADD CONSTRAINT subscription_packages_package_type_check
   CHECK (package_type IN ('premium', 'priority', 'bundle', 'business', 'agent'));
 
--- Inactive until the monthly price is set. Price in ZAR (PayFast charges in rand).
+-- R199 a month (owner's choice, 17 Dec 2026). Price in ZAR (PayFast charges in rand).
 INSERT INTO public.subscription_packages (name, description, price, currency, duration_days, package_type, is_active, features)
-SELECT 'Travel Agent (monthly)',
-       'For travel agents: organised trips, enquiries, quotes and your own booking links. Paid monthly, no auto-renewal.',
-       0, 'ZAR', 30, 'agent', false, '[]'::jsonb
+SELECT 'Plan 4: Travel Agent (monthly)',
+       'For travel agents: unlimited quotes, organised trips, 20 booking links with click counts and Creator Studio. Paid monthly, no auto-renewal.',
+       199, 'ZAR', 30, 'agent', true, '[]'::jsonb
 WHERE NOT EXISTS (SELECT 1 FROM public.subscription_packages WHERE package_type = 'agent');
 
 -- The Creator plan is now for travel bloggers; agents have their own plan.
@@ -520,5 +593,3 @@ BEGIN
 END $$;
 REVOKE EXECUTE ON FUNCTION public.run_plan_housekeeping() FROM PUBLIC, anon, authenticated;
 
--- To set the monthly price once it's decided (example R199):
---   UPDATE public.subscription_packages SET price = 199, is_active = true WHERE package_type = 'agent';

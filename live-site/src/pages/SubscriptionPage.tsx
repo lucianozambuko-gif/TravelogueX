@@ -505,6 +505,10 @@ const SubscriptionPage = () => {
             TravelogueX doesn't sell flights, stays or tours and takes no deposits. Your quotes are offers between you
             and your client, who book and pay as you agree. Need a top spot in search? Add priority slots any time.
           </p>
+          <p className="text-[11px] text-foreground font-body mb-4 rounded-md border border-border p-2.5">
+            <span className="font-semibold">Free Starter plan:</span> every Travel Agent account keeps its profile in
+            the directory, receives enquiries, and can send 3 quotes a month with up to 3 booking links, without paying.
+          </p>
 
           {agentSub && agentSub > new Date() && (
             <p className="text-xs font-body text-foreground bg-accent/10 border border-accent/30 rounded-md p-2.5 mb-4">

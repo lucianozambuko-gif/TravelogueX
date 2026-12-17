@@ -85,3 +85,12 @@ describe("agents' own booking links", () => {
     expect(outPath("abc")).toBe("/out/abc");
   });
 });
+
+describe("free Starter tier", () => {
+  it("counts the quotes left this month", async () => {
+    const { quotesLeft } = await import("@/hooks/useAgentQuotes");
+    expect(quotesLeft({ tier: "starter", quotes_used: 1, quote_limit: 3, link_limit: 3 })).toBe(2);
+    expect(quotesLeft({ tier: "starter", quotes_used: 5, quote_limit: 3, link_limit: 3 })).toBe(0);
+    expect(quotesLeft({ tier: "paid", quotes_used: 40, quote_limit: null, link_limit: 20 })).toBeNull();
+  });
+});

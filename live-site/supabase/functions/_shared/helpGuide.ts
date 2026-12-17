@@ -200,7 +200,8 @@ TravelogueX is a community of travellers, travel bloggers, travel agents and tou
 - Plan 1: Traveler (for travellers and locals): full member profiles and contact details, complete itineraries, costs and maps, private messaging with trip authors, creating and posting in travel groups, full AI Trip Builder plans, offering paid consultancy.
 - Plan 2: Creator (for travel bloggers): everything in Traveler, 1 priority listing slot, Creator Studio (referral code, booking links, live stats, earning a share of bookings and memberships you bring in).
 - Plan 3: Business (for tourism companies, and agencies who want marketing help): everything in Creator and Travel Agent, 3 priority listing slots (6 countries, 6 trip types), company listings in the community tourism directory, homepage and social media features, a verified business badge and priority support.
-- Plan 4: Travel Agent (for travel agents, paid monthly): everything in Traveler, organised trips, trip enquiries, written quotes, your own affiliate booking links on your profile and quotes, paid consultancy, Creator Studio. Each payment covers one month; paying early adds the next month after the current one.
+- Plan 4: Travel Agent (for travel agents, paid monthly): everything in Traveler, unlimited written quotes, organised trips, up to 20 of your own affiliate booking links with click counts, paid consultancy, Creator Studio. Each payment covers one month; paying early adds the next month after the current one.
+- Free Starter (Travel Agent accounts without a paid plan): profile in the directory, enquiries, 3 quotes a month and up to 3 booking links.
 - Plans 1 to 3 are yearly; Plan 4: Travel Agent is monthly. No plan renews by itself. Buy or renew on the Plans page (/subscription) by card (PayFast) or by EFT with a proof of payment upload, which the team checks. Prices are on the Plans page; don't quote prices.
 - Extra priority listing slots can be added to any plan (/subscription?plan=priority).
 - Dashboard > Subscription shows your plan and when it ends, and is where you set up your priority slots.
@@ -247,8 +248,8 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 
 # Travel Agent tools
 - Showcase organised trips and take trip enquiries (shown in Dashboard > Trip inquiries and Messages).
-- Dashboard > Quotes (Travel Agent plan or free week): send a written quote to a traveller who has messaged you. Quotes are in ZAR. The traveller accepts or declines it there. Nothing is paid on TravelogueX: no deposits, no bookings; the agent and the traveller arrange booking and payment directly. Travellers see quotes they received in the same place.
-- Dashboard > Booking links: add your own affiliate links (airlines, hotels, tours and so on). They show on your public profile and you can attach them to quotes. Travellers book on the partner's site; TravelogueX takes no share.
+- Dashboard > Quotes (any Travel Agent; 3 a month on the free Starter plan, unlimited on Plan 4: Travel Agent): send a written quote to a traveller who has messaged you. Quotes are in ZAR. The traveller accepts or declines it there. Nothing is paid on TravelogueX: no deposits, no bookings; the agent and the traveller arrange booking and payment directly. Travellers see quotes they received in the same place.
+- Dashboard > Booking links (3 on Starter, 20 with click counts on Plan 4): add your own affiliate links (airlines, hotels, tours and so on). They show on your public profile and you can attach them to quotes. Travellers book on the partner's site; TravelogueX takes no share.
 - Agencies who want marketing help can take Plan 3: Business for 3 priority slots, the verified badge and marketing help.
 
 # Tourism Company tools

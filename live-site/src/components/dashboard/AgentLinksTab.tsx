@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
-import { useCanSendQuotes } from "@/hooks/useAgentQuotes";
+import { useAgentTier } from "@/hooks/useAgentQuotes";
 import { useDeleteAgentLink, useMyAgentLinks, useSaveAgentLink } from "@/hooks/useAgentLinks";
 import { MAX_AGENT_LINKS, linkHost, outPath, validateAgentLink, type AgentLink, type AgentLinkDraft } from "@/lib/agentLinks";
 
@@ -69,7 +69,10 @@ const LinkForm = ({
 
 /** Dashboard > Booking links: the travel agent's own affiliate links. */
 const AgentLinksTab = ({ memberId }: { memberId: string }) => {
-  const { data: canQuote = false, isLoading: checking } = useCanSendQuotes();
+  const { data: tier, isLoading: checking } = useAgentTier();
+  const canQuote = tier?.tier === "paid" || tier?.tier === "starter";
+  const starter = tier?.tier === "starter";
+  const linkLimit = tier?.link_limit ?? MAX_AGENT_LINKS;
   const { data: links = [], isLoading } = useMyAgentLinks(memberId);
   const save = useSaveAgentLink(memberId);
   const remove = useDeleteAgentLink();
@@ -103,11 +106,18 @@ const AgentLinksTab = ({ memberId }: { memberId: string }) => {
         </p>
       </div>
 
+      {starter && (
+        <div className="rounded-lg border border-accent/30 bg-accent/10 p-4 text-xs text-foreground">
+          You're on the free Starter plan: up to 3 booking links, without click counts.{" "}
+          <Link to="/subscription?plan=agent" className="text-accent hover:underline">
+            The Travel Agent plan keeps 20 and shows how many clicks each gets.
+          </Link>
+          {links.length > 3 && " Only your first 3 links show on your profile until then."}
+        </div>
+      )}
       {!canQuote && (
         <div className="rounded-lg border border-orange-500/30 bg-orange-500/10 p-4 text-xs text-foreground">
-          Booking links come with the Travel Agent plan.{" "}
-          <Link to="/subscription?plan=agent" className="text-accent hover:underline">See the monthly plan</Link>
-          {links.length > 0 && " Your saved links are hidden from your profile until then."}
+          Booking links are for Travel Agent accounts.
         </div>
       )}
 
@@ -136,7 +146,8 @@ const AgentLinksTab = ({ memberId }: { memberId: string }) => {
                 {l.description && <p className="text-xs text-muted-foreground">{l.description}</p>}
                 <p className="text-[11px] text-muted-foreground break-all">{l.url}</p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {linkHost(l.url)} · {l.clicks} click{l.clicks === 1 ? "" : "s"}
+                  {linkHost(l.url)}
+                  {!starter && ` · ${l.clicks} click${l.clicks === 1 ? "" : "s"}`}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1">
@@ -174,14 +185,16 @@ const AgentLinksTab = ({ memberId }: { memberId: string }) => {
         <LinkForm initial={blank} saving={save.isPending} onSave={submit} onCancel={() => setEditing(null)} />
       ) : (
         canQuote &&
-        links.length < MAX_AGENT_LINKS && (
+        links.length < linkLimit && (
           <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={() => setEditing("new")}>
             <Plus className="h-3.5 w-3.5" /> Add a booking link
           </Button>
         )
       )}
-      {links.length >= MAX_AGENT_LINKS && (
-        <p className="text-xs text-muted-foreground">You can keep up to {MAX_AGENT_LINKS} links. Remove one to add another.</p>
+      {canQuote && links.length >= linkLimit && (
+        <p className="text-xs text-muted-foreground">
+          You can keep up to {linkLimit} links{starter ? " on the free Starter plan" : ""}. Remove one to add another.
+        </p>
       )}
     </div>
   );

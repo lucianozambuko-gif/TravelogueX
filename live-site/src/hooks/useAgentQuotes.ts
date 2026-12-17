@@ -61,7 +61,7 @@ export function useMyQuotes(memberId?: string | null) {
   });
 }
 
-/** Can the signed-in member send quotes (Travel Agent with an active plan or free week, or admin)? */
+/** Can the signed-in member send quotes (any Travel Agent, Starter within its monthly limit, or admin)? */
 export function useCanSendQuotes(enabled = true) {
   return useQuery({
     queryKey: ["can-send-agent-quotes"],
@@ -71,6 +71,32 @@ export function useCanSendQuotes(enabled = true) {
   });
 }
 
+export interface AgentTier {
+  /** paid: Travel Agent plan (or free week, or admin). starter: free Starter tier. none: not an agent. */
+  tier: "paid" | "starter" | "none";
+  quotes_used: number;
+  /** Quotes allowed this month; null means no limit. */
+  quote_limit: number | null;
+  link_limit: number;
+}
+
+/** What the signed-in member's agent tools allow (Starter: 3 quotes a month, 3 booking links). */
+export function useAgentTier(enabled = true) {
+  return useQuery({
+    queryKey: ["agent-tier"],
+    enabled,
+    staleTime: 30_000,
+    queryFn: () =>
+      rpc<AgentTier>("my_agent_tier").catch(
+        (): AgentTier => ({ tier: "none", quotes_used: 0, quote_limit: 0, link_limit: 0 }),
+      ),
+  });
+}
+
+/** Quotes left this month, or null when there's no limit. */
+export const quotesLeft = (t?: AgentTier | null): number | null =>
+  !t || t.quote_limit === null ? null : Math.max(0, t.quote_limit - t.quotes_used);
+
 export function useSendQuote() {
   const qc = useQueryClient();
   return useMutation({
@@ -79,7 +105,10 @@ export function useSendQuote() {
       if (error) throw error;
       return data as AgentQuote;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["agent-quotes"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["agent-quotes"] });
+      qc.invalidateQueries({ queryKey: ["agent-tier"] });
+    },
   });
 }
 
