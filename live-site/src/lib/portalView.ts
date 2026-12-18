@@ -88,7 +88,7 @@ export const PORTAL_ACTIONS: Record<string, PortalAction[]> = {
     { section: "payouts", icon: "banknote", title: "Partner payouts", text: "What you've earned and when it's paid." },
     { to: "/messages#groups", icon: "users", title: "Host a group chat", text: "Start a group for your followers." },
     { to: "/trip/new", icon: "plus", title: "Share a trip", text: "Post a trip your audience can follow." },
-    { section: "profile", icon: "user", title: "Your public profile", text: "Add your platforms and follower counts." },
+    { section: "creator", icon: "user", title: "Your platforms", text: "Add your social accounts and follower counts in Creator Studio." },
     { section: "groups", icon: "message", title: "Messages", text: "Answer followers who write to you." },
   ],
   travel_agent: [
@@ -109,6 +109,18 @@ export const PORTAL_ACTIONS: Record<string, PortalAction[]> = {
   ],
 };
 
-export function portalActions(portal: string): PortalAction[] {
-  return PORTAL_ACTIONS[portal] ?? PORTAL_ACTIONS.traveler;
+export function portalActions(portal: string, opts: { creatorJoined?: boolean } = {}): PortalAction[] {
+  const actions = PORTAL_ACTIONS[portal] ?? PORTAL_ACTIONS.traveler;
+  // A blogger who hasn't joined the partner programme yet sees what joining unlocks,
+  // instead of cards that open onto a join form or an empty payouts page.
+  if (portal !== "travel_blogger" || opts.creatorJoined !== false) return actions;
+  return actions.map((a) =>
+    a.section === "creator" && a.title === "Creator Studio"
+      ? { ...a, title: "Join the partner programme", text: "Get your code and booking links, and a share of what your audience books." }
+      : a.section === "payouts"
+        ? { ...a, text: "Your earnings show here once you've joined the partner programme." }
+        : a.section === "creator"
+          ? { ...a, text: "Join the partner programme, then add your social accounts and follower counts." }
+          : a,
+  );
 }

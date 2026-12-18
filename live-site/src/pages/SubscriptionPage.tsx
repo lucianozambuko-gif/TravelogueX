@@ -1337,7 +1337,7 @@ const SubscriptionPage = () => {
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span>Completely <strong className="text-foreground">independent</strong> from subscription — you can boost your trips without being a subscriber.</span>
+                  <span><strong className="text-foreground">With or without a plan</strong>: anyone can buy slots. Plan 2: Creator includes 1 slot and Plan 3: Business includes 3.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>

@@ -22,19 +22,42 @@ export const TRAVELLER_PLAN_FEATURES: PlanFeature[] = [
   { title: "Offer advice", text: "Set your rate; members ask you and pay you directly.", to: "/dashboard?section=consultancy", action: "Set your rate" },
 ];
 
-/** The Traveller plan's features on the dashboard: in use if paid, locked otherwise. */
-const TravellerPlanFeatures = ({ isPaid }: { isPaid: boolean }) => (
-  <section aria-labelledby="traveller-plan-features" className="rounded-lg border border-border bg-card p-4 sm:p-5">
+/**
+ * What Plan 2: Creator adds for a Travel Blogger. Creator Studio and payouts are
+ * checked on the server (plan or free week, plus the partner programme).
+ */
+export const CREATOR_PLAN_FEATURES: PlanFeature[] = [
+  { title: "Everything in Traveller", text: "Full trip plans, contact details, messages, groups and unlimited AI plans.", to: "/search", action: "Find a trip" },
+  { title: "Your code and booking links", text: "Ready-made links for flights, transfers, tours, tickets and eSIMs, with live clicks.", to: "/dashboard?section=creator", action: "Open Creator Studio" },
+  { title: "A share of bookings", text: "30% to 60% of what TravelogueX earns from bookings through your links.", to: "/dashboard?section=payouts", action: "See your earnings" },
+  { title: "A share of plans you bring", text: "The same share of plans and listings bought by members you bring, for 12 months.", to: "/dashboard?section=creator", action: "Get your invite link" },
+  { title: "Host group chats", text: "Start groups for your followers and post in them.", to: "/messages#groups", action: "See groups" },
+  { title: "1 priority listing slot", text: "Your trips first in search for 2 countries and 2 trip types.", to: "/dashboard?section=subscription", action: "Set up your slot" },
+];
+
+/** A plan's features on the dashboard: in use if paid, locked otherwise. */
+export const PlanFeaturesCard = ({
+  isPaid,
+  planName,
+  features,
+  planLink = "/subscription",
+}: {
+  isPaid: boolean;
+  planName: string;
+  features: PlanFeature[];
+  planLink?: string;
+}) => (
+  <section aria-label={`${planName} plan features`} className="rounded-lg border border-border bg-card p-4 sm:p-5">
     <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-      <h2 id="traveller-plan-features" className="font-display text-base font-semibold text-foreground">
-        {isPaid ? "Your Traveller plan includes" : "What the Traveller plan adds"}
+      <h2 className="font-display text-base font-semibold text-foreground">
+        {isPaid ? `Your ${planName} plan includes` : `What the ${planName} plan adds`}
       </h2>
       {!isPaid && (
-        <Link to="/subscription" className="text-xs text-accent hover:underline font-body">See the plan</Link>
+        <Link to={planLink} className="text-xs text-accent hover:underline font-body">See the plan</Link>
       )}
     </div>
     <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      {TRAVELLER_PLAN_FEATURES.map((f) => (
+      {features.map((f) => (
         <li key={f.title} className="flex items-start gap-2.5 rounded-md border border-border/60 p-3">
           {isPaid ? (
             <Check className="h-4 w-4 text-accent shrink-0 mt-0.5" aria-label="Included" />
@@ -52,6 +75,11 @@ const TravellerPlanFeatures = ({ isPaid }: { isPaid: boolean }) => (
       ))}
     </ul>
   </section>
+);
+
+/** The Traveller plan's features on the dashboard. */
+const TravellerPlanFeatures = ({ isPaid }: { isPaid: boolean }) => (
+  <PlanFeaturesCard isPaid={isPaid} planName="Traveller" features={TRAVELLER_PLAN_FEATURES} />
 );
 
 export default TravellerPlanFeatures;

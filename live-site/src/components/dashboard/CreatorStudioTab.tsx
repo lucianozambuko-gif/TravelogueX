@@ -91,7 +91,7 @@ const statusStyle: Record<string, string> = {
 };
 const sourceLabel: Record<string, string> = {
   travelpayouts: "Partner bookings",
-  subscription: "Premium membership",
+  subscription: "TravelogueX plan",
   priority_listing: "Priority listing",
   adjustment: "Adjustment",
 };
@@ -634,7 +634,7 @@ const CreatorStudioTab = ({ member, onMemberUpdated, goTo }: Props) => {
             <div className="grid gap-2 md:grid-cols-2">
               <CopyRow label="TravelogueX home" url={links.home} />
               <CopyRow label="Join TravelogueX" url={links.register} />
-              <CopyRow label="Premium membership" url={links.subscribe} />
+              <CopyRow label="TravelogueX plans" url={links.subscribe} />
               <CopyRow label="AI Trip Builder" url={links.aiBuilder} />
             </div>
             <div>

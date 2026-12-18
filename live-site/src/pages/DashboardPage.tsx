@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useCreatorProfile } from "@/hooks/useCreator";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
@@ -27,7 +28,7 @@ import TripCard from "@/components/TripCard";
 import QuotesTab from "@/components/dashboard/QuotesTab";
 import AgentLinksTab from "@/components/dashboard/AgentLinksTab";
 import PlanStatusCard from "@/components/dashboard/PlanStatusCard";
-import TravellerPlanFeatures from "@/components/dashboard/TravellerPlanFeatures";
+import TravellerPlanFeatures, { CREATOR_PLAN_FEATURES, PlanFeaturesCard } from "@/components/dashboard/TravellerPlanFeatures";
 import AgentStatsCard from "@/components/dashboard/AgentStatsCard";
 import MemberAvatar from "@/components/MemberAvatar";
 import { toast } from "@/hooks/use-toast";
@@ -403,6 +404,11 @@ const DashboardPage = () => {
   const fmtEur = useFormatFromEur();
   const { convert, format: fmtCcy, currency: displayCcy } = useCurrency();
   const { rank: planRank } = useMyPlan();
+  // Whether this blogger has joined the partner programme (undefined while loading).
+  const { data: creatorProfile, isLoading: creatorLoading } = useCreatorProfile(
+    member?.id && (member.profile_category === "travel_blogger" || isAdmin) ? member.id : undefined,
+  );
+  const creatorJoined = creatorLoading ? undefined : creatorProfile?.status === "active";
   // The portal this dashboard shows: the member's own, or the one an admin chose to view.
   const portal = effectivePortal(member?.profile_category, isAdmin, adminPortal);
   // An admin sees exactly what the shown portal's members get on its plan, for
@@ -772,7 +778,7 @@ const DashboardPage = () => {
                     <span className="text-xs text-muted-foreground">{portalInfo.tagline}</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                    {portalActions(portal).map((a) => (
+                    {portalActions(portal, { creatorJoined }).map((a) => (
                       <div key={a.title}>
                         {actionCard({
                           to: a.to,
@@ -790,7 +796,15 @@ const DashboardPage = () => {
                 </div>
                 {/* Subscription Status Banner */}
         <PlanStatusCard isPaid={isPaidUser} subscription={activeSubscription} category={member?.profile_category} />
-        {portal === "traveler" && <TravellerPlanFeatures isPaid={isPaidUser} />}
+        {portal === "traveler" && <TravellerPlanFeatures isPaid={planRank >= 1} />}
+        {portal === "travel_blogger" && (
+          <PlanFeaturesCard
+            isPaid={planRank >= 2}
+            planName="Creator"
+            features={CREATOR_PLAN_FEATURES}
+            planLink="/subscription?plan=both"
+          />
+        )}
 
         <DashboardGroupsCard />
               </div>
@@ -957,7 +971,15 @@ const DashboardPage = () => {
                 <PrioritySlotsCard />
                 {/* Subscription Status Banner */}
         <PlanStatusCard isPaid={isPaidUser} subscription={activeSubscription} category={member?.profile_category} />
-        {portal === "traveler" && <TravellerPlanFeatures isPaid={isPaidUser} />}
+        {portal === "traveler" && <TravellerPlanFeatures isPaid={planRank >= 1} />}
+        {portal === "travel_blogger" && (
+          <PlanFeaturesCard
+            isPaid={planRank >= 2}
+            planName="Creator"
+            features={CREATOR_PLAN_FEATURES}
+            planLink="/subscription?plan=both"
+          />
+        )}
 
         {/* Priority Listing Management */}
         {prioritySlots.length > 0 && (

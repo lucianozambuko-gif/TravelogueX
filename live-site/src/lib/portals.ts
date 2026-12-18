@@ -54,7 +54,7 @@ export const PORTALS: Portal[] = [
     ],
     earns: [
       "30% to 60% of the commission TravelogueX earns from bookings through your links",
-      "The same share of Premium memberships and priority listings bought by members you bring in (first 12 months)",
+      "The same share of TravelogueX plans and priority listings bought by members you bring in (first 12 months)",
       "A bigger share as your verified following grows, as long as the income you bring in keeps pace",
     ],
     cta: "Join as a Travel Blogger",

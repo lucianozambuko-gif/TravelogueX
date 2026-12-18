@@ -159,3 +159,35 @@ WHERE m.trip_count IS DISTINCT FROM (
   SELECT count(*) FROM public.trips t
   WHERE t.member_id = m.id AND t.is_public AND t.status = 'published'
 );
+
+
+-- 5. Partner earnings say "TravelogueX plan" instead of the old "Premium membership"
+--    (same payments as before: any plan bought by a member a blogger referred).
+CREATE OR REPLACE FUNCTION public.tg_referral_payment_commission() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+AS $$
+DECLARE v_creator uuid; v_source text; v_label text;
+BEGIN
+  IF COALESCE(NEW.amount_paid, 0) <= 0 OR NEW.payment_id IS NULL OR NEW.payment_id = 'owner-complimentary'
+     OR COALESCE(NEW.currency, 'ZAR') <> 'ZAR' THEN
+    RETURN NEW;
+  END IF;
+  SELECT r.creator_id INTO v_creator FROM public.creator_referrals r
+    JOIN public.creator_profiles c ON c.member_id = r.creator_id AND c.status = 'active'
+    WHERE r.referred_member_id = NEW.member_id AND r.created_at >= now() - interval '365 days';
+  IF v_creator IS NULL THEN RETURN NEW; END IF;
+
+  IF TG_TABLE_NAME = 'member_subscriptions' THEN
+    v_source := 'subscription'; v_label := 'TravelogueX plan bought by a member you referred';
+  ELSE
+    v_source := 'priority_listing'; v_label := 'Priority listing bought by a member you referred';
+  END IF;
+
+  INSERT INTO public.affiliate_commissions (creator_id, source, description, gross_amount, reference, referred_member_id)
+  VALUES (v_creator, v_source, v_label, NEW.amount_paid, NEW.id::text, NEW.member_id)
+  ON CONFLICT DO NOTHING;
+  RETURN NEW;
+END $$;
+UPDATE public.affiliate_commissions
+SET description = 'TravelogueX plan bought by a member you referred'
+WHERE source = 'subscription' AND description = 'Premium membership bought by a member you referred';
