@@ -445,15 +445,15 @@ const Index = () => {
             </div>
           </div>
 
-          {/* Quick access to the two live booking surfaces */}
-          <div className="hidden md:flex flex-col items-start gap-2.5 mb-6">
-            <Button asChild className="h-12 px-6 rounded-md font-body font-bold uppercase tracking-wide bg-accent text-accent-foreground hover:bg-gold-dark">
+          {/* Quick access to the two live booking surfaces (full width on phones) */}
+          <div className="flex flex-col items-stretch md:items-start gap-2 md:gap-2.5 mb-5 md:mb-6 max-w-md md:max-w-none">
+            <Button asChild className="h-11 md:h-12 px-4 md:px-6 rounded-md font-body font-bold uppercase tracking-wide text-xs md:text-sm bg-accent text-accent-foreground hover:bg-gold-dark">
               <Link to="/accommodation">
                 <BedDouble className="h-4 w-4 mr-2" />
                 Accommodation & More
               </Link>
             </Button>
-            <Button asChild className="h-12 px-6 rounded-md font-body font-bold uppercase tracking-wide bg-[#178A45] text-white hover:bg-[#13733A]">
+            <Button asChild className="h-11 md:h-12 px-4 md:px-6 rounded-md font-body font-bold uppercase tracking-wide text-xs md:text-sm bg-[#178A45] text-white hover:bg-[#13733A]">
               <Link to="/community-tourism">
                 <HandHeart className="h-4 w-4 mr-2" />
                 Find a community-based tourism
