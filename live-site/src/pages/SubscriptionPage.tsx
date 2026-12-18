@@ -1224,15 +1224,19 @@ const SubscriptionPage = () => {
               <ul className="space-y-2 text-sm text-muted-foreground font-body mb-4">
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span><strong className="text-foreground">Full member profiles</strong> — Access complete profiles including contact details, travel history, and consultancy information.</span>
+                  <span><strong className="text-foreground">Full member profiles</strong> — See members' contact details, so you can reach trip authors and advisers outside TravelogueX too.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span><strong className="text-foreground">Detailed itineraries</strong> — View complete day-by-day breakdowns, accommodations, costs, and logistics for every documented trip.</span>
+                  <span><strong className="text-foreground">Detailed itineraries</strong> — Open the full day-by-day plan of every shared trip: where to stay, what to do and how to get around.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span><strong className="text-foreground">Travel maps</strong> — Explore interactive maps showing routes and destinations for each trip.</span>
+                  <span><strong className="text-foreground">Unlimited AI trip plans</strong> — Build as many full plans as you like with the AI Trip Builder. Without a plan you get 2.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-semibold text-foreground min-w-[6px]">•</span>
+                  <span><strong className="text-foreground">Travel groups</strong> — Create and post in community travel groups.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>

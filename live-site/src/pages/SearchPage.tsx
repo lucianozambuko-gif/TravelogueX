@@ -32,6 +32,7 @@ const SearchPage = () => {
         locations: t.trip_data?.locations ?? [],
         totalDays: t.trip_data?.itinerary?.length ?? 0,
         totalCost: Number(t.trip_data?.totalCost ?? 0),
+        costCurrency: t.form_inputs?.currency || t.trip_data?.currency || "USD",
         classifications: [],
         source: "ai" as const,
       })),

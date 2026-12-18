@@ -26,8 +26,7 @@ import { useMyFavoriteTrips } from "@/hooks/useFavoriteTrips";
 import { dbTripToDisplay } from "@/lib/dataConverters";
 import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
 import { useAuth } from "@/contexts/AuthContext";
-import { formatMoney, getConversionNote, getPayout, getPlatformFee, validateRate } from "@/lib/consultancyPricing";
-import { useConsultationFeeRate } from "@/hooks/useWallet";
+import { formatMoney, validateRate } from "@/lib/consultancyPricing";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { format } from "date-fns";
 import { useMemo, useState } from "react";
@@ -42,7 +41,6 @@ const MemberProfile = () => {
   const isOwnProfile = !!user && !!member && user.id === member.user_id;
   const { data: favoriteTrips } = useMyFavoriteTrips();
   const { currency: displayCurrency, convert, format: formatCcy } = useCurrency();
-  const feeRate = useConsultationFeeRate();
   // Contact details come from the server only for paying members (or the free week) and the owner.
   const { data: contact } = useMemberContact(member?.id, isSubscriber || isOwnProfile);
   // Consultancy is only bookable while the consultant's plan (or free week) is active.
@@ -176,36 +174,25 @@ const MemberProfile = () => {
               {/* Countries */}
               <CountriesSection countries={member.countries_visited ?? []} />
 
-              {/* Consultancy — paid only on TravelogueX */}
+              {/* Advice (consultancy): arranged and paid directly between members */}
               {canBook && member.consultancy_available && member.consultancy_rate && !validateRate(Number(member.consultancy_rate), member.consultancy_currency || "USD") && (() => {
                 const rate = Number(member.consultancy_rate);
                 const ccy = member.consultancy_currency || "USD";
-                const payout = getPayout(rate, ccy, feeRate);
                 const showConverted = displayCurrency.toUpperCase() !== ccy.toUpperCase();
                 const convertedRate = showConverted ? formatCcy(convert(rate, ccy)) : null;
-                const convertedPayout = showConverted ? formatCcy(convert(payout, ccy)) : null;
                 return (
                 <div className="mb-4 p-3 border border-accent/30 rounded-md">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground mb-2 flex items-center gap-1">
                     <MessageSquare className="h-3 w-3 text-accent" />
-                    Consultancy & Assistance
+                    Advice & assistance
                   </h3>
                   <div className="space-y-1 text-xs text-muted-foreground font-body">
                     <div className="flex items-center justify-between">
-                      <span>Rate</span>
+                      <span>Their rate</span>
                       <span className="font-medium text-foreground text-right">
                         {formatMoney(rate, ccy)}/session
                         {convertedRate && (
-                          <span className="block text-[10px] font-normal text-muted-foreground">≈ {convertedRate}</span>
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] border-t border-border pt-1 mt-1">
-                      <span className="text-foreground">Consultant receives</span>
-                      <span className="text-foreground font-medium text-right">
-                        {formatMoney(payout, ccy)}
-                        {convertedPayout && (
-                          <span className="block text-[10px] font-normal text-muted-foreground">≈ {convertedPayout}</span>
+                          <span className="block text-[10px] font-normal text-muted-foreground">about {convertedRate}</span>
                         )}
                       </span>
                     </div>
@@ -213,27 +200,23 @@ const MemberProfile = () => {
                       <p className="pt-1 border-t border-border mt-1 leading-relaxed">{member.consultancy_description}</p>
                     )}
                     <p className="text-[10px] text-muted-foreground pt-1.5 leading-relaxed">
-                      Billed in <span className="font-medium text-foreground">{ccy}</span>
-                      {showConverted && <> · shown in {displayCurrency} at live rates</>}.
-                      The full session price goes to the consultant — TravelogueX does not deduct a platform fee.
+                      Send a request and agree the time and payment with them directly. TravelogueX takes no payment and no fee.
                     </p>
-                    {getConversionNote(ccy, feeRate) && (
-                      <p className="text-[10px] text-muted-foreground/80 leading-relaxed border-t border-border/60 pt-1.5">
-                        {getConversionNote(ccy, feeRate)}
-                      </p>
-                    )}
                   </div>
                   {!isOwnProfile && (
-                    <Button
-                      size="sm"
-                      onClick={() => setBookingOpen(true)}
-                      disabled={!user}
-                      className="w-full mt-3 bg-accent text-accent-foreground hover:bg-gold-dark font-body text-xs"
-                    >
-                      {user
-                        ? `Book a Session — ${formatMoney(rate, ccy)}${convertedRate ? ` (≈ ${convertedRate})` : ""}`
-                        : "Sign in to book"}
-                    </Button>
+                    user ? (
+                      <Button
+                        size="sm"
+                        onClick={() => setBookingOpen(true)}
+                        className="w-full mt-3 bg-accent text-accent-foreground hover:bg-gold-dark font-body text-xs"
+                      >
+                        Ask for advice
+                      </Button>
+                    ) : (
+                      <Button asChild size="sm" className="w-full mt-3 bg-accent text-accent-foreground hover:bg-gold-dark font-body text-xs">
+                        <Link to="/login">Sign in to ask for advice</Link>
+                      </Button>
+                    )
                   )}
                 </div>
                 );

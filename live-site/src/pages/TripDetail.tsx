@@ -17,6 +17,7 @@ import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { getClassificationLabel } from "@/lib/mockData";
+import { formatTripCost } from "@/lib/tripCost";
 import { format } from "date-fns";
 import TripBookingsPanel from "@/components/trips/TripBookingsPanel";
 
@@ -38,7 +39,7 @@ const TripDetail = () => {
   const { data: authorOffers } = useMemberOffers(trip?.is_organised ? trip.member_id : null);
   const { convert, format: fmtCurrency } = useCurrency();
   const tripCostLabel = trip
-    ? fmtCurrency(Math.round(convert(Number(trip.total_cost) || 0, "USD")))
+    ? formatTripCost(trip.total_cost, trip.cost_currency, convert, fmtCurrency)
     : "";
 
   if (isLoading) {
@@ -183,7 +184,10 @@ const TripDetail = () => {
             {/* Sign-in overlay for guests */}
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/60 backdrop-blur-[2px] rounded-md">
               <Lock className="h-5 w-5 text-accent mb-2" />
-              <p className="text-xs font-semibold text-foreground font-body mb-1">Sign in to view full details</p>
+              <p className="text-xs font-semibold text-foreground font-body mb-1">Sign in to see more of this trip</p>
+              <p className="text-[11px] text-muted-foreground font-body mb-2 max-w-xs text-center px-3">
+                Signing in is free. The full day-by-day plan comes with the Traveller plan, and you get 7 days free to try it.
+              </p>
               <Link to="/login" state={{ from: `/trip/${trip.id}` }}>
                 <Button size="sm" className="bg-accent text-accent-foreground hover:bg-gold-dark font-body text-xs gap-1.5">
                   <Crown className="h-3 w-3" /> Sign in — it's free
@@ -232,7 +236,7 @@ const TripDetail = () => {
                     <Lock className="h-5 w-5 text-accent mx-auto mb-2" />
                     <p className="text-sm font-semibold text-foreground font-body">The full day-by-day plan is for members on a plan</p>
                     <p className="text-xs text-muted-foreground font-body mt-1 mb-3">
-                      Every plan includes complete itineraries, costs and maps from experienced travellers.
+                      Every plan includes complete day-by-day itineraries from experienced travellers. New members get 7 days free.
                     </p>
                     <Link to="/subscription">
                       <Button size="sm" className="bg-accent text-accent-foreground hover:bg-gold-dark font-body text-xs gap-1.5">

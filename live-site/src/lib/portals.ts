@@ -33,7 +33,7 @@ export const PORTALS: Portal[] = [
       "Find authentic, community-based experiences",
     ],
     earns: [
-      "Offer paid consultancy sessions to travellers heading where you've been (or where you live)",
+      "Offer advice to travellers heading where you've been (or where you live); they pay you directly",
       "Climb the leaderboard and build a trusted Shield Score",
     ],
     cta: "Join as a Traveler",

@@ -55,7 +55,9 @@ export const PORTAL_PLAN_RANK: Record<string, number> = {
  */
 export function hiddenSectionsFor(category: string, planRank: number): string[] {
   const hidden: string[] = [];
-  if (!(category === "travel_blogger" || category === "travel_agent" || planRank >= 2)) hidden.push("creator", "payouts");
+  // The wallet holds partner-programme earnings, so it goes with Creator Studio.
+  // (Members don't pay each other on TravelogueX, so there's nothing else to hold.)
+  if (!(category === "travel_blogger" || category === "travel_agent" || planRank >= 2)) hidden.push("creator", "payouts", "wallet");
   if (!(category === "tourism_company" || planRank >= 3)) hidden.push("business", "listings");
   if (category !== "travel_agent") hidden.push("links");
   return hidden;
@@ -77,7 +79,7 @@ export const PORTAL_ACTIONS: Record<string, PortalAction[]> = {
     { to: "/trip/new", icon: "plus", title: "Share a trip", text: "Add your route, costs, photos and tips.", highlight: true },
     { to: "/ai-trip-builder", icon: "sparkles", title: "Plan with AI", text: "Get a full travel plan in seconds." },
     { to: "/directory", icon: "search", title: "Find travellers", text: "Meet people who've been where you're going." },
-    { section: "consultancy", icon: "dollar", title: "Offer paid advice", text: "Earn from places you know well." },
+    { section: "consultancy", icon: "dollar", title: "Offer advice", text: "Travellers ask you, and pay you directly." },
     { section: "bookings", icon: "ticket", title: "My bookings", text: "Keep your tickets and confirmations together." },
     { section: "groups", icon: "users", title: "Messages & groups", text: "Chat with connections and join travel groups." },
   ],

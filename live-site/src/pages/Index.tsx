@@ -388,9 +388,9 @@ const Index = () => {
                           <div>
                             <h3 className="font-semibold text-foreground mb-1">Travel Consultancy</h3>
                             <p className="text-xs leading-relaxed">
-                              Offer paid consultancy services directly through your member profile. Set your hourly or
-                              per-trip rate, describe your areas of expertise, and let subscribers contact you for
-                              personalised travel advice. You control the pricing and scope of your services.
+                              Offer travel advice from your member profile. Set your rate per session and describe what
+                              you know. Members send you a request, and you agree the session and payment with them
+                              directly. TravelogueX takes no payment or fee.
                             </p>
                           </div>
 
@@ -1032,7 +1032,7 @@ const Index = () => {
               },
               {
                 title: "Monetise Your Travel Expertise",
-                desc: "Experienced travelers can offer paid consultancy services through their profile, set hourly or per-trip rates, and use priority listing to boost visibility. Combined with a strong shield rating and documented trip history, the platform helps turn travel knowledge into a credible, data-driven portfolio that attracts clients and subscribers.",
+                desc: "Experienced travelers can offer advice through their profile, set a rate per session that members pay them directly, and use priority listing to boost visibility. Combined with a strong shield rating and documented trip history, the platform helps turn travel knowledge into a credible, data-driven portfolio that attracts clients and subscribers.",
               },
               {
                 title: "AI-Powered Trip Builder",

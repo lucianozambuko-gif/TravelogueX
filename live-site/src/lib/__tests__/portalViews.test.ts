@@ -8,7 +8,7 @@ const sectionIds = new Set(ALL_SECTIONS.map((s) => s.id as string));
 describe("each portal's dashboard is different", () => {
   it("shows each portal only the tools its plan includes", () => {
     const view = (p: string) => hiddenSectionsFor(p, PORTAL_PLAN_RANK[p]);
-    expect(view("traveler")).toEqual(["creator", "payouts", "business", "listings", "links"]);
+    expect(view("traveler")).toEqual(["creator", "payouts", "wallet", "business", "listings", "links"]);
     expect(view("travel_blogger")).toEqual(["business", "listings", "links"]);
     expect(view("travel_agent")).toEqual(["business", "listings"]);
     expect(view("tourism_company")).toEqual(["links"]);

@@ -59,7 +59,7 @@ export const DASHBOARD_MENU: { title: string; items: Item[] }[] = [
     title: "My account",
     items: [
       { id: "profile", label: "Profile", icon: User, hint: "Edit how others see you" },
-      { id: "consultancy", label: "Consultancy", icon: DollarSign, hint: "Offer paid travel advice" },
+      { id: "consultancy", label: "Consultancy", icon: DollarSign, hint: "Offer travel advice. Members pay you directly." },
       { id: "wallet", label: "Wallet", icon: Wallet, hint: "Earnings and payouts" },
       { id: "subscription", label: "Subscription", icon: Crown, hint: "Your plan and listings" },
       { id: "security", label: "Password & security", icon: Lock, hint: "Change your password" },
@@ -100,13 +100,17 @@ type Props = {
 
 const MenuList = ({ active, onSelect, badges, darkMode, onToggleDark, hidden, portalTitle, featured, onPicked }: Props & { onPicked?: () => void }) => (
   <nav aria-label="Dashboard menu" className="flex flex-col gap-4">
-    {buildMenu(portalTitle, featured).map((group) => (
+    {buildMenu(portalTitle, featured)
+      .map((group) => ({ ...group, items: group.items.filter((it) => !hidden?.includes(it.id)) }))
+      // A heading with nothing under it (Start here, once its items moved to the portal group) is left out.
+      .filter((group) => group.items.length > 0)
+      .map((group) => (
       <div key={group.title}>
         <p className="px-3 pb-1 text-[10px] font-body font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           {group.title}
         </p>
         <ul className="flex flex-col gap-0.5">
-          {group.items.filter((it) => !hidden?.includes(it.id)).map(({ id, label, icon: Icon }) => {
+          {group.items.map(({ id, label, icon: Icon }) => {
             const isActive = active === id;
             const count = badges?.[id] ?? 0;
             return (
@@ -177,7 +181,7 @@ const DashboardSidebar = (props: Props) => {
         </Sheet>
       </div>
       {/* Desktop: a sticky side menu */}
-      <aside className="hidden lg:block lg:sticky lg:top-32 self-start rounded-xl border border-border bg-card p-3 max-h-[calc(100vh-9rem)] overflow-y-auto">
+      <aside className="hidden lg:block lg:sticky lg:top-32 self-start rounded-xl border border-border bg-card p-3 max-h-[calc(100vh-13rem)] overflow-y-auto">
         <MenuList {...props} />
       </aside>
     </>

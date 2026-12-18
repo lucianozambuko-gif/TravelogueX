@@ -209,6 +209,15 @@ Deno.serve(async (req: Request) => {
           status,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
+      // No payments between members on TravelogueX (18 Dec 2026): advice
+      // sessions are agreed and paid directly between the two members.
+      const consultancyPaymentsClosed = true;
+      if (consultancyPaymentsClosed) {
+        return jsonError(
+          "Advice sessions are arranged directly with the member. TravelogueX takes no payments between members.",
+          410,
+        );
+      }
       if (!isUuid(consultancySessionId)) return jsonError("Missing session.", 400);
       const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
       const { data: authData, error: authErr } = await supabase.auth.getUser(token);
