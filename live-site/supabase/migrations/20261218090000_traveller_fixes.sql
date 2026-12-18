@@ -2,8 +2,7 @@
 --
 -- 1. Trip costs keep the currency their author typed them in, so a card and the
 --    trip page show the same amount. Older trips were entered as US dollars.
--- 2. The four demo accounts stop showing in public lists (directory, featured
---    authors, leaderboard). They can still sign in and use their dashboards.
+-- 2. (Demo accounts stay listed: owner's choice, 18 Dec 2026.)
 
 ALTER TABLE public.trips
   ADD COLUMN IF NOT EXISTS cost_currency text NOT NULL DEFAULT 'USD';
@@ -25,20 +24,6 @@ GRANT SELECT (cost_currency) ON public.trips TO anon, authenticated;
 COMMENT ON COLUMN public.trips.cost_currency IS
   'ISO 4217 code of total_cost, as the author entered it. USD for trips saved before 18 Dec 2026.';
 
--- Demo accounts: hidden from public member lists (the app lists only active
--- and verified members). Matched by their sign-in email, so real members are
--- never touched.
-UPDATE public.members m
-SET status = 'demo'
-FROM auth.users u
-WHERE u.id = m.user_id
-  AND lower(u.email) IN (
-    'demo-traveler@example.com',
-    'demo-blogger@example.com',
-    'demo-agent@example.com',
-    'demo-company@example.com'
-  )
-  AND COALESCE(m.status, 'active') IN ('active', 'verified');
 
 -- 3. No payments between members on TravelogueX. Paid advice (consultancy)
 --    works like an agent's quote: the traveller sends a request, it lands in
