@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpRight, Building2, Eye, Globe, Mail, MapPin, Phone } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -10,12 +11,24 @@ import { useCompanyListings, useCompanyPage } from "@/hooks/useCompanyPages";
 import { tierRank } from "@/hooks/useCbtListings";
 import { companyPageState } from "@/lib/companyPages";
 import { countryName } from "@/lib/listingCountry";
+import BusinessBadge from "@/components/BusinessBadge";
+import { supabase } from "@/integrations/supabase/client";
 
 /** Public page for a tourism company: its details and its approved listings. */
 const CompanyPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const { data: page, isLoading } = useCompanyPage(slug);
   const { data: listings = [], isLoading: listingsLoading } = useCompanyListings(page?.owner_id);
+  // The owner's member id, so the page can show their "Verified business" badge.
+  const { data: ownerMemberId } = useQuery({
+    queryKey: ["company-owner-member", page?.owner_id ?? null],
+    enabled: !!page?.owner_id,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data } = await supabase.from("members").select("id").eq("user_id", page!.owner_id).maybeSingle();
+      return (data?.id as string | undefined) ?? null;
+    },
+  });
 
   useEffect(() => {
     if (!page) return;
@@ -109,7 +122,10 @@ const CompanyPage = () => {
               </div>
               <div className="pb-1">
                 <p className="text-[11px] font-semibold uppercase tracking-widest text-accent">Tourism company</p>
-                <h1 className="font-display text-2xl font-semibold leading-tight sm:text-3xl">{page.name}</h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="font-display text-2xl font-semibold leading-tight sm:text-3xl">{page.name}</h1>
+                  {ownerMemberId && <BusinessBadge memberId={ownerMemberId} />}
+                </div>
                 {page.tagline && <p className="mt-1 text-muted-foreground font-body">{page.tagline}</p>}
                 {place && (
                   <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">

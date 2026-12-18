@@ -191,7 +191,7 @@ const AdminListingsSection = () => {
                   >
                     <option value="free">Community (free)</option>
                     <option value="featured">Featured</option>
-                    <option value="premium">Premium</option>
+                    <option value="premium">Top pick</option>
                   </select>
                   <Button
                     size="sm"

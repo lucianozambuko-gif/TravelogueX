@@ -24,7 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCompanyPageLinks } from "@/hooks/useCompanyPages";
 import { useListing, useListingBusyDates } from "@/hooks/useListing";
-import { categoryLabel, formatListingPrice, isStayCategory, offerIsLive } from "@/lib/companyListings";
+import { categoryLabel, formatListingPriceForVisitor, isStayCategory, offerIsLive } from "@/lib/companyListings";
 import { companyPagePath } from "@/lib/companyPages";
 import { formatBusyRange, formatIsoDay } from "@/lib/listingEnquiries";
 import { countryName } from "@/lib/listingCountry";
@@ -33,6 +33,7 @@ import { countryName } from "@/lib/listingCountry";
 const ListingPage = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const { currency: visitorCurrency, convert, format: formatMoneyInVisitorCcy } = useCurrency();
   const { data: listing, isLoading } = useListing(id);
   const { data: busy = [] } = useListingBusyDates(listing ? listing.id : null);
   const { data: companies = {} } = useCompanyPageLinks();
@@ -87,7 +88,7 @@ const ListingPage = () => {
   const place = listing.city ? `${listing.city}, ${country}` : country;
   const gallery = [listing.image, ...listing.photos].filter(Boolean) as string[];
   const main = gallery[Math.min(shown, gallery.length - 1)] ?? null;
-  const price = formatListingPrice(listing.priceFrom, listing.priceCurrency, listing.priceUnit);
+  const price = formatListingPriceForVisitor(listing.priceFrom, listing.priceCurrency, listing.priceUnit, visitorCurrency, convert, formatMoneyInVisitorCcy);
   const offer = offerIsLive(listing.offerText, listing.offerEnds);
   const company = listing.ownerId ? companies[listing.ownerId] : null;
   const canEnquire = isLive && listing.acceptsEnquiries && !!listing.ownerId && !isOwner;

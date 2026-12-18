@@ -35,6 +35,20 @@ export const CREATOR_PLAN_FEATURES: PlanFeature[] = [
   { title: "1 priority listing slot", text: "Your trips first in search for 2 countries and 2 trip types.", to: "/dashboard?section=subscription", action: "Set up your slot" },
 ];
 
+/**
+ * What Plan 3: Business adds for a Tourism Company. Listings themselves are free
+ * for Tourism Companies, so they are not sold here. The badge, spotlight and
+ * social feature are switched on by our team once the plan is active.
+ */
+export const BUSINESS_PLAN_FEATURES: PlanFeature[] = [
+  { title: "Everything in Creator", text: "Full trip plans, contact details, messages, groups and Creator Studio.", to: "/search", action: "Find a trip" },
+  { title: "3 priority listing slots", text: "Your trips first in search for 6 countries and 6 trip types.", to: "/dashboard?section=business", action: "Set up your slots" },
+  { title: "Homepage spotlight", text: "First place in Featured Trip Authors on the homepage.", to: "/", action: "See the homepage" },
+  { title: "Verified business badge", text: "On your profile, member card and company page, once our team checks your company.", to: "/dashboard?section=business", action: "See your badge" },
+  { title: "Social media feature", text: "Our team features your company on TravelogueX social media.", to: "/dashboard?section=business", action: "See Business tools" },
+  { title: "Priority support", text: "Your questions go to the top of our queue.", to: "/dashboard?section=support", action: "Contact support" },
+];
+
 /** A plan's features on the dashboard: in use if paid, locked otherwise. */
 export const PlanFeaturesCard = ({
   isPaid,

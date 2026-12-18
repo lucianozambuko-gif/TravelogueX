@@ -82,7 +82,7 @@ const BusinessTab = ({ goTo }: Props) => {
           title={profile?.verified_at ? "Verified business" : "Verified business badge"}
           text={
             profile?.verified_at
-              ? "Your badge shows on your profile and member card."
+              ? "Your badge shows on your profile, member card and company page."
               : "Our team checks your company and turns on the badge, usually within 2 working days."
           }
           done={!!profile?.verified_at}
@@ -108,7 +108,7 @@ const BusinessTab = ({ goTo }: Props) => {
           <Row
             icon={Store}
             title="Your listings"
-            text="Add your projects to the community tourism directory. Our team checks each one before it goes live."
+            text="Free for Tourism Companies, and included with the Business plan for other members. Add up to 10 projects; our team checks each one before it goes live."
           />
         </button>
         <Row icon={LifeBuoy} title="Priority support" text="Your questions go to the top of our queue." done={paidBusiness} />

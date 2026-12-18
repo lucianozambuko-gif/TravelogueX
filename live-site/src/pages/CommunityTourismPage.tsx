@@ -179,7 +179,7 @@ const CommunityTourismPage = () => {
               className="h-11 rounded-md border border-input bg-background px-3 text-sm"
             >
               <option value="all">All tiers</option>
-              <option value="premium">Premium only</option>
+              <option value="premium">Top picks only</option>
               <option value="featured">Featured only</option>
               <option value="free">Community listings</option>
             </select>
@@ -297,7 +297,7 @@ const CommunityTourismPage = () => {
 
         {premium.length > 0 && (
           <TierBand
-            title="Premium"
+            title="Top picks"
             icon={<Sparkles className="h-4 w-4 text-gold" />}
             items={premium}
             companies={companies}
@@ -349,7 +349,7 @@ const CommunityTourismPage = () => {
               </h2>
               <p className="mt-2 text-muted-foreground">
                 Tourism companies add their projects from the dashboard. Our team checks each one
-                before it goes live. Featured and Premium tiers boost placement across the directory.
+                before it goes live. Listing is free. Our team picks the Top picks and Featured listings shown first.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -357,7 +357,7 @@ const CommunityTourismPage = () => {
                 <Link to="/dashboard?section=listings">List your project</Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="rounded-full">
-                <Link to="/subscription">See visibility tiers</Link>
+                <Link to="/dashboard?section=support">Ask to be featured</Link>
               </Button>
             </div>
           </div>

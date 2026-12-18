@@ -28,7 +28,7 @@ import TripCard from "@/components/TripCard";
 import QuotesTab from "@/components/dashboard/QuotesTab";
 import AgentLinksTab from "@/components/dashboard/AgentLinksTab";
 import PlanStatusCard from "@/components/dashboard/PlanStatusCard";
-import TravellerPlanFeatures, { CREATOR_PLAN_FEATURES, PlanFeaturesCard } from "@/components/dashboard/TravellerPlanFeatures";
+import TravellerPlanFeatures, { BUSINESS_PLAN_FEATURES, CREATOR_PLAN_FEATURES, PlanFeaturesCard } from "@/components/dashboard/TravellerPlanFeatures";
 import AgentStatsCard from "@/components/dashboard/AgentStatsCard";
 import MemberAvatar from "@/components/MemberAvatar";
 import { toast } from "@/hooks/use-toast";
@@ -73,6 +73,9 @@ import {
   validateRate,
 } from "@/lib/consultancyPricing";
 import { formatDay } from "@/lib/formatDay";
+import { getPlan, type PlanId } from "@/lib/plans";
+
+const PLAN_BY_PACKAGE_TYPE: Record<string, PlanId> = { premium: "traveler", bundle: "creator", business: "business" };
 
 const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { aiTrips: any[]; handleDeleteAiTrip: (id: string) => void; isPaidUser: boolean; userId?: string }) => {
   const { data: myTrips, isLoading } = useMyTrips();
@@ -805,6 +808,14 @@ const DashboardPage = () => {
             planLink="/subscription?plan=both"
           />
         )}
+        {portal === "tourism_company" && (
+          <PlanFeaturesCard
+            isPaid={planRank >= 3}
+            planName="Business"
+            features={BUSINESS_PLAN_FEATURES}
+            planLink="/subscription?plan=business"
+          />
+        )}
 
         <DashboardGroupsCard />
               </div>
@@ -980,6 +991,14 @@ const DashboardPage = () => {
             planLink="/subscription?plan=both"
           />
         )}
+        {portal === "tourism_company" && (
+          <PlanFeaturesCard
+            isPaid={planRank >= 3}
+            planName="Business"
+            features={BUSINESS_PLAN_FEATURES}
+            planLink="/subscription?plan=business"
+          />
+        )}
 
         {/* Priority Listing Management */}
         {prioritySlots.length > 0 && (
@@ -1042,7 +1061,8 @@ const DashboardPage = () => {
                 </p>
                 <p className="text-xs text-muted-foreground font-body mb-3">{pkg.description}</p>
                 <ul className="space-y-1 mb-4">
-                  {(pkg.features || []).map((f: string, i: number) => (
+                  {/* The plan's features from one place (src/lib/plans.ts), so they match the plans page. */}
+                  {(PLAN_BY_PACKAGE_TYPE[pkg.package_type] ? getPlan(PLAN_BY_PACKAGE_TYPE[pkg.package_type]).features : pkg.features || []).map((f: string, i: number) => (
                     <li key={i} className="text-xs text-muted-foreground font-body flex items-center gap-1.5">
                       <Star className="h-2.5 w-2.5 text-accent" /> {f}
                     </li>
