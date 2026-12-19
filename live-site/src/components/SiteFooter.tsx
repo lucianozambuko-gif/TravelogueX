@@ -101,6 +101,21 @@ const SiteFooter = () => {
                   Subscription Packages
                 </Link>
               </li>
+              <li>
+                <Link to="/partnerships" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Partnerships
+                </Link>
+              </li>
+              <li>
+                <Link to="/food-tourism" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Food Tourism
+                </Link>
+              </li>
+              <li>
+                <Link to="/advertise" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Advertise with us
+                </Link>
+              </li>
             </ul>
           </div>
           <div>

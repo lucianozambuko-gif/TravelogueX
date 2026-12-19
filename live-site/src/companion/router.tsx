@@ -1,0 +1,256 @@
+/**
+ * Small adapter so the pages moved in from the companion app (written for
+ * TanStack Router) run on the main app's React Router without rewriting each
+ * page. It covers only what those pages use: createFileRoute options (head,
+ * validateSearch, beforeLoad, loader, component), Link with search/hash and
+ * active styling, useNavigate, redirect, notFound, Outlet and useLocation.
+ */
+import {
+  createContext,
+  forwardRef,
+  useContext,
+  useEffect,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
+import {
+  Link as RRLink,
+  NavLink as RRNavLink,
+  Navigate,
+  Outlet as RROutlet,
+  useLocation as useRRLocation,
+  useNavigate as useRRNavigate,
+  useParams as useRRParams,
+} from "react-router-dom";
+import "./styles/companion.css";
+
+type SearchValue = string | number | boolean | undefined | null;
+type Search = Record<string, SearchValue>;
+
+/** Where the companion's own sign-in pages now point in the main app. */
+const SIGN_IN_PATHS: Record<string, string> = {
+  "/auth": "/login",
+  "/partnerships/auth": "/partnerships/join",
+};
+
+function mapPath(to: string) {
+  return SIGN_IN_PATHS[to] ?? to;
+}
+
+export function buildHref(to: string, search?: Search, hash?: string) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(search ?? {})) {
+    if (value === undefined || value === null || value === "") continue;
+    params.set(key, String(value));
+  }
+  const query = params.toString();
+  return `${mapPath(to)}${query ? `?${query}` : ""}${hash ? `#${hash}` : ""}`;
+}
+
+type LinkProps = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
+  to: string;
+  search?: Search;
+  hash?: string;
+  params?: Record<string, string>;
+  replace?: boolean;
+  preload?: unknown;
+  activeOptions?: { exact?: boolean };
+  activeProps?: { className?: string };
+  children?: ReactNode;
+};
+
+export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
+  { to, search, hash, params, replace, preload: _preload, activeOptions, activeProps, className, ...rest },
+  ref,
+) {
+  let path = to;
+  for (const [key, value] of Object.entries(params ?? {})) path = path.replace(`$${key}`, value);
+  const href = buildHref(path, search, hash);
+  if (activeProps) {
+    return (
+      <RRNavLink
+        ref={ref}
+        to={href}
+        replace={replace}
+        end={activeOptions?.exact ?? false}
+        className={({ isActive }) =>
+          [className, isActive ? activeProps.className : ""].filter(Boolean).join(" ")
+        }
+        {...rest}
+      />
+    );
+  }
+  return <RRLink ref={ref} to={href} replace={replace} className={className} {...rest} />;
+});
+
+export function useNavigate() {
+  const navigate = useRRNavigate();
+  return (options: { to: string; search?: Search; hash?: string; replace?: boolean }) => {
+    const href = buildHref(options.to, options.search, options.hash);
+    const from = window.location.pathname + window.location.search;
+    navigate(href, {
+      replace: options.replace,
+      state: href.startsWith("/login") ? { from } : undefined,
+    });
+    return Promise.resolve();
+  };
+}
+
+export const Outlet = RROutlet;
+
+export function useLocation() {
+  return useRRLocation();
+}
+
+class RedirectSignal {
+  constructor(public to: string) {}
+}
+class NotFoundSignal {}
+
+export function redirect(options: { to: string; search?: Search }) {
+  return new RedirectSignal(buildHref(options.to, options.search));
+}
+
+export function notFound() {
+  return new NotFoundSignal();
+}
+
+export type ErrorComponentProps = { error: Error; reset: () => void };
+
+type RouteOptions = {
+  ssr?: boolean;
+  head?: (ctx: { loaderData?: any; params?: any }) => {
+    meta?: Array<Record<string, string | undefined>>;
+  };
+  validateSearch?: (search: Record<string, unknown>) => any;
+  beforeLoad?: (ctx: { location: { pathname: string } }) => unknown | Promise<unknown>;
+  loader?: (ctx: { params: any; context: any }) => unknown | Promise<unknown>;
+  component?: ComponentType;
+  pendingComponent?: ComponentType;
+  errorComponent?: ComponentType<ErrorComponentProps>;
+  notFoundComponent?: ComponentType;
+};
+
+type RouteState = { loaderData: unknown; context: unknown };
+const RouteStateContext = createContext<RouteState>({ loaderData: undefined, context: {} });
+
+export type CompanionRoute = RouteOptions & {
+  path: string;
+  useSearch: () => any;
+  useLoaderData: () => any;
+  useRouteContext: () => any;
+  useParams: () => any;
+  Page: ComponentType;
+};
+
+function applyHead(head: RouteOptions["head"], loaderData: unknown, params: unknown) {
+  if (!head) return;
+  const meta = head({ loaderData, params }).meta ?? [];
+  const title = meta.find((m) => m.title)?.title;
+  if (title) document.title = title;
+  const description = meta.find((m) => m.name === "description")?.content;
+  if (description) {
+    let tag = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (!tag) {
+      tag = document.createElement("meta");
+      tag.name = "description";
+      document.head.appendChild(tag);
+    }
+    tag.content = description;
+  }
+}
+
+export function createFileRoute(path: string) {
+  return (options: RouteOptions): CompanionRoute => {
+    const route: CompanionRoute = {
+      ...options,
+      path,
+      useSearch: () => {
+        const { search } = useRRLocation();
+        const raw = Object.fromEntries(new URLSearchParams(search));
+        return options.validateSearch ? options.validateSearch(raw) : raw;
+      },
+      useLoaderData: () => useContext(RouteStateContext).loaderData,
+      useRouteContext: () => useContext(RouteStateContext).context,
+      useParams: () => useRRParams(),
+      Page: () => <RoutePage route={route} />,
+    };
+    return route;
+  };
+}
+
+function RoutePage({ route }: { route: CompanionRoute }) {
+  const location = useRRLocation();
+  const params = useRRParams();
+  const [state, setState] = useState<
+    | { status: "loading" }
+    | { status: "ready"; value: RouteState }
+    | { status: "redirect"; to: string }
+    | { status: "notFound" }
+    | { status: "error"; error: Error }
+  >(() =>
+    route.beforeLoad || route.loader
+      ? { status: "loading" }
+      : { status: "ready", value: { loaderData: undefined, context: {} } },
+  );
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    // Keep showing the page while checks re-run on a new address, so nested pages don't flash.
+    setState((current) => (current.status === "ready" ? current : { status: "loading" }));
+    (async () => {
+      try {
+        const context = (await route.beforeLoad?.({ location })) ?? {};
+        const loaderData = await route.loader?.({ params, context });
+        if (!active) return;
+        applyHead(route.head, loaderData, params);
+        setState({ status: "ready", value: { loaderData, context } });
+      } catch (cause) {
+        if (!active) return;
+        if (cause instanceof RedirectSignal) setState({ status: "redirect", to: cause.to });
+        else if (cause instanceof NotFoundSignal) setState({ status: "notFound" });
+        else setState({ status: "error", error: cause instanceof Error ? cause : new Error(String(cause)) });
+      }
+    })();
+    return () => {
+      active = false;
+    };
+    // Re-run when the page's address changes, as TanStack Router would.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, location.search, attempt]);
+
+  if (state.status === "loading") {
+    const Pending = route.pendingComponent;
+    return Pending ? (
+      <Pending />
+    ) : (
+      <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">
+        Loading…
+      </div>
+    );
+  }
+  if (state.status === "redirect") {
+    const from = location.pathname + location.search;
+    return <Navigate to={state.to} replace state={state.to.startsWith("/login") ? { from } : undefined} />;
+  }
+  if (state.status === "notFound") {
+    const NotFound = route.notFoundComponent;
+    return NotFound ? <NotFound /> : <div className="p-10 text-center">Page not found</div>;
+  }
+  if (state.status === "error") {
+    const ErrorView = route.errorComponent;
+    return ErrorView ? (
+      <ErrorView error={state.error} reset={() => setAttempt((n) => n + 1)} />
+    ) : (
+      <div className="p-10 text-center">Something went wrong: {state.error.message}</div>
+    );
+  }
+  const Component = route.component ?? RROutlet;
+  return (
+    <RouteStateContext.Provider value={state.value}>
+      <Component />
+    </RouteStateContext.Provider>
+  );
+}
