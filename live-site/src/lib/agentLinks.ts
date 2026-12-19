@@ -1,6 +1,6 @@
 /**
  * Travel agents' own booking links (their affiliate links with airlines,
- * hotels, tour sites and so on). Agents add them in Dashboard > Booking links;
+ * hotels, tour sites and so on). Agents add them in Dashboard > Links & WhatsApp;
  * they show on the agent's public profile and can be attached to quotes.
  *
  * Visitors always reach them through /out/<id>, never a direct link, so the

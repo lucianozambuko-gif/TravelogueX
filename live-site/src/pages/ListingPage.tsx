@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { useCompanyPageLinks } from "@/hooks/useCompanyPages";
 import { useListing, useListingBusyDates } from "@/hooks/useListing";
 import { categoryLabel, formatListingPriceForVisitor, isStayCategory, offerIsLive } from "@/lib/companyListings";

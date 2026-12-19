@@ -68,7 +68,7 @@ const LinkForm = ({
   );
 };
 
-/** Dashboard > Booking links: the travel agent's own affiliate links. */
+/** Dashboard > Links & WhatsApp: the travel agent's own affiliate links. */
 const AgentLinksTab = ({ memberId }: { memberId: string }) => {
   const { data: tier, isLoading: checking } = useAgentTier();
   const canQuote = tier?.tier === "paid" || tier?.tier === "starter";

@@ -26,7 +26,7 @@ describe("trip cost shows the same figure everywhere", () => {
 });
 
 describe("leaderboard ranks by ratings, not load order", () => {
-  const ratings = summariseRatings([
+  const ratings = summariseRatings<string>([
     { key: "a", rating: 5 }, { key: "a", rating: 3 }, { key: "b", rating: 4 }, { key: null, rating: 5 },
   ]);
   it("averages ratings per trip", () => {
