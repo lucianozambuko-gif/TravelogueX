@@ -20,7 +20,7 @@ import { dbTripToDisplay, dbMemberToDisplay } from "@/lib/dataConverters";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
-import { useCurrency, useFormatFromEur } from "@/contexts/CurrencyContext";
+import { useFormatFromEur } from "@/contexts/CurrencyContext";
 import { useFreeTrips } from "@/hooks/useFreeTrips";
 import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
 import { MEMBERSHIP_PLANS } from "@/lib/plans";
@@ -64,7 +64,6 @@ const Index = () => {
   const { user } = useAuth();
   const { isPaid } = useSubscriptionStatus();
   const fmtEur = useFormatFromEur();
-  const { convert, format } = useCurrency();
   const freeTrips = useFreeTrips();
   const freeCtaHref = user ? (isPaid || freeTrips.remaining > 0 ? "/ai-trip-builder" : "/subscription?plan=subscription") : "/register";
   const freeCtaLabel = user
@@ -84,9 +83,6 @@ const Index = () => {
     priority: costPerSlot,
     bundle: bundleCost,
     business: businessCost,
-    agent: agentCost,
-    agentCurrency,
-    agentOnSale,
     ready: pricesReady,
   } = useSubscriptionPackages();
   const [recentTeasers, setRecentTeasers] = useState<RecentTeaser[]>([]);
@@ -766,101 +762,17 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Membership plans: one per portal */}
-      <section className="py-14 border-b border-border">
-        <div className="container">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-            className="text-center mb-8"
-          >
-            <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-1">
-              Membership Plans
-            </p>
-            <h2 className="font-display text-2xl font-bold text-foreground mb-2">A plan for every portal</h2>
-            <p className="hidden md:block text-sm text-muted-foreground font-body max-w-lg mx-auto">
-              Every new member gets 7 days free of the plan that matches their account type. After that, a yearly
-              payment (monthly for travel agents), with no auto-renewal.
-            </p>
-          </motion.div>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-            {MEMBERSHIP_PLANS.map((plan, i) => {
-              const Icon = plan.icon;
-              const price = plan.id === "traveler" ? subscriptionCost : plan.id === "creator" ? bundleCost : businessCost;
-              const monthly = plan.billing === "month";
-              const priceText = !pricesReady
-                ? "…"
-                : monthly
-                  ? agentOnSale ? format(convert(agentCost, agentCurrency)) : "Coming soon"
-                  : fmtEur(price);
-              const highlighted = plan.id === "creator";
-              return (
-                <motion.div
-                  key={plan.id}
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-60px" }}
-                  transition={{ duration: 0.5, delay: i * 0.12, ease: "easeOut" }}
-                  className={`bg-card border-2 rounded-lg p-6 md:p-8 flex flex-col relative ${
-                    highlighted ? "border-accent/60" : "border-border"
-                  }`}
-                >
-                  {plan.badge && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                      <Badge className="bg-accent text-accent-foreground font-body text-[10px] px-2">{plan.badge}</Badge>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2 mb-3">
-                    <Icon className="h-5 w-5 text-accent" />
-                    <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent">
-                      Plan {plan.number}
-                    </p>
-                  </div>
-                  <h2 className="font-display text-xl font-bold text-foreground mb-1">{plan.name}</h2>
-                  <p className="text-sm font-body font-medium text-foreground/80 mb-3">{plan.forWho}</p>
-                  <ul className="space-y-1.5 mb-5 flex-1">
-                    {plan.features.map((f) => (
-                      <li key={f} className="flex items-start gap-2 text-xs md:text-sm text-muted-foreground font-body">
-                        <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mb-4">
-                    <p className="font-display text-2xl font-bold text-foreground">
-                      {priceText}
-                      {(!monthly || agentOnSale) && (
-                        <span className="text-sm font-normal text-muted-foreground">{monthly ? "/month" : "/year"}</span>
-                      )}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground font-body">
-                      {monthly ? "Pay month by month · No auto-renewal" : "One-time annual payment · No auto-renewal"}
-                    </p>
-                  </div>
-                  <Link to={`/subscription?plan=${plan.tab}`}>
-                    <Button
-                      variant={highlighted ? "default" : "outline"}
-                      className={`w-full font-body text-sm ${
-                        highlighted
-                          ? "bg-accent text-accent-foreground hover:bg-gold-dark"
-                          : "border-accent/40 text-accent hover:bg-accent hover:text-accent-foreground"
-                      }`}
-                    >
-                      {plan.cta}
-                    </Button>
-                  </Link>
-                </motion.div>
-              );
-            })}
-          </div>
-          <p className="text-center text-xs text-muted-foreground font-body mt-6">
-            Need more reach? Add extra priority listing slots to any plan for {pricesReady ? fmtEur(costPerSlot) : "…"}/slot/year.{" "}
-            <Link to="/subscription?plan=priority" className="text-accent hover:underline">
-              Add slots
-            </Link>
+      {/* Membership plans: the full cards live on the plans page, so the home page keeps room for what the app offers */}
+      <section className="py-6 border-b border-border">
+        <div className="container flex flex-col items-center justify-center gap-2 text-center md:flex-row md:gap-4">
+          <p className="text-sm text-muted-foreground font-body">
+            <span className="font-semibold text-foreground">A plan for every portal.</span> New members get 7 days free
+            of the plan that matches their account type.
           </p>
+          <Link to="/subscription" className="inline-flex items-center gap-1 text-sm font-semibold text-accent font-body hover:underline">
+            See plans and prices
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
       </section>
 
