@@ -106,7 +106,6 @@ export default function AdminWithdrawalsSection() {
   // Local settings form values (uncontrolled until save)
   const [minWith, setMinWith] = useState<string>("");
   const [procDays, setProcDays] = useState<string>("");
-  const [feePct, setFeePct] = useState<string>("");
 
   const openAction = (request: WithdrawalRow, action: "approve" | "reject" | "paid") => {
     setActionState({ request, action });
@@ -256,39 +255,6 @@ export default function AdminWithdrawalsSection() {
             </div>
             <p className="text-[10px] text-muted-foreground mt-1">
               Default: {settings?.default_method ?? "eft"} (EFT is recommended default)
-            </p>
-          </div>
-          <div>
-            <Label className="text-xs">Consultation transaction fee (%)</Label>
-            <div className="flex gap-2 mt-1">
-              <Input
-                type="number"
-                min={0}
-                max={50}
-                step="0.1"
-                placeholder={String(settings?.consultation_fee_pct ?? 2.5)}
-                value={feePct}
-                onChange={(e) => setFeePct(e.target.value)}
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!feePct || settingMut.isPending}
-                onClick={() => {
-                  const n = Number(feePct);
-                  if (!Number.isFinite(n) || n < 0 || n > 50) {
-                    toast({ title: "Invalid fee", description: "Enter a percentage between 0 and 50.", variant: "destructive" });
-                    return;
-                  }
-                  saveSetting("consultation_fee_pct", n, "Transaction fee");
-                  setFeePct("");
-                }}
-              >
-                Save
-              </Button>
-            </div>
-            <p className="text-[10px] text-muted-foreground mt-1">
-              Currently: {settings?.consultation_fee_pct ?? 2.5}% per booking · withheld from consultant payout
             </p>
           </div>
         </CardContent>

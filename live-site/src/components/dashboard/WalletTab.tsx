@@ -143,8 +143,8 @@ const WalletTab = ({ memberId }: Props) => {
           <Wallet className="h-8 w-8 mx-auto text-muted-foreground" />
           <p className="text-sm font-body text-foreground">No wallet activity yet.</p>
           <p className="text-xs font-body text-muted-foreground">
-            Your consultant wallet is created automatically when your first paid consultation is settled.
-            TravelogueX withholds a 2.5% transaction fee; the remainder is credited here.
+            Your wallet fills when TravelogueX pays you partner programme commission on bookings made through your
+            links. No fee is taken. Members never pay each other on TravelogueX.
           </p>
         </CardContent>
       </Card>
