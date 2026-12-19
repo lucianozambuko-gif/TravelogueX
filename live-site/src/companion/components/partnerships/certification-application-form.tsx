@@ -1,3 +1,4 @@
+import type { PartnershipScores } from "@/companion/lib/partnerships/assessment";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -143,7 +144,7 @@ export function CertificationApplicationForm({
             <p>
               <strong>Mechanisms assessed:</strong>{" "}
               {parseStoredPartnerMechanisms(latest.partner_mechanisms)
-                .map((item) => `${item.name} (${scoreMechanism(item.scores).score}%)`)
+                .map((item) => `${item.name} (${scoreMechanism(item.scores as PartnershipScores).score}%)`)
                 .join(" · ")}
             </p>
           )}

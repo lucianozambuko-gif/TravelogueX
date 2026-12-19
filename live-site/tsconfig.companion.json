@@ -1,0 +1,6 @@
+{
+  "//": "Type check for the pages moved in from the companion app (src/companion), which were written for strict mode. Run: npx tsc -p tsconfig.companion.json",
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": { "strict": true, "noImplicitAny": false },
+  "include": ["src/companion", "src/vite-env.d.ts"]
+}

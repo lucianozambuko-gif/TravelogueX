@@ -1,3 +1,4 @@
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { createServerFn, requireSupabaseAuth } from "@/companion/lib/server-fn";
 import {
   canRequestPaidService,
@@ -23,7 +24,7 @@ export const submitCommercialEnquiry = createServerFn({ method: "POST" })
       );
     const { error } = await context.supabase
       .from("commercial_enquiries")
-      .insert({ ...data, user_id: context.userId, status: "new" });
+      .insert({ ...data, user_id: context.userId, status: "new" } as TablesInsert<"commercial_enquiries">);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

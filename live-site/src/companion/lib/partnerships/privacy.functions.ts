@@ -1,3 +1,4 @@
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { createServerFn, requireSupabaseAuth } from "@/companion/lib/server-fn";
 import { z } from "zod";
 import {
@@ -62,7 +63,7 @@ export const submitPrivacyRequest = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase
       .from("privacy_requests")
-      .insert({ ...data, user_id: context.userId });
+      .insert({ ...data, user_id: context.userId } as TablesInsert<"privacy_requests">);
     if (error) throw new Error(error.message);
     if (data.kind === "marketing_opt_out" || data.kind === "withdraw_consent") {
       await context.supabase.from("newsletter_preferences").upsert({

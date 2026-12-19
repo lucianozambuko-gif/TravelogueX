@@ -49,7 +49,7 @@ describe("partnership mechanisms", () => {
 
 describe("GCBTAS alignment of mechanisms", () => {
   it("links every listed mechanism to named GCBTAS principles or standards", async () => {
-    const { gcbtasTitle } = await import("@/lib/partnerships/mechanisms");
+    const { gcbtasTitle } = await import("@/companion/lib/partnerships/mechanisms");
     for (const item of establishedMechanisms) {
       expect(item.gcbtas.length).toBeGreaterThanOrEqual(3);
       for (const code of item.gcbtas) expect(gcbtasTitle(code)).not.toBe(code);
@@ -74,7 +74,7 @@ describe("company recognition through partnership mechanisms", () => {
     environment: n,
   });
   it("averages practice scores across every mechanism the company uses", async () => {
-    const { calculatePartnerMechanismAssessment } = await import("@/lib/partnerships/mechanisms");
+    const { calculatePartnerMechanismAssessment } = await import("@/companion/lib/partnerships/mechanisms");
     const result = calculatePartnerMechanismAssessment([
       { name: "Market access", scores: all(4) },
       { name: "Supplier partnerships", scores: all(5) },
@@ -83,7 +83,7 @@ describe("company recognition through partnership mechanisms", () => {
     expect(result.level).toBe("Leading CBT Partner");
   });
   it("blocks recognition when any mechanism scores community authority below 3", async () => {
-    const { calculatePartnerMechanismAssessment } = await import("@/lib/partnerships/mechanisms");
+    const { calculatePartnerMechanismAssessment } = await import("@/companion/lib/partnerships/mechanisms");
     const result = calculatePartnerMechanismAssessment([
       { name: "Market access", scores: all(5) },
       { name: "Customer referrals", scores: { ...all(5), authority: 2 } },
@@ -92,7 +92,7 @@ describe("company recognition through partnership mechanisms", () => {
     expect(result.authorityGaps).toEqual(["Customer referrals"]);
   });
   it("accepts listed mechanisms and up to 10 explained own mechanisms linked to GCBTAS principles", async () => {
-    const { partnerCertificationSchema } = await import("@/lib/partnerships/mechanisms");
+    const { partnerCertificationSchema } = await import("@/companion/lib/partnerships/mechanisms");
     const base = {
       organisation_id: "00000000-0000-4000-8000-000000000000",
       evidence_notes: "Signed agreements and payment records.",

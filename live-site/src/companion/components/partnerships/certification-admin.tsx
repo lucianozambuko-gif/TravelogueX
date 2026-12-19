@@ -1,3 +1,4 @@
+import type { PartnershipScores } from "@/companion/lib/partnerships/assessment";
 import { useState } from "react";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { BadgeCheck } from "lucide-react";
@@ -78,7 +79,7 @@ export function CertificationAdmin() {
               {application.track === "partner" &&
                 parseStoredPartnerMechanisms(application.partner_mechanisms).map((item) => (
                   <p key={item.name}>
-                    <strong>{item.name}</strong> · {scoreMechanism(item.scores).score}% ·{" "}
+                    <strong>{item.name}</strong> · {scoreMechanism(item.scores as PartnershipScores).score}% ·{" "}
                     {item.custom ? "member-defined" : "listed"}
                     {item.scores.authority < 3 ? " · community authority below 3/5" : ""}
                     {item.custom

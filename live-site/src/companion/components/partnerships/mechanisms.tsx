@@ -165,7 +165,8 @@ export function MechanismSummary({
         const listed = findMechanism(name);
         const own = custom.find((item) => item.name === name);
         const explanation = listed?.explanation ?? own?.explanation ?? "";
-        const scores = listed?.scores ?? own?.scores;
+        // Cast keeps the main app's non-strict type check happy (zod infers optional fields there).
+        const scores = (listed?.scores ?? own?.scores) as PartnershipScores | undefined;
         return (
           <details className="mechanism-fold" key={name}>
             <summary>

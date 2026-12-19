@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- route search, loader and params values are typed per page, as TanStack Router typed them for each route. */
 /**
  * Small adapter so the pages moved in from the companion app (written for
  * TanStack Router) run on the main app's React Router without rewriting each
@@ -52,7 +53,7 @@ export function buildHref(to: string, search?: Search, hash?: string) {
   return `${mapPath(to)}${query ? `?${query}` : ""}${hash ? `#${hash}` : ""}`;
 }
 
-type LinkProps = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
+export type LinkProps = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   to: string;
   search?: Search;
   hash?: string;

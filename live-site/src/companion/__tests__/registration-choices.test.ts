@@ -31,7 +31,7 @@ describe("registration choices", () => {
 
 describe("Other option on every registration choice", () => {
   it("lets a single-answer field hold up to 10 of the member's own entries", async () => {
-    const { resolveSingleChoice, splitChoice } = await import("@/lib/partnerships/platform");
+    const { resolveSingleChoice, splitChoice } = await import("@/companion/lib/partnerships/platform");
     const own = Array.from({ length: 10 }, (_, i) => `Own style ${i + 1}`);
     const value = resolveSingleChoice("Other", own, "travel style");
     expect(splitChoice(value)).toEqual(own);
@@ -41,13 +41,13 @@ describe("Other option on every registration choice", () => {
   });
 
   it("requires at least one own entry when Other is chosen", async () => {
-    const { resolveSingleChoice } = await import("@/lib/partnerships/platform");
+    const { resolveSingleChoice } = await import("@/companion/lib/partnerships/platform");
     expect(() => resolveSingleChoice("Other", ["  "], "category")).toThrow("Add your own category");
     expect(resolveSingleChoice("Birdwatching", [], "travel style")).toBe("Birdwatching");
   });
 
   it("merges own entries into tick-box lists such as languages and services", async () => {
-    const { mergeChoices } = await import("@/lib/partnerships/platform");
+    const { mergeChoices } = await import("@/companion/lib/partnerships/platform");
     expect(mergeChoices(["English", "Other"], ["isiXhosa", "Setswana"], "languages")).toEqual([
       "English",
       "isiXhosa",
@@ -58,7 +58,7 @@ describe("Other option on every registration choice", () => {
 
 describe("comprehensive filter lists", () => {
   it("gives every directory filter a comprehensive list even with no profiles", async () => {
-    const p = await import("@/lib/partnerships/platform");
+    const p = await import("@/companion/lib/partnerships/platform");
     for (const list of [
       p.cbtCategories,
       p.companyCategories,
@@ -73,12 +73,12 @@ describe("comprehensive filter lists", () => {
     }
   });
   it("offers at least 30 event types and 10 contribution types", async () => {
-    const { eventTypes, postKinds } = await import("@/lib/partnerships/ecosystem");
+    const { eventTypes, postKinds } = await import("@/companion/lib/partnerships/ecosystem");
     expect(eventTypes.length).toBeGreaterThanOrEqual(30);
     expect(postKinds.length).toBeGreaterThanOrEqual(10);
   });
   it("includes all 11 South African official spoken languages and SA Sign Language", async () => {
-    const { languageOptions } = await import("@/lib/partnerships/platform");
+    const { languageOptions } = await import("@/companion/lib/partnerships/platform");
     for (const language of [
       "English",
       "Afrikaans",

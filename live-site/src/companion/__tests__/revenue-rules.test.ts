@@ -89,7 +89,7 @@ describe("owner earnings come from private companies", () => {
     expect(kinds).toContain("premium_listing");
   });
   it("offers premium listing plans only to companies", async () => {
-    const { defaultPlans } = await import("@/lib/partnerships/ecosystem");
+    const { defaultPlans } = await import("@/companion/lib/partnerships/ecosystem");
     expect(defaultPlans.find((plan) => plan.code === "company-premium")?.audience).toBe("company");
   });
 });
@@ -97,19 +97,19 @@ describe("owner earnings come from private companies", () => {
 describe("workshops are secondary", () => {
   it("keeps workshops out of the main earning channels", async () => {
     const { mainRevenueChannels, secondaryRevenueChannels } =
-      await import("@/lib/partnerships/revenue");
+      await import("@/companion/lib/partnerships/revenue");
     expect(mainRevenueChannels.map((channel) => channel.kind)).not.toContain("training");
     expect(secondaryRevenueChannels.map((channel) => channel.kind)).toEqual(["training"]);
   });
   it("lists workshops last and only in the secondary enquiry group", async () => {
     const { mainEnquiryChannels, secondaryEnquiryChannels, enquiryChannels } =
-      await import("@/lib/partnerships/revenue");
+      await import("@/companion/lib/partnerships/revenue");
     expect(mainEnquiryChannels.map((channel) => channel.kind)).not.toContain("training");
     expect(secondaryEnquiryChannels.map((channel) => channel.kind)).toEqual(["training"]);
     expect(enquiryChannels[enquiryChannels.length - 1]?.kind).toBe("training");
   });
   it("keeps workshops out of every membership plan feature", async () => {
-    const { defaultPlans } = await import("@/lib/partnerships/ecosystem");
+    const { defaultPlans } = await import("@/companion/lib/partnerships/ecosystem");
     expect(
       defaultPlans.some((plan) =>
         plan.features.some((feature) => /workshop|advisory/i.test(feature)),
@@ -117,7 +117,7 @@ describe("workshops are secondary", () => {
     ).toBe(false);
   });
   it("shows a paid placement only while its date is current", async () => {
-    const { isCurrentPlacement } = await import("@/lib/partnerships/revenue");
+    const { isCurrentPlacement } = await import("@/companion/lib/partnerships/revenue");
     expect(isCurrentPlacement("2026-12-31", "2026-11-14")).toBe(true);
     expect(isCurrentPlacement("2026-11-13", "2026-11-14")).toBe(false);
     expect(isCurrentPlacement(null, "2026-11-14")).toBe(false);
@@ -126,7 +126,7 @@ describe("workshops are secondary", () => {
 
 describe("who pays", () => {
   it("has some channels paid by individuals and none by CBT enterprises", async () => {
-    const { revenueChannels } = await import("@/lib/partnerships/revenue");
+    const { revenueChannels } = await import("@/companion/lib/partnerships/revenue");
     expect(revenueChannels.length).toBe(6);
     expect(revenueChannels.some((channel) => /individual/i.test(channel.payers))).toBe(true);
     expect(revenueChannels.every((channel) => !/cbt/i.test(channel.payers))).toBe(true);

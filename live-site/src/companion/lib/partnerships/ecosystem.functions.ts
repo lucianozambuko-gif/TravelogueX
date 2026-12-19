@@ -1,3 +1,4 @@
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { createServerFn, requireSupabaseAuth } from "@/companion/lib/server-fn";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -109,7 +110,7 @@ export const createComment = createServerFn({ method: "POST" })
       author_id: context.userId,
       author_name: profile.data.display_name || "Member",
       status: "pending",
-    });
+    } as TablesInsert<"post_comments">);
     if (error) throw new Error(error.message);
     return { status: "pending" as const };
   });
@@ -120,7 +121,7 @@ export const reactToPost = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase
       .from("post_reactions")
-      .upsert({ ...data, user_id: context.userId });
+      .upsert({ ...data, user_id: context.userId } as TablesInsert<"post_reactions">);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -159,7 +160,7 @@ export const createEvent = createServerFn({ method: "POST" })
       creator_id: context.userId,
       creator_name: profile.data.display_name || "Member",
       status: "pending",
-    });
+    } as TablesInsert<"events">);
     if (error) throw new Error(error.message);
     return { status: "pending" as const };
   });
@@ -170,7 +171,7 @@ export const registerEventInterest = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase
       .from("event_interests")
-      .upsert({ ...data, user_id: context.userId });
+      .upsert({ ...data, user_id: context.userId } as TablesInsert<"event_interests">);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -363,7 +364,7 @@ export const createDispute = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase
       .from("partnership_disputes")
-      .insert({ ...data, reporter_id: context.userId, status: "open" });
+      .insert({ ...data, reporter_id: context.userId, status: "open" } as TablesInsert<"partnership_disputes">);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -579,7 +580,12 @@ export const saveMembershipPlan = createServerFn({ method: "POST" })
     await assertAdmin(context.supabase, context.userId);
     const { error } = await context.supabase
       .from("membership_plans")
-      .upsert({ ...data, currency: "EUR", interval: "year", updated_at: new Date().toISOString() });
+      .upsert({
+        ...data,
+        currency: "EUR",
+        interval: "year",
+        updated_at: new Date().toISOString(),
+      } as TablesInsert<"membership_plans">);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

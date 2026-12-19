@@ -1,3 +1,4 @@
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { createServerFn, requireSupabaseAuth } from "@/companion/lib/server-fn";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -94,7 +95,7 @@ export const saveOrganisationProfile = createServerFn({ method: "POST" })
     }
     const { data: saved, error } = await context.supabase
       .from("organisations")
-      .insert({ ...profile, owner_id: context.userId })
+      .insert({ ...profile, owner_id: context.userId } as TablesInsert<"organisations">)
       .select("id")
       .single();
     if (error) throw new Error(error.message);
