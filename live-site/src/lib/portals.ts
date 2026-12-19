@@ -31,6 +31,7 @@ export const PORTALS: Portal[] = [
       "Plan new trips with the AI Trip Builder",
       "Ask questions and join community travel groups",
       "Find authentic, community-based experiences",
+      "List stays, tours and offers in the community tourism directory, free",
     ],
     earns: [
       "Offer advice to travellers heading where you've been (or where you live); they pay you directly",
@@ -51,6 +52,7 @@ export const PORTALS: Portal[] = [
       "Your own referral code and ready-made booking links (flights, transfers, tours, tickets, eSIMs)",
       "Host community group chats for your followers",
       "Live stats: clicks, members you've brought in, earnings",
+      "List stays, tours and offers in the community tourism directory, free",
     ],
     earns: [
       "30% to 60% of the commission TravelogueX earns from bookings through your links",
@@ -73,12 +75,13 @@ export const PORTALS: Portal[] = [
       "Direct enquiries and private messaging with travellers",
       "Send written quotes; you and your client arrange booking and payment directly",
       "Use your own affiliate booking links on your profile and quotes",
+      "List stays, tours and offers in the community tourism directory, free",
       "Start free on Starter (3 quotes a month, 3 booking links), or go unlimited on the monthly Travel Agent plan",
     ],
     earns: [
       "New clients from trip enquiries, with no commission taken on your own deals",
       "Commission from your own affiliate partners when travellers book through your links",
-      "Paid consultancy sessions, paid out to your wallet",
+      "Advice requests from travellers, who pay you directly",
     ],
     cta: "Join as a Travel Agent",
     icon: Briefcase,

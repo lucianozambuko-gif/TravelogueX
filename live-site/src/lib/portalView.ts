@@ -58,7 +58,8 @@ export function hiddenSectionsFor(category: string, planRank: number): string[] 
   // The wallet holds partner-programme earnings, so it goes with Creator Studio.
   // (Members don't pay each other on TravelogueX, so there's nothing else to hold.)
   if (!(category === "travel_blogger" || category === "travel_agent" || planRank >= 2)) hidden.push("creator", "payouts", "wallet");
-  if (!(category === "tourism_company" || planRank >= 3)) hidden.push("business", "listings");
+  // Every member can list stays, tours and offers (owner's choice, 19 Dec 2026); Business tools stay with Plan 3.
+  if (!(category === "tourism_company" || planRank >= 3)) hidden.push("business");
   if (category !== "travel_agent") hidden.push("links");
   return hidden;
 }
@@ -67,7 +68,7 @@ export function hiddenSectionsFor(category: string, planRank: number): string[] 
 export const PORTAL_FEATURED_SECTIONS: Record<string, string[]> = {
   traveler: ["trips", "bookings", "consultancy"],
   travel_blogger: ["creator", "payouts", "groups"],
-  travel_agent: ["inquiries", "quotes", "links", "consultancy"],
+  travel_agent: ["inquiries", "quotes", "links", "listings", "consultancy"],
   tourism_company: ["listings", "business", "groups"],
 };
 

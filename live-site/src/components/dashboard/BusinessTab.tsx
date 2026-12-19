@@ -108,7 +108,7 @@ const BusinessTab = ({ goTo }: Props) => {
           <Row
             icon={Store}
             title="Your listings"
-            text="Free for Tourism Companies, and included with the Business plan for other members. Add up to 10 projects; our team checks each one before it goes live."
+            text="Free for every member. Add up to 10 projects; our team checks each one before it goes live."
           />
         </button>
         <Row icon={LifeBuoy} title="Priority support" text="Your questions go to the top of our queue." done={paidBusiness} />

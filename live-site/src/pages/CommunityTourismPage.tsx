@@ -348,8 +348,8 @@ const CommunityTourismPage = () => {
                 Run a community project? Reach more travellers.
               </h2>
               <p className="mt-2 text-muted-foreground">
-                Tourism companies add their projects from the dashboard. Our team checks each one
-                before it goes live. Listing is free. Our team picks the Top picks and Featured listings shown first.
+                Any member, from travellers to agents and tourism companies, adds their projects from the
+                dashboard. Our team checks each one before it goes live. Listing is free. Our team picks the Top picks and Featured listings shown first.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">

@@ -14,19 +14,26 @@ import { countryName } from "@/lib/listingCountry";
 import BusinessBadge from "@/components/BusinessBadge";
 import { supabase } from "@/integrations/supabase/client";
 
-/** Public page for a tourism company: its details and its approved listings. */
+/** Public page for a member's listings (any portal): their details and their approved listings. */
+
+const OWNER_LABEL: Record<string, string> = {
+  tourism_company: "Tourism company",
+  travel_agent: "Travel agent",
+  travel_blogger: "Travel blogger",
+  traveler: "Local host",
+};
 const CompanyPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const { data: page, isLoading } = useCompanyPage(slug);
   const { data: listings = [], isLoading: listingsLoading } = useCompanyListings(page?.owner_id);
-  // The owner's member id, so the page can show their "Verified business" badge.
-  const { data: ownerMemberId } = useQuery({
+  // The owner's member id (for the "Verified business" badge) and portal (for the label).
+  const { data: owner } = useQuery({
     queryKey: ["company-owner-member", page?.owner_id ?? null],
     enabled: !!page?.owner_id,
     staleTime: 5 * 60_000,
     queryFn: async () => {
-      const { data } = await supabase.from("members").select("id").eq("user_id", page!.owner_id).maybeSingle();
-      return (data?.id as string | undefined) ?? null;
+      const { data } = await supabase.from("members").select("id, profile_category").eq("user_id", page!.owner_id).maybeSingle();
+      return data ? { id: data.id as string, category: (data.profile_category as string | null) ?? "" } : null;
     },
   });
 
@@ -121,10 +128,12 @@ const CompanyPage = () => {
                 )}
               </div>
               <div className="pb-1">
-                <p className="text-[11px] font-semibold uppercase tracking-widest text-accent">Tourism company</p>
+                <p className="text-[11px] font-semibold uppercase tracking-widest text-accent">
+                  {OWNER_LABEL[owner?.category ?? ""] ?? "Tourism company"}
+                </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="font-display text-2xl font-semibold leading-tight sm:text-3xl">{page.name}</h1>
-                  {ownerMemberId && <BusinessBadge memberId={ownerMemberId} />}
+                  {owner && <BusinessBadge memberId={owner.id} />}
                 </div>
                 {page.tagline && <p className="mt-1 text-muted-foreground font-body">{page.tagline}</p>}
                 {place && (

@@ -37,7 +37,7 @@ export const CREATOR_PLAN_FEATURES: PlanFeature[] = [
 
 /**
  * What Plan 3: Business adds for a Tourism Company. Listings themselves are free
- * for Tourism Companies, so they are not sold here. The badge, spotlight and
+ * for every member, so they are not sold here. The badge, spotlight and
  * social feature are switched on by our team once the plan is active.
  */
 export const BUSINESS_PLAN_FEATURES: PlanFeature[] = [
