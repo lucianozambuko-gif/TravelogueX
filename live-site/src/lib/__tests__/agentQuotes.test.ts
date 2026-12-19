@@ -45,12 +45,12 @@ describe("agent quotes (quotes only, no deposits)", () => {
     expect(isExpired({ status: "accepted", valid_until: "2026-01-01" }, today)).toBe(false);
   });
 
-  it("labels statuses for each side, and old paid deposits", () => {
+  it("labels statuses for each side", () => {
     expect(statusInfo({ status: "sent", valid_until: today }, "traveller", today).label).toBe("Waiting for your reply");
     expect(statusInfo({ status: "sent", valid_until: today }, "agent", today).label).toBe("Waiting for a reply");
     expect(statusInfo({ status: "sent", valid_until: "2026-12-01" }, "agent", today).label).toBe("Expired");
     expect(statusInfo({ status: "accepted", valid_until: today }, "agent", today)).toEqual({ label: "Accepted", tone: "good" });
-    expect(statusInfo({ status: "deposit_paid", valid_until: today }, "agent", today).label).toMatch(/old quote/);
+    expect(statusInfo({ status: "cancelled", valid_until: today }, "agent", today).label).toBe("Cancelled");
   });
 
   it("turns a draft into a database row with no deposit", () => {

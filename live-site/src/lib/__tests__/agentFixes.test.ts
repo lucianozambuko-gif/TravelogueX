@@ -7,11 +7,32 @@ import { getPlan } from "@/lib/plans";
 const read = (file: string) => readFileSync(resolve(__dirname, file), "utf-8");
 
 describe("Travel Agent portal: no deposits or member fees", () => {
-  it("the payment function refuses quote deposits and builds no deposit payment", () => {
-    const src = read("../../../supabase/functions/payfast-payment/index.ts");
-    expect(src).toContain("Quotes are not paid on TravelogueX");
-    expect(src).not.toContain("agentQuotePayload");
-    expect(src).not.toContain("agent_quote_for_payment");
+  it("the payment functions have no deposit path at all", () => {
+    for (const f of ["../../../supabase/functions/payfast-payment/index.ts", "../../../supabase/functions/payfast-itn/index.ts"]) {
+      const src = read(f);
+      expect(src).not.toMatch(/agent_deposit|agentDeposit|agent_quote|mark_agent_quote_paid/);
+    }
+    expect(read("../../../supabase/functions/payfast-payment/index.ts")).toContain("only takes payment for its own plans");
+  });
+
+  it("the site has no deposit statuses, fields or screens", () => {
+    for (const f of [
+      "../agentQuotes.ts",
+      "../../hooks/useAgentQuotes.ts",
+      "../../components/dashboard/QuotesTab.tsx",
+      "../../components/admin/AdminAgentQuotesSection.tsx",
+      "../../components/NotificationBell.tsx",
+      "../../hooks/useNotifications.ts",
+    ]) {
+      expect(read(f)).not.toMatch(/deposit|refunded/i);
+    }
+  });
+
+  it("the database keeps no deposit option on quotes", () => {
+    const sql = read("../../../supabase/migrations/20261217090000_agent_quotes_only.sql");
+    expect(sql).toContain("DROP FUNCTION IF EXISTS public.mark_agent_quote_paid");
+    expect(sql).toContain("agent_quotes_no_deposit_chk");
+    expect(sql).not.toMatch(/'sent', 'accepted', 'declined', 'withdrawn',\s*'deposit_paid'/);
   });
 
   it("the empty wallet no longer mentions paid consultations or a fee", () => {

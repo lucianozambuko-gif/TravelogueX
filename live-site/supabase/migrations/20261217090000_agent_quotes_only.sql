@@ -4,8 +4,9 @@
 --    payments are arranged between the agent and the client (Terms of Use, and
 --    the site-wide disclaimer). So a quote is now a written offer the traveller
 --    accepts or declines. Nothing is paid on TravelogueX: no deposit, no fee.
---    Quotes paid before today keep their history (status 'deposit_paid'), and
---    admins can still cancel or mark those refunded.
+--    No deposit was ever paid on a quote (checked 19 Dec 2026), so the deposit
+--    statuses, deposit payment functions and deposit notifications are removed
+--    outright. The owner's word (19 Dec): "there should be no deposit option at all".
 -- 2. The Travel Agent plan is monthly (package_type 'agent'). It unlocks the
 --    same agent features as before (plan rank 2). Each payment covers one
 --    period (duration_days, 30 by default), added after any period already
@@ -20,27 +21,38 @@
 
 -- ================================================================ 1. quotes only
 
+-- Stop here, changing nothing, if any quote was ever paid: that record must be
+-- looked at by hand before the deposit columns are zeroed.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.agent_quotes
+             WHERE status IN ('deposit_paid', 'refunded') OR payment_id IS NOT NULL
+                OR paid_at IS NOT NULL OR amount_paid IS NOT NULL) THEN
+    RAISE EXCEPTION 'A quote has a paid deposit on record. Review it before running this migration.';
+  END IF;
+END $$;
+
+-- Every quote is a plain offer: no deposit, fee or payout on any of them.
+-- (agent_quotes_check was the old "deposit of at least R10" rule.)
 ALTER TABLE public.agent_quotes DROP CONSTRAINT IF EXISTS agent_quotes_check;
-ALTER TABLE public.agent_quotes ADD CONSTRAINT agent_quotes_check
-  CHECK (deposit_amount >= 0 AND deposit_amount <= total_price);
+ALTER TABLE public.agent_quotes DROP CONSTRAINT IF EXISTS agent_quotes_no_deposit_chk;
+UPDATE public.agent_quotes
+  SET deposit_amount = 0, platform_fee = 0, payout_amount = 0, fee_pct = 0
+  WHERE deposit_amount <> 0 OR platform_fee <> 0 OR payout_amount <> 0 OR fee_pct <> 0;
+ALTER TABLE public.agent_quotes ADD CONSTRAINT agent_quotes_no_deposit_chk
+  CHECK (deposit_amount = 0 AND platform_fee = 0 AND payout_amount = 0 AND fee_pct = 0
+         AND payment_id IS NULL AND amount_paid IS NULL AND paid_at IS NULL);
 ALTER TABLE public.agent_quotes ALTER COLUMN deposit_amount SET DEFAULT 0;
 
 ALTER TABLE public.agent_quotes DROP CONSTRAINT IF EXISTS agent_quotes_status_check;
 ALTER TABLE public.agent_quotes ADD CONSTRAINT agent_quotes_status_check CHECK (status IN (
-  'sent', 'accepted', 'declined', 'withdrawn',
-  -- kept for quotes paid before 17 Dec 2026
-  'deposit_paid', 'cancelled', 'refunded'
+  'sent', 'accepted', 'declined', 'withdrawn', 'cancelled'
 ));
 
 -- Booking links the agent attached to the quote (their own, see section 3).
 ALTER TABLE public.agent_quotes ADD COLUMN IF NOT EXISTS link_ids uuid[] NOT NULL DEFAULT '{}';
 ALTER TABLE public.agent_quotes DROP CONSTRAINT IF EXISTS agent_quotes_link_ids_chk;
 ALTER TABLE public.agent_quotes ADD CONSTRAINT agent_quotes_link_ids_chk CHECK (cardinality(link_ids) <= 10);
-
--- Open quotes sent with a deposit become plain quotes.
-UPDATE public.agent_quotes
-  SET deposit_amount = 0, platform_fee = 0, payout_amount = 0, fee_pct = 0
-  WHERE status = 'sent';
 
 -- ================================================================ 2a. Starter tier helpers
 
@@ -332,11 +344,10 @@ BEGIN
   END IF;
 
   IF v_admin AND v_me IS DISTINCT FROM OLD.agent_member_id AND v_me IS DISTINCT FROM OLD.traveler_member_id THEN
-    -- Admins can cancel a quote, and mark an old paid deposit refunded.
+    -- Admins can cancel an open or accepted quote.
     IF NEW.status = OLD.status THEN RETURN NEW; END IF;
-    IF NEW.status = 'cancelled' AND OLD.status IN ('sent', 'accepted', 'deposit_paid') THEN RETURN NEW; END IF;
-    IF NEW.status = 'refunded' AND OLD.status IN ('deposit_paid', 'cancelled') AND OLD.payment_id IS NOT NULL THEN RETURN NEW; END IF;
-    RAISE EXCEPTION 'Admins can cancel a quote, or mark an old paid deposit refunded.';
+    IF NEW.status = 'cancelled' AND OLD.status IN ('sent', 'accepted') THEN RETURN NEW; END IF;
+    RAISE EXCEPTION 'Admins can cancel an open or accepted quote.';
   END IF;
 
   -- From here on, only the agent or the traveller.
@@ -397,12 +408,10 @@ BEGIN
   RAISE EXCEPTION 'This quote is not yours.';
 END $$;
 
--- Notifications. The wallet steps for old paid deposits (refunds) stay.
+-- Notifications.
 CREATE OR REPLACE FUNCTION public.tg_agent_quotes_after()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
-  v_wallet_id uuid;
-  v_new_balance numeric(12,2);
   v_total text;
 BEGIN
   IF TG_OP = 'INSERT' THEN
@@ -447,34 +456,6 @@ BEGIN
       NEW.traveler_member_id, NEW.agent_member_id, 'agent_quote',
       public.member_display_name(NEW.agent_member_id) || ' withdrew a quote',
       NEW.title, '/dashboard?section=quotes');
-  ELSIF NEW.status = 'refunded' AND OLD.status IN ('deposit_paid', 'cancelled') THEN
-    -- An old deposit went back to the traveller: take the agent's share back
-    -- out of the wallet it was credited to (once).
-    PERFORM public.notify_member(
-      NEW.agent_member_id, NULL, 'quote_deposit', 'A deposit was refunded',
-      NEW.title, '/dashboard?section=wallet');
-    PERFORM public.notify_member(
-      NEW.traveler_member_id, NULL, 'quote_deposit', 'Your deposit was refunded',
-      NEW.title, '/dashboard?section=quotes');
-    IF EXISTS (SELECT 1 FROM public.wallet_transactions
-               WHERE agent_quote_id = NEW.id AND type = 'credit' AND currency = 'ZAR')
-       AND NOT EXISTS (SELECT 1 FROM public.wallet_transactions
-               WHERE agent_quote_id = NEW.id AND type = 'adjustment' AND amount < 0) THEN
-      UPDATE public.consultant_wallets
-        SET available_balance = available_balance - NEW.payout_amount,
-            lifetime_earnings = lifetime_earnings - NEW.payout_amount,
-            lifetime_fees = lifetime_fees - NEW.platform_fee,
-            updated_at = now()
-        WHERE member_id = NEW.agent_member_id AND currency = 'ZAR'
-        RETURNING id, available_balance INTO v_wallet_id, v_new_balance;
-      IF v_wallet_id IS NOT NULL THEN
-        INSERT INTO public.wallet_transactions
-          (wallet_id, member_id, type, amount, currency, balance_after, agent_quote_id, notes)
-        VALUES
-          (v_wallet_id, NEW.agent_member_id, 'adjustment', -NEW.payout_amount, 'ZAR', v_new_balance, NEW.id,
-           'Deposit refunded to the traveller: ' || left(NEW.title, 100));
-      END IF;
-    END IF;
   ELSIF NEW.status = 'cancelled' THEN
     PERFORM public.notify_member(
       NEW.traveler_member_id, NULL, 'agent_quote', 'A quote was cancelled',
@@ -486,16 +467,12 @@ BEGIN
   RETURN NEW;
 END $$;
 
--- No new deposits: the payment function asks this first, so this stops a
--- deposit even where an older payfast-payment is still deployed.
-CREATE OR REPLACE FUNCTION public.agent_quote_for_payment(_quote uuid, _user uuid)
-RETURNS TABLE (deposit_amount numeric, title text, agent_member_id uuid, traveler_member_id uuid, agent_name text)
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
-BEGIN
-  RAISE EXCEPTION 'Quotes are not paid on TravelogueX. Arrange payment directly with the agent.';
-END $$;
-REVOKE EXECUTE ON FUNCTION public.agent_quote_for_payment(uuid, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.agent_quote_for_payment(uuid, uuid) TO service_role;
+-- No deposits at all: the deposit payment functions are removed. An older
+-- payfast-payment that is still deployed then fails to start a deposit.
+DROP FUNCTION IF EXISTS public.agent_quote_for_payment(uuid, uuid);
+DROP FUNCTION IF EXISTS public.mark_agent_quote_paid(uuid, text, numeric);
+DROP FUNCTION IF EXISTS public.agent_deposit_fee_pct();
+DELETE FROM public.withdrawal_settings WHERE setting_key = 'agent_deposit_fee_pct';
 
 -- ================================================================ 2. monthly Travel Agent plan
 
@@ -560,7 +537,7 @@ ALTER TABLE public.member_notifications ADD CONSTRAINT member_notifications_kind
   'message', 'connection_request', 'connection_accepted',
   'group_join_request', 'group_invite', 'group_approved',
   'creator_commission', 'creator_verified', 'trial_ending', 'plan_ended', 'plan_ending',
-  'agent_quote', 'quote_deposit'
+  'agent_quote'
 ));
 
 CREATE OR REPLACE FUNCTION public.run_plan_housekeeping()

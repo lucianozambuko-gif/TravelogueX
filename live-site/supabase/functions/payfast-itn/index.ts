@@ -11,11 +11,6 @@ import {
   pricesFromRows,
   toCents,
 } from "../_shared/membershipPricing.ts";
-import {
-  AGENT_DEPOSIT_PAYMENT_TYPE,
-  itnResponseFor,
-  parseAgentQuotePayload,
-} from "../_shared/agentDeposit.ts";
 import { legacySessionFloor } from "../_shared/consultancyPayment.ts";
 
 export function md5(input: string): string {
@@ -396,34 +391,6 @@ export async function handlePayfastItn(
       } else {
         console.log("Consultancy session marked paid:", sessionId);
       }
-    }
-
-    if (paymentType === AGENT_DEPOSIT_PAYMENT_TYPE) {
-      // custom_str4 is `{"kind":"agent_quote","id":"<quoteId>"}`. The database
-      // checks the amount against the quote's deposit, marks it paid once,
-      // credits the agent's wallet and notifies both sides.
-      const quoteId = parseAgentQuotePayload(slotsJson);
-      if (!quoteId) {
-        console.error("Agent deposit paid but no quote id in payload", paymentId);
-        return new Response("OK", { status: 200 });
-      }
-      if (!supabase.rpc) {
-        console.error("Agent deposit: database client cannot call functions");
-        return new Response("Internal error", { status: 500 });
-      }
-      const { data: result, error: rpcErr } = await supabase.rpc("mark_agent_quote_paid", {
-        _quote: quoteId,
-        _payment_id: paymentId,
-        _amount: amountGross,
-      });
-      if (rpcErr) {
-        console.error("Agent deposit update error:", rpcErr);
-        return new Response("Internal error", { status: 500 });
-      }
-      const reply = itnResponseFor(result);
-      if (result === "paid") console.log("Agent deposit paid:", quoteId, "payment_id=", paymentId);
-      else console.warn(`Agent deposit ${quoteId} payment_id=${paymentId}: ${result} (R${amountGross})`);
-      return new Response(reply.body, { status: reply.status });
     }
 
     return new Response("OK", { status: 200 });

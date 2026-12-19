@@ -29,10 +29,6 @@ async function withPeople(rows: AgentQuote[]): Promise<QuoteWithPeople[]> {
   return rows.map((r) => ({
     ...r,
     total_price: Number(r.total_price),
-    deposit_amount: Number(r.deposit_amount),
-    platform_fee: Number(r.platform_fee),
-    payout_amount: Number(r.payout_amount),
-    fee_pct: Number(r.fee_pct),
     link_ids: r.link_ids ?? [],
     agent: byId.get(r.agent_member_id) ?? null,
     traveller: byId.get(r.traveler_member_id) ?? null,

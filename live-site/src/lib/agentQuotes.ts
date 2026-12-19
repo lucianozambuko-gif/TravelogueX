@@ -6,10 +6,9 @@
  * Rules are enforced in the database (supabase/migrations/20261212130000_agent_quotes.sql,
  * changed to quotes only in 20261217090000_agent_quotes_only.sql); these helpers
  * only shape what the screens show and catch mistakes before a form is sent.
- * Quotes paid before 17 Dec 2026 keep the old deposit statuses.
  */
 
-export type QuoteStatus = "sent" | "accepted" | "declined" | "withdrawn" | "deposit_paid" | "cancelled" | "refunded";
+export type QuoteStatus = "sent" | "accepted" | "declined" | "withdrawn" | "cancelled";
 
 export interface AgentQuote {
   id: string;
@@ -23,18 +22,10 @@ export interface AgentQuote {
   travellers: number | null;
   currency: "ZAR";
   total_price: number;
-  /** Only on quotes paid before 17 Dec 2026; 0 otherwise. */
-  deposit_amount: number;
   valid_until: string;
   status: QuoteStatus;
-  fee_pct: number;
-  platform_fee: number;
-  payout_amount: number;
   traveler_note: string | null;
   admin_note?: string | null;
-  payment_id: string | null;
-  amount_paid: number | null;
-  paid_at: string | null;
   responded_at: string | null;
   /** The agent's own booking links attached to this quote. */
   link_ids: string[];
@@ -90,10 +81,6 @@ export function statusInfo(
       return { label: "Withdrawn", tone: "closed" };
     case "cancelled":
       return { label: "Cancelled", tone: "warn" };
-    case "deposit_paid":
-      return { label: "Deposit paid (old quote)", tone: "good" };
-    case "refunded":
-      return { label: "Deposit refunded (old quote)", tone: "warn" };
     default:
       return { label: q.status, tone: "closed" };
   }

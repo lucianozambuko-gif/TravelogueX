@@ -25,7 +25,6 @@ const ICONS: Record<NotificationKind, typeof Bell> = {
   plan_ended: Clock,
   plan_ending: Clock,
   agent_quote: FileText,
-  quote_deposit: Wallet,
 };
 
 function timeAgo(iso: string) {

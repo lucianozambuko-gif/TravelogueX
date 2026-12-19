@@ -11,8 +11,10 @@ import {
   pricesFromRows,
   toCents,
 } from "../_shared/membershipPricing.ts";
-import { AGENT_DEPOSIT_PAYMENT_TYPE, isUuid } from "../_shared/agentDeposit.ts";
 import { fetchEurRates, sessionZarPrice } from "../_shared/consultancyPayment.ts";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (value: unknown): value is string => typeof value === "string" && UUID_RE.test(value);
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -101,6 +103,15 @@ Deno.serve(async (req: Request) => {
     // subscription_packages table, never from the amount the browser sends.
     // The expected amount is saved with the payment so payfast-itn can refuse
     // to activate anything PayFast settled for less.
+    // TravelogueX only takes payment for its own plans and priority slots.
+    // Members never pay each other here, and nothing else is charged (19 Dec 2026).
+    if (paymentType !== AGENT_PAYMENT_TYPE && !isMembershipPaymentType(paymentType) && paymentType !== "consultancy_session") {
+      return new Response(
+        JSON.stringify({ error: "TravelogueX only takes payment for its own plans. Members arrange any other payment directly." }),
+        { status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     let chargeAmount = Number(amount);
     let expectedAmount: number | null = null;
     if (paymentType === AGENT_PAYMENT_TYPE) {
@@ -160,15 +171,6 @@ Deno.serve(async (req: Request) => {
 
     const itemNameOut = itemName || "Subscription";
     const memberIdOut = memberId;
-    // Quotes are offers only (17 Dec 2026): travellers pay agents directly,
-    // so TravelogueX takes no quote deposits. Old browsers that still ask get a clear no.
-    if (paymentType === AGENT_DEPOSIT_PAYMENT_TYPE) {
-      return new Response(
-        JSON.stringify({ error: "Quotes are not paid on TravelogueX. Arrange payment directly with the agent." }),
-        { status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-
     // Consultancy sessions: the signed-in client pays the session's booked
     // rate, converted to ZAR here. The amount from the browser is ignored and
     // the expected amount is saved so payfast-itn can refuse an underpayment.

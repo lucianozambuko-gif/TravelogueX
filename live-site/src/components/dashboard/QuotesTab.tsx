@@ -105,7 +105,6 @@ const QuoteCard = ({ q, viewer }: { q: QuoteWithPeople; viewer: "agent" | "trave
   const status = statusInfo(q, viewer);
   const other = viewer === "agent" ? q.traveller : q.agent;
   const when = dates(q);
-  const oldDeposit = q.status === "deposit_paid" || q.status === "refunded";
 
   const change = async (patch: Record<string, unknown>, done: string, description?: string) => {
     try {
@@ -150,12 +149,6 @@ const QuoteCard = ({ q, viewer }: { q: QuoteWithPeople; viewer: "agent" | "trave
           <p className="text-muted-foreground">Quoted total</p>
           <p className="font-semibold text-foreground">{formatRand(q.total_price)}</p>
         </div>
-        {oldDeposit && (
-          <div className="rounded-md bg-muted/40 p-2">
-            <p className="text-muted-foreground">Deposit paid before 17 Dec</p>
-            <p className="font-semibold text-foreground">{formatRand(q.amount_paid ?? q.deposit_amount)}</p>
-          </div>
-        )}
       </div>
 
       <QuoteLinks q={q} />

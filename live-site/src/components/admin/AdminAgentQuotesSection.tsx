@@ -10,14 +10,12 @@ import { formatDay } from "@/lib/formatDay";
 import { formatRand, quoteErrorMessage, statusInfo, type AgentQuote } from "@/lib/agentQuotes";
 
 type Row = AgentQuote & { agent_name: string; traveller_name: string };
-type Filter = "open" | "accepted" | "closed" | "deposits";
+type Filter = "open" | "accepted" | "closed";
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "open", label: "Open quotes" },
   { id: "accepted", label: "Accepted" },
   { id: "closed", label: "Closed" },
-  { id: "deposits", label: "Old deposits" },
 ];
-const OLD_DEPOSIT = ["deposit_paid", "refunded"];
 
 // agent_quotes rows are reached untyped (newer than the generated types).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -28,7 +26,7 @@ const QuoteRow = ({ q }: { q: Row }) => {
   const [note, setNote] = useState(q.admin_note ?? "");
   const status = statusInfo(q, "agent");
   const act = useMutation({
-    mutationFn: async (next: "refunded" | "cancelled") => {
+    mutationFn: async (next: "cancelled") => {
       const { data, error } = await db
         .from("agent_quotes")
         .update({ status: next, admin_note: note.trim() || null })
@@ -37,14 +35,14 @@ const QuoteRow = ({ q }: { q: Row }) => {
       if (error) throw error;
       if (!data?.length) throw new Error("Not changed.");
     },
-    onSuccess: (_d, next) => {
-      toast({ title: next === "refunded" ? "Marked refunded, wallet adjusted" : "Quote cancelled" });
+    onSuccess: () => {
+      toast({ title: "Quote cancelled" });
       qc.invalidateQueries({ queryKey: ["admin-agent-quotes"] });
     },
     onError: (e) => toast({ title: "Not changed", description: quoteErrorMessage(e), variant: "destructive" }),
   });
 
-  const confirmThen = (next: "refunded" | "cancelled", text: string) => {
+  const confirmThen = (next: "cancelled", text: string) => {
     if (window.confirm(text)) act.mutate(next);
   };
 
@@ -56,45 +54,23 @@ const QuoteRow = ({ q }: { q: Row }) => {
             <p className="font-semibold">{q.title}</p>
             <p className="text-xs text-muted-foreground">
               {q.agent_name} to {q.traveller_name} · sent {formatDay(q.created_at)}
-              {q.paid_at && ` · paid ${formatDay(q.paid_at)}`}
             </p>
           </div>
           <Badge variant="outline" className="text-[10px] shrink-0">{status.label}</Badge>
         </div>
         <p className="text-xs">
           Quoted total {formatRand(q.total_price)}
-          {q.payment_id && (
-            <span className="text-muted-foreground">
-              {" "}· old deposit {formatRand(q.amount_paid ?? q.deposit_amount)}, fee {formatRand(q.platform_fee)} ({Number(q.fee_pct)}%),
-              to agent {formatRand(q.payout_amount)} · PayFast ref {q.payment_id}
-            </span>
-          )}
         </p>
         {q.admin_note && <p className="text-xs text-orange-600 whitespace-pre-line">{q.admin_note}</p>}
-        {["sent", "accepted", "deposit_paid"].includes(q.status) && (
+        {["sent", "accepted"].includes(q.status) && (
           <div className="space-y-2 pt-1">
             <Textarea value={note} onChange={(e) => setNote(e.target.value)} className="text-xs min-h-[50px]" placeholder="Note for the record (optional)" />
             <div className="flex flex-wrap gap-2">
-              {q.status === "deposit_paid" && (
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={act.isPending}
-                  onClick={() => confirmThen("refunded",
-                    `Mark this deposit refunded? Refund ${formatRand(q.amount_paid ?? q.deposit_amount)} in PayFast first. ` +
-                    `${formatRand(q.payout_amount)} is taken back out of the agent's wallet.`)}
-                >
-                  Mark refunded
-                </Button>
-              )}
               <Button
                 size="sm"
                 variant="outline"
                 disabled={act.isPending}
-                onClick={() => confirmThen("cancelled",
-                  q.status === "deposit_paid"
-                    ? "Cancel this quote without a refund? The agent keeps the deposit in their wallet."
-                    : "Cancel this quote? Both members are told it was cancelled.")}
+                onClick={() => confirmThen("cancelled", "Cancel this quote? Both members are told it was cancelled.")}
               >
                 Cancel quote
               </Button>
@@ -129,8 +105,7 @@ const AdminAgentQuotesSection = () => {
   const rows = (data ?? []).filter((q) =>
     filter === "open" ? q.status === "sent"
     : filter === "accepted" ? q.status === "accepted"
-    : filter === "deposits" ? OLD_DEPOSIT.includes(q.status) || !!q.payment_id
-    : !["sent", "accepted", ...OLD_DEPOSIT].includes(q.status),
+    : !["sent", "accepted"].includes(q.status),
   );
 
   return (
@@ -138,8 +113,8 @@ const AdminAgentQuotesSection = () => {
       <div>
         <h2 className="text-xl font-semibold">Agent Quotes</h2>
         <p className="text-sm text-muted-foreground">
-          Quotes travel agents send to travellers. Since 17 Dec 2026 nothing is paid on TravelogueX: the traveller
-          accepts or declines, and books and pays the agent directly. Deposits paid before then are under Old deposits.
+          Quotes travel agents send to travellers. Nothing is paid on TravelogueX: the traveller accepts or
+          declines, and books and pays the agent directly.
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
