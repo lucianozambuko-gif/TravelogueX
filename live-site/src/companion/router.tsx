@@ -6,12 +6,15 @@
  * active styling, useNavigate, redirect, notFound, Outlet and useLocation.
  */
 import {
+  Component as ReactComponent,
   createContext,
   forwardRef,
+  Suspense,
   useContext,
   useEffect,
   useState,
   type ComponentType,
+  type ErrorInfo,
   type ReactNode,
 } from "react";
 import {
@@ -23,6 +26,7 @@ import {
   useNavigate as useRRNavigate,
   useParams as useRRParams,
 } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import "./styles/companion.css";
 
 type SearchValue = string | number | boolean | undefined | null;
@@ -183,6 +187,8 @@ export function createFileRoute(path: string) {
 function RoutePage({ route }: { route: CompanionRoute }) {
   const location = useRRLocation();
   const params = useRRParams();
+  // TanStack Router gave every loader the app's query client through its context.
+  const queryClient = useQueryClient();
   const [state, setState] = useState<
     | { status: "loading" }
     | { status: "ready"; value: RouteState }
@@ -192,7 +198,7 @@ function RoutePage({ route }: { route: CompanionRoute }) {
   >(() =>
     route.beforeLoad || route.loader
       ? { status: "loading" }
-      : { status: "ready", value: { loaderData: undefined, context: {} } },
+      : { status: "ready", value: { loaderData: undefined, context: { queryClient } } },
   );
   const [attempt, setAttempt] = useState(0);
 
@@ -202,7 +208,8 @@ function RoutePage({ route }: { route: CompanionRoute }) {
     setState((current) => (current.status === "ready" ? current : { status: "loading" }));
     (async () => {
       try {
-        const context = (await route.beforeLoad?.({ location })) ?? {};
+        const extra = (await route.beforeLoad?.({ location })) ?? {};
+        const context = { queryClient, ...(extra as Record<string, unknown>) };
         const loaderData = await route.loader?.({ params, context });
         if (!active) return;
         applyHead(route.head, loaderData, params);
@@ -223,13 +230,7 @@ function RoutePage({ route }: { route: CompanionRoute }) {
 
   if (state.status === "loading") {
     const Pending = route.pendingComponent;
-    return Pending ? (
-      <Pending />
-    ) : (
-      <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">
-        Loading…
-      </div>
-    );
+    return Pending ? <Pending /> : <PageLoading />;
   }
   if (state.status === "redirect") {
     const from = location.pathname + location.search;
@@ -250,7 +251,60 @@ function RoutePage({ route }: { route: CompanionRoute }) {
   const Component = route.component ?? RROutlet;
   return (
     <RouteStateContext.Provider value={state.value}>
-      <Component />
+      <PageErrorBoundary resetKey={location.pathname} fallback={route.errorComponent}>
+        <Suspense fallback={<PageLoading />}>
+          <Component />
+        </Suspense>
+      </PageErrorBoundary>
     </RouteStateContext.Provider>
   );
+}
+
+function PageLoading() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">
+      Loading…
+    </div>
+  );
+}
+
+/** Keeps an error on one of these pages from blanking the whole site, as a route error would in TanStack Router. */
+class PageErrorBoundary extends ReactComponent<
+  { resetKey: string; fallback?: ComponentType<ErrorComponentProps>; children: ReactNode },
+  { error: Error | null; key: string }
+> {
+  state = { error: null as Error | null, key: this.props.resetKey };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  static getDerivedStateFromProps(
+    props: { resetKey: string },
+    state: { error: Error | null; key: string },
+  ) {
+    return props.resetKey !== state.key ? { error: null, key: props.resetKey } : null;
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("[companion page]", error, info.componentStack);
+  }
+
+  render() {
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    const Fallback = this.props.fallback;
+    const reset = () => this.setState({ error: null });
+    return Fallback ? (
+      <Fallback error={error} reset={reset} />
+    ) : (
+      <div className="mx-auto max-w-xl p-10 text-center">
+        <p className="font-medium">This page could not load.</p>
+        <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+        <button type="button" className="mt-4 text-sm underline" onClick={reset}>
+          Try again
+        </button>
+      </div>
+    );
+  }
 }
