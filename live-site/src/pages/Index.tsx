@@ -20,7 +20,7 @@ import { dbTripToDisplay, dbMemberToDisplay } from "@/lib/dataConverters";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
-import { useFormatFromEur } from "@/contexts/CurrencyContext";
+import { useCurrency, useFormatFromEur } from "@/contexts/CurrencyContext";
 import { useFreeTrips } from "@/hooks/useFreeTrips";
 import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
 import { MEMBERSHIP_PLANS } from "@/lib/plans";
@@ -31,7 +31,7 @@ const MOBILE_FEATURES = [
   { img: "/images/hd/airport-tile.webp", icon: Sparkles, title: "AI trip plans", line: "Day by day, in minutes", to: "/ai-trip-builder" },
   { img: "/images/hd/burj-tile.webp", icon: BedDouble, title: "Stays & flights", line: "Book in one place", to: "/accommodation" },
   { img: "/images/hd/halong-tile.webp", icon: Search, title: "Real trips", line: "By real travellers", to: "/search" },
-  { img: "/images/hd/streetfood-tile.webp", icon: HandHeart, title: "Local tourism", line: "Money stays local", to: "/community-tourism" },
+  { img: "/images/hd/streetfood-tile.webp", icon: HandHeart, title: "Local tourism", line: "Stays & tours by locals", to: "/community-tourism" },
   { img: "/images/hd/durban-tile.webp", icon: MessageCircle, title: "Ask experts", line: "Chat & groups", to: "/directory" },
   { img: "/images/hd/castle-tile.webp", icon: TrendingUp, title: "Earn from trips", line: "Share & get paid", to: "/trip/new" },
 ];
@@ -64,6 +64,7 @@ const Index = () => {
   const { user } = useAuth();
   const { isPaid } = useSubscriptionStatus();
   const fmtEur = useFormatFromEur();
+  const { convert, format } = useCurrency();
   const freeTrips = useFreeTrips();
   const freeCtaHref = user ? (isPaid || freeTrips.remaining > 0 ? "/ai-trip-builder" : "/subscription?plan=subscription") : "/register";
   const freeCtaLabel = user
@@ -83,6 +84,9 @@ const Index = () => {
     priority: costPerSlot,
     bundle: bundleCost,
     business: businessCost,
+    agent: agentCost,
+    agentCurrency,
+    agentOnSale,
     ready: pricesReady,
   } = useSubscriptionPackages();
   const [recentTeasers, setRecentTeasers] = useState<RecentTeaser[]>([]);
@@ -384,9 +388,9 @@ const Index = () => {
                           <div>
                             <h3 className="font-semibold text-foreground mb-1">Travel Consultancy</h3>
                             <p className="text-xs leading-relaxed">
-                              Offer paid consultancy services directly through your member profile. Set your hourly or
-                              per-trip rate, describe your areas of expertise, and let subscribers contact you for
-                              personalised travel advice. You control the pricing and scope of your services.
+                              Offer travel advice from your member profile. Set your rate per session and describe what
+                              you know. Members send you a request, and you agree the session and payment with them
+                              directly. TravelogueX takes no payment or fee.
                             </p>
                           </div>
 
@@ -441,15 +445,15 @@ const Index = () => {
             </div>
           </div>
 
-          {/* Quick access to the two live booking surfaces */}
-          <div className="hidden md:flex flex-col items-start gap-2.5 mb-6">
-            <Button asChild className="h-12 px-6 rounded-md font-body font-bold uppercase tracking-wide bg-accent text-accent-foreground hover:bg-gold-dark">
+          {/* Quick access to the two live booking surfaces (full width on phones) */}
+          <div className="flex flex-col items-stretch md:items-start gap-2 md:gap-2.5 mb-5 md:mb-6 max-w-md md:max-w-none">
+            <Button asChild className="h-11 md:h-12 px-4 md:px-6 rounded-md font-body font-bold uppercase tracking-wide text-xs md:text-sm bg-accent text-accent-foreground hover:bg-gold-dark">
               <Link to="/accommodation">
                 <BedDouble className="h-4 w-4 mr-2" />
                 Accommodation & More
               </Link>
             </Button>
-            <Button asChild className="h-12 px-6 rounded-md font-body font-bold uppercase tracking-wide bg-[#178A45] text-white hover:bg-[#13733A]">
+            <Button asChild className="h-11 md:h-12 px-4 md:px-6 rounded-md font-body font-bold uppercase tracking-wide text-xs md:text-sm bg-[#178A45] text-white hover:bg-[#13733A]">
               <Link to="/community-tourism">
                 <HandHeart className="h-4 w-4 mr-2" />
                 Find a community-based tourism
@@ -777,14 +781,20 @@ const Index = () => {
             </p>
             <h2 className="font-display text-2xl font-bold text-foreground mb-2">A plan for every portal</h2>
             <p className="hidden md:block text-sm text-muted-foreground font-body max-w-lg mx-auto">
-              Every new member gets 7 days free of the plan that matches their account type. After that, one
-              yearly payment, no auto-renewal.
+              Every new member gets 7 days free of the plan that matches their account type. After that, a yearly
+              payment (monthly for travel agents), with no auto-renewal.
             </p>
           </motion.div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
             {MEMBERSHIP_PLANS.map((plan, i) => {
               const Icon = plan.icon;
               const price = plan.id === "traveler" ? subscriptionCost : plan.id === "creator" ? bundleCost : businessCost;
+              const monthly = plan.billing === "month";
+              const priceText = !pricesReady
+                ? "…"
+                : monthly
+                  ? agentOnSale ? format(convert(agentCost, agentCurrency)) : "Coming soon"
+                  : fmtEur(price);
               const highlighted = plan.id === "creator";
               return (
                 <motion.div
@@ -820,10 +830,14 @@ const Index = () => {
                   </ul>
                   <div className="mb-4">
                     <p className="font-display text-2xl font-bold text-foreground">
-                      {pricesReady ? fmtEur(price) : "…"}
-                      <span className="text-sm font-normal text-muted-foreground">/year</span>
+                      {priceText}
+                      {(!monthly || agentOnSale) && (
+                        <span className="text-sm font-normal text-muted-foreground">{monthly ? "/month" : "/year"}</span>
+                      )}
                     </p>
-                    <p className="text-[10px] text-muted-foreground font-body">One-time annual payment · No auto-renewal</p>
+                    <p className="text-[10px] text-muted-foreground font-body">
+                      {monthly ? "Pay month by month · No auto-renewal" : "One-time annual payment · No auto-renewal"}
+                    </p>
                   </div>
                   <Link to={`/subscription?plan=${plan.tab}`}>
                     <Button
@@ -903,7 +917,7 @@ const Index = () => {
               {
                 img: "/images/castle.jpg",
                 title: "Discover authentic places",
-                desc: "Find community-based tourism projects and local experiences that put money straight into the hands of local people.",
+                desc: "Find community-based tourism projects, homestays and local experiences, and agree your stay with the host directly.",
                 quote: "Travel far enough, you meet yourself.",
                 cta: "Explore community tourism",
                 to: "/community-tourism",
@@ -1018,7 +1032,7 @@ const Index = () => {
               },
               {
                 title: "Monetise Your Travel Expertise",
-                desc: "Experienced travelers can offer paid consultancy services through their profile, set hourly or per-trip rates, and use priority listing to boost visibility. Combined with a strong shield rating and documented trip history, the platform helps turn travel knowledge into a credible, data-driven portfolio that attracts clients and subscribers.",
+                desc: "Experienced travelers can offer advice through their profile, set a rate per session that members pay them directly, and use priority listing to boost visibility. Combined with a strong shield rating and documented trip history, the platform helps turn travel knowledge into a credible, data-driven portfolio that attracts clients and subscribers.",
               },
               {
                 title: "AI-Powered Trip Builder",

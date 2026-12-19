@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Pencil, Save, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ExternalLink, Pencil, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,10 +18,15 @@ import { toast } from "@/hooks/use-toast";
 interface ProfileEditCardProps {
   member: any;
   onUpdated: (updated: any) => void;
+  /** Open straight in edit mode (the "Edit my profile" button). */
+  startEditing?: boolean;
 }
 
-const ProfileEditCard = ({ member, onUpdated }: ProfileEditCardProps) => {
-  const [editing, setEditing] = useState(false);
+const ProfileEditCard = ({ member, onUpdated, startEditing = false }: ProfileEditCardProps) => {
+  const [editing, setEditing] = useState(startEditing);
+  useEffect(() => {
+    if (startEditing) setEditing(true);
+  }, [startEditing]);
   const [saving, setSaving] = useState(false);
 
   const [fullName, setFullName] = useState(member.full_name || "");
@@ -115,9 +121,14 @@ const ProfileEditCard = ({ member, onUpdated }: ProfileEditCardProps) => {
       <div className="bg-card border border-border rounded-lg p-5 mb-8">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-display text-base font-semibold text-foreground">Profile Details</h2>
-          <Button variant="ghost" size="sm" onClick={() => setEditing(true)} className="text-xs font-body gap-1">
-            <Pencil className="h-3 w-3" /> Edit
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button asChild variant="ghost" size="sm" className="text-xs font-body gap-1">
+              <Link to={`/member/${member.id}`}><ExternalLink className="h-3 w-3" /> See public profile</Link>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setEditing(true)} className="text-xs font-body gap-1">
+              <Pencil className="h-3 w-3" /> Edit
+            </Button>
+          </div>
         </div>
 
         <div className="space-y-3">

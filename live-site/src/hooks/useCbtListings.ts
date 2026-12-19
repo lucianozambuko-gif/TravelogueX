@@ -1,6 +1,8 @@
 // Live (realtime) community-based tourism listings from Supabase.
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { listingColumns } from "@/lib/dbColumns";
 
 export type Tier = "free" | "featured" | "premium";
 
@@ -106,6 +108,8 @@ export function tierRank(t: Tier): number {
 }
 
 export function useCbtListings() {
+  const { user } = useAuth();
+  const signedIn = !!user;
   const [listings, setListings] = useState<CBTListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -116,7 +120,7 @@ export function useCbtListings() {
     const load = async () => {
       const { data, error } = await supabase
         .from("cbt_listings")
-        .select("*")
+        .select(listingColumns(signedIn))
         .eq("status", "published")
         .order("created_at", { ascending: false });
       if (!alive) return;
@@ -130,22 +134,11 @@ export function useCbtListings() {
 
     load();
 
-    const channel = supabase
-      .channel("cbt-listings-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "cbt_listings" },
-        () => {
-          load();
-        }
-      )
-      .subscribe();
-
+    // No live updates: they would send contact details to visitors who aren't signed in.
     return () => {
       alive = false;
-      supabase.removeChannel(channel);
     };
-  }, []);
+  }, [signedIn]);
 
   return { listings, loading, error };
 }

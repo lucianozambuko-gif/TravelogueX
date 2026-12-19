@@ -194,7 +194,7 @@ const AboutPage = () => {
               <li className="flex gap-2">
                 <span className="font-semibold text-foreground min-w-[6px]">•</span>
                 <span>
-                  Combined with <strong className="text-foreground">paid consultancy</strong>, priority listing helps
+                  Combined with <strong className="text-foreground">advice you offer to members</strong>, priority listing helps
                   you reach travellers actively searching for expertise in your specialised destinations and trip types.
                 </span>
               </li>
@@ -312,9 +312,9 @@ const AboutPage = () => {
               <div>
                 <h3 className="font-body text-sm font-semibold text-foreground">Travel Consultancy</h3>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Offer paid consultancy services directly through your member profile. Set your hourly or per-trip
-                  rate, describe your areas of expertise, and let subscribers contact you for personalised travel
-                  advice.
+                  Offer travel advice from your member profile. Set your rate per session and describe what you know.
+                  Members send you a request, and you agree the session and payment with them directly: TravelogueX
+                  takes no payment or fee.
                 </p>
               </div>
               <div>

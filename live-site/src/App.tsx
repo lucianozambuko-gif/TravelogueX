@@ -34,6 +34,7 @@ import CompanyPage from "./pages/CompanyPage";
 import ListingPage from "./pages/ListingPage";
 import PortalsPage from "./pages/PortalsPage";
 import GoPage from "./pages/GoPage";
+import OutLinkPage from "./pages/OutLinkPage";
 import NotFound from "./pages/NotFound";
 import NotFoundRoute from "./components/NotFoundRoute";
 import TravelpayoutsLoader from "./components/TravelpayoutsLoader";
@@ -78,6 +79,7 @@ const App = () => (
               <Route path="/about" element={<AboutPage />} />
               <Route path="/portals" element={<PortalsPage />} />
               <Route path="/go/:partner" element={<GoPage />} />
+              <Route path="/out/:id" element={<OutLinkPage />} />
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/partner-terms" element={<PartnerTermsPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />

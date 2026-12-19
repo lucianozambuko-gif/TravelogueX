@@ -1,16 +1,20 @@
 // One listing (for its own page) and the dates it's full.
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { listingColumns } from "@/lib/dbColumns";
 import { toListing, type CBTListing, type ListingRow } from "@/hooks/useCbtListings";
 import type { BusyRange } from "@/lib/listingEnquiries";
 
 /** A live listing, or the signed-in owner's own listing in any state. Null when not found. */
 export function useListing(id?: string) {
+  const { user } = useAuth();
+  const signedIn = !!user;
   return useQuery({
-    queryKey: ["listing", id ?? null],
+    queryKey: ["listing", id ?? null, signedIn],
     enabled: !!id,
     queryFn: async (): Promise<(CBTListing & { status: string }) | null> => {
-      const { data, error } = await (supabase.from("cbt_listings") as any).select("*").eq("id", id).maybeSingle();
+      const { data, error } = await (supabase.from("cbt_listings") as any).select(listingColumns(signedIn)).eq("id", id).maybeSingle();
       if (error) throw error;
       if (!data) return null;
       return { ...toListing(data as ListingRow), status: (data as { status: string }).status };

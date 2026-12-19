@@ -70,7 +70,7 @@ const NAV_ITEMS: { key: Section | "profile"; label: string; icon: any }[] = [
   { key: "creatorpayouts", label: "Creator Payouts", icon: Banknote },
   { key: "business", label: "Business Members", icon: BadgeCheck },
   { key: "listings", label: "Company Listings", icon: Store },
-  { key: "quotes", label: "Agent Deposits", icon: Receipt },
+  { key: "quotes", label: "Agent Quotes", icon: Receipt },
   { key: "support", label: "Support Inbox", icon: LifeBuoy },
   { key: "messages", label: "Chat", icon: Mail },
   { key: "packages", label: "Packages", icon: Package },
@@ -730,8 +730,9 @@ export default function AdminDashboard() {
                 <SelectContent className="bg-popover z-50">
                   <SelectItem value="premium">Plan 1: Traveler (premium)</SelectItem>
                   <SelectItem value="priority">Extra priority slot</SelectItem>
-                  <SelectItem value="bundle">Plan 2: Creator &amp; Agent (bundle)</SelectItem>
+                  <SelectItem value="bundle">Plan 2: Creator (bundle)</SelectItem>
                   <SelectItem value="business">Plan 3: Business</SelectItem>
+                  <SelectItem value="agent">Plan 4: Travel Agent, monthly (agent)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1562,7 +1563,8 @@ function EftSettingsSection({ userId, members, memberMap, formatDate }: { userId
     if (status === "approved") {
       const payment = eftPayments.find((p) => p.id === paymentId);
       if (payment) {
-        if (["premium", "bundle", "business"].includes(payment.package_type)) {
+        // For "agent" (monthly), the database sets the month's start and end.
+        if (["premium", "bundle", "business", "agent"].includes(payment.package_type)) {
           await (supabase.from("member_subscriptions") as any).insert({
             user_id: payment.user_id,
             member_id: payment.member_id,

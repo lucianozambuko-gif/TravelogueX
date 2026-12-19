@@ -4,6 +4,8 @@ export const TRAVELPAYOUTS_SCRIPT_SRC = "https://emrldtp.com/NjE0MTU4.js?t=61415
 const ACCOUNT_PREFIXES = [
   "/dashboard", "/admin", "/messages", "/login", "/register", "/reset-password",
   "/complete-profile", "/subscription", "/ai-trip", "/trip/new", "/dev/",
+  // Agents' own booking links: never let the partner script touch them.
+  "/out/",
 ];
 
 export function shouldLoadTravelpayouts(pathname: string): boolean {

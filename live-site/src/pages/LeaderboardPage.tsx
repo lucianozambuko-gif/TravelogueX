@@ -12,6 +12,8 @@ import AuthorLeaderboardList from "@/components/AuthorLeaderboardList";
 import { usePublicTrips } from "@/hooks/useTrips";
 import { usePublicMembers } from "@/hooks/useMembers";
 import { dbTripToDisplay, dbMemberToDisplay } from "@/lib/dataConverters";
+import { useLeaderboardRatings } from "@/hooks/useLeaderboardRatings";
+import { rankAuthors, rankTrips } from "@/lib/leaderboard";
 
 const LeaderboardPage = () => {
   const [mainTab, setMainTab] = useState("trips");
@@ -23,8 +25,19 @@ const LeaderboardPage = () => {
   const { data: dbTrips, isLoading: tripsLoading } = usePublicTrips();
   const { data: dbMembers, isLoading: membersLoading } = usePublicMembers();
 
-  const allTrips = useMemo(() => (dbTrips ?? []).map(dbTripToDisplay), [dbTrips]);
+  const { data: ratings } = useLeaderboardRatings();
+
+  const allTrips = useMemo(
+    () => (dbTrips ?? []).map((t) => ({ ...dbTripToDisplay(t), createdAt: t.created_at })),
+    [dbTrips],
+  );
   const allMembers = useMemo(() => (dbMembers ?? []).map(dbMemberToDisplay), [dbMembers]);
+  // Public trips per author, counted from the trips themselves.
+  const publicTripCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    allTrips.forEach((t) => t.memberId && m.set(t.memberId, (m.get(t.memberId) ?? 0) + 1));
+    return m;
+  }, [allTrips]);
 
   const allTripCountries = useMemo(() => {
     const set = new Set<string>();
@@ -58,8 +71,8 @@ const LeaderboardPage = () => {
     if (selectedClassification !== "all") {
       filtered = filtered.filter((t) => t.classifications.includes(selectedClassification));
     }
-    return filtered;
-  }, [allTrips, selectedCountry, selectedClassification]);
+    return rankTrips(filtered, ratings?.trips ?? new Map());
+  }, [allTrips, selectedCountry, selectedClassification, ratings]);
 
   const filteredAuthors = useMemo(() => {
     let filtered = allMembers;
@@ -69,15 +82,15 @@ const LeaderboardPage = () => {
     if (authorClassification !== "all") {
       filtered = filtered.filter((m) => m.classifications.includes(authorClassification));
     }
-    return [...filtered].sort((a, b) => b.tripCount - a.tripCount);
-  }, [allMembers, authorCountry, authorClassification]);
+    return rankAuthors(filtered, publicTripCounts, ratings?.members ?? new Map());
+  }, [allMembers, authorCountry, authorClassification, publicTripCounts, ratings]);
 
   const isLoading = tripsLoading || membersLoading;
 
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
-      <PageBanner image="/images/burj.jpg" title="Top travel storytellers" subtitle="The trips and authors our members rate most highly." />
+      <PageBanner image="/images/burj.jpg" title="Top travel storytellers" subtitle="The trips members rate highest, and the authors who share the most." />
 
       <div className="container py-8 flex-1">
         <div className="mb-8 pb-6 border-b border-border">
@@ -88,7 +101,7 @@ const LeaderboardPage = () => {
             <div>
               <h2 className="font-display text-2xl font-bold text-foreground">Leaderboard</h2>
               <p className="text-sm text-muted-foreground font-body">
-                Top trips and authors ranked by contributions.
+                Trips are ranked by members' star ratings. Authors are ranked by the trips they share, then their rating.
               </p>
             </div>
           </div>

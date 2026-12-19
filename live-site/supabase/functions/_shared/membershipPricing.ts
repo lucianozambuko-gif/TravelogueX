@@ -10,7 +10,7 @@
  */
 
 /** payment_type values that buy a membership plan or priority slots. */
-export const MEMBERSHIP_PAYMENT_TYPES = ["subscription", "priority", "bundle", "business"] as const;
+export const MEMBERSHIP_PAYMENT_TYPES = ["subscription", "priority", "bundle", "business", "agent"] as const;
 export type MembershipPaymentType = (typeof MEMBERSHIP_PAYMENT_TYPES)[number];
 
 export function isMembershipPaymentType(t: unknown): t is MembershipPaymentType {
@@ -23,10 +23,14 @@ export const INCLUDED_SLOTS: Record<MembershipPaymentType, number> = {
   priority: 0,
   bundle: 1,
   business: 3,
+  agent: 0,
 };
 
-/** Which subscription_packages.package_type holds each plan's own price. */
-const PACKAGE_FOR: Record<MembershipPaymentType, "premium" | "priority" | "bundle" | "business"> = {
+/** The monthly Travel Agent plan, priced in its own row's currency (see agentMonthlyPrice). */
+export const AGENT_PAYMENT_TYPE = "agent";
+
+/** Which subscription_packages.package_type holds each yearly plan's own price (EUR). */
+const PACKAGE_FOR: Record<Exclude<MembershipPaymentType, "agent">, "premium" | "priority" | "bundle" | "business"> = {
   subscription: "premium",
   priority: "priority",
   bundle: "bundle",
@@ -68,6 +72,7 @@ export function expectedEurTotal(
   slotCount: number,
   prices: PackagePrices,
 ): number | null {
+  if (paymentType === "agent") return null; // priced by agentMonthlyPrice()
   const count = Number.isFinite(slotCount) && slotCount > 0 ? Math.floor(slotCount) : 0;
   if (paymentType === "priority" && count < 1) return null;
 
@@ -82,6 +87,28 @@ export function expectedEurTotal(
   const slotPrice = prices.priority;
   if (slotPrice === undefined) return null;
   return base + extra * slotPrice;
+}
+
+/**
+ * The monthly Travel Agent plan's price, from its subscription_packages row
+ * (package_type "agent"). Null until the plan is on sale: the row must be
+ * active, priced above zero, and in ZAR or EUR.
+ */
+export function agentMonthlyPrice(
+  rows: Array<{ package_type: string; price: unknown; currency?: unknown; is_active?: unknown }> | null | undefined,
+): { amount: number; currency: "ZAR" | "EUR" } | null {
+  const row = (rows ?? []).find((r) => r.package_type === "agent" && r.is_active !== false);
+  if (!row) return null;
+  const amount = Number(row.price);
+  const currency = String(row.currency ?? "EUR").toUpperCase();
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  if (currency !== "ZAR" && currency !== "EUR") return null;
+  return { amount, currency };
+}
+
+/** A ZAR or EUR price in rand at the given rate. */
+export function priceInZar(price: { amount: number; currency: "ZAR" | "EUR" }, zarPerEur: number): number {
+  return toCents(price.currency === "ZAR" ? price.amount : price.amount * zarPerEur);
 }
 
 /** Round to cents. */

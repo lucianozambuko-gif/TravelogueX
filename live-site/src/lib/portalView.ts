@@ -50,12 +50,17 @@ export const PORTAL_PLAN_RANK: Record<string, number> = {
 
 /**
  * Dashboard sections a member doesn't get. Creator tools come with the blogger
- * and agent portals or Plan 2; company tools with the company portal or Plan 3.
+ * and agent portals or a rank-2 plan; company tools with the company portal or Plan 3;
+ * booking links with the agent portal.
  */
 export function hiddenSectionsFor(category: string, planRank: number): string[] {
   const hidden: string[] = [];
-  if (!(category === "travel_blogger" || category === "travel_agent" || planRank >= 2)) hidden.push("creator", "payouts");
-  if (!(category === "tourism_company" || planRank >= 3)) hidden.push("business", "listings");
+  // The wallet holds partner-programme earnings, so it goes with Creator Studio.
+  // (Members don't pay each other on TravelogueX, so there's nothing else to hold.)
+  if (!(category === "travel_blogger" || category === "travel_agent" || planRank >= 2)) hidden.push("creator", "payouts", "wallet");
+  // Every member can list stays, tours and offers (owner's choice, 19 Dec 2026); Business tools stay with Plan 3.
+  if (!(category === "tourism_company" || planRank >= 3)) hidden.push("business");
+  if (category !== "travel_agent") hidden.push("links");
   return hidden;
 }
 
@@ -63,7 +68,7 @@ export function hiddenSectionsFor(category: string, planRank: number): string[] 
 export const PORTAL_FEATURED_SECTIONS: Record<string, string[]> = {
   traveler: ["trips", "bookings", "consultancy"],
   travel_blogger: ["creator", "payouts", "groups"],
-  travel_agent: ["inquiries", "quotes", "consultancy"],
+  travel_agent: ["inquiries", "quotes", "links", "listings", "consultancy"],
   tourism_company: ["listings", "business", "groups"],
 };
 
@@ -75,7 +80,7 @@ export const PORTAL_ACTIONS: Record<string, PortalAction[]> = {
     { to: "/trip/new", icon: "plus", title: "Share a trip", text: "Add your route, costs, photos and tips.", highlight: true },
     { to: "/ai-trip-builder", icon: "sparkles", title: "Plan with AI", text: "Get a full travel plan in seconds." },
     { to: "/directory", icon: "search", title: "Find travellers", text: "Meet people who've been where you're going." },
-    { section: "consultancy", icon: "dollar", title: "Offer paid advice", text: "Earn from places you know well." },
+    { section: "consultancy", icon: "dollar", title: "Offer advice", text: "Travellers ask you, and pay you directly." },
     { section: "bookings", icon: "ticket", title: "My bookings", text: "Keep your tickets and confirmations together." },
     { section: "groups", icon: "users", title: "Messages & groups", text: "Chat with connections and join travel groups." },
   ],
@@ -84,15 +89,15 @@ export const PORTAL_ACTIONS: Record<string, PortalAction[]> = {
     { section: "payouts", icon: "banknote", title: "Partner payouts", text: "What you've earned and when it's paid." },
     { to: "/messages#groups", icon: "users", title: "Host a group chat", text: "Start a group for your followers." },
     { to: "/trip/new", icon: "plus", title: "Share a trip", text: "Post a trip your audience can follow." },
-    { section: "profile", icon: "user", title: "Your public profile", text: "Add your platforms and follower counts." },
+    { section: "creator", icon: "user", title: "Your platforms", text: "Add your social accounts and follower counts in Creator Studio." },
     { section: "groups", icon: "message", title: "Messages", text: "Answer followers who write to you." },
   ],
   travel_agent: [
     { section: "inquiries", icon: "message", title: "Trip enquiries", text: "Questions from travellers about your trips.", highlight: true },
-    { section: "quotes", icon: "receipt", title: "Quotes & deposits", text: "Send a quote and take a deposit." },
+    { section: "quotes", icon: "receipt", title: "Quotes", text: "Send a written quote. You arrange booking and payment directly." },
+    { section: "links", icon: "link", title: "Booking links", text: "Your own affiliate links, on your profile and quotes." },
     { to: "/trip/new", icon: "plus", title: "Share an organised trip", text: "Show a trip you run to travellers searching." },
-    { section: "subscription", icon: "crown", title: "Priority listing", text: "Appear at the top in your countries." },
-    { section: "consultancy", icon: "dollar", title: "Consultancy", text: "Paid planning sessions, paid into your wallet." },
+    { section: "subscription", icon: "crown", title: "Your monthly plan", text: "Renew each month and add priority listing." },
     { section: "groups", icon: "users", title: "Messages", text: "Every enquiry and answer in one place." },
   ],
   tourism_company: [
@@ -105,6 +110,18 @@ export const PORTAL_ACTIONS: Record<string, PortalAction[]> = {
   ],
 };
 
-export function portalActions(portal: string): PortalAction[] {
-  return PORTAL_ACTIONS[portal] ?? PORTAL_ACTIONS.traveler;
+export function portalActions(portal: string, opts: { creatorJoined?: boolean } = {}): PortalAction[] {
+  const actions = PORTAL_ACTIONS[portal] ?? PORTAL_ACTIONS.traveler;
+  // A blogger who hasn't joined the partner programme yet sees what joining unlocks,
+  // instead of cards that open onto a join form or an empty payouts page.
+  if (portal !== "travel_blogger" || opts.creatorJoined !== false) return actions;
+  return actions.map((a) =>
+    a.section === "creator" && a.title === "Creator Studio"
+      ? { ...a, title: "Join the partner programme", text: "Get your code and booking links, and a share of what your audience books." }
+      : a.section === "payouts"
+        ? { ...a, text: "Your earnings show here once you've joined the partner programme." }
+        : a.section === "creator"
+          ? { ...a, text: "Join the partner programme, then add your social accounts and follower counts." }
+          : a,
+  );
 }

@@ -189,7 +189,7 @@ const PortalsPage = () => {
             <li className="flex gap-2"><BadgeCheck className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Reach</strong> = your verified followers on every platform, plus {COMMUNITY_MEMBER_WEIGHT} for each member you bring onto TravelogueX (a member who joins is worth more than a passive follower).</span></li>
             <li className="flex gap-2"><TrendingUp className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Fair rule:</strong> you need both the reach and the income for a tier. A big following alone does not raise your share; it has to bring in bookings and members.</span></li>
             <li className="flex gap-2"><Handshake className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Co-branding +{COBRANDING_BONUS_PCT}%:</strong> show the TravelogueX Partner badge and link in your bio, and we feature you as a partner on your profile. Your share is never more than {MAX_SHARE_PCT}% in total.</span></li>
-            <li className="flex gap-2"><Users className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Members you bring</strong> earn you your share of their Premium and priority listing payments for {REFERRAL_EARNING_MONTHS} months.</span></li>
+            <li className="flex gap-2"><Users className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Members you bring</strong> earn you your share of their TravelogueX plan and priority listing payments for {REFERRAL_EARNING_MONTHS} months.</span></li>
           </ul>
 
           <div className="mt-6 rounded-xl border border-accent/30 bg-accent/5 p-4 text-sm font-body">

@@ -44,7 +44,7 @@ const PartnerTermsPage = () => {
         <div className="space-y-8 text-foreground/90 text-sm leading-relaxed">
           <Section n={1} title="Joining">
             <p>You join by reading the summary in Creator Studio, ticking the box to agree, and pressing Join. We record the date, the version of these terms and the summary you saw.</p>
-            <p>To join you need a TravelogueX member account with Plan 2 (Creator &amp; Agent), Plan 3 (Business) or an active free trial, and you must be at least 18. Each person may have one partner account.</p>
+            <p>To join you need a TravelogueX member account with Plan 2 (Creator), Plan 3 (Business), Plan 4 (Travel Agent) or an active free trial, and you must be at least 18. Each person may have one partner account.</p>
             <p>You take part as an independent partner. Joining does not make you an employee, agent or representative of TravelogueX, and you may not say that it does.</p>
           </Section>
 
@@ -57,7 +57,7 @@ const PartnerTermsPage = () => {
             <p>You earn a share of the commission TravelogueX receives:</p>
             <ul className="list-disc pl-6 space-y-1">
               <li>from bookings with our travel partners (flights, transfers, tours, tickets, eSIMs and others) made through your links, and</li>
-              <li>from Premium membership and priority listing payments made by members you brought to TravelogueX, for {REFERRAL_EARNING_MONTHS} months after they joined through you.</li>
+              <li>from TravelogueX plan and priority listing payments made by members you brought to TravelogueX, for {REFERRAL_EARNING_MONTHS} months after they joined through you.</li>
             </ul>
             <p>Your share depends on your tier. You reach a tier when both your reach and the income you brought in over the last 90 days meet its level:</p>
             <div className="overflow-x-auto rounded-lg border border-border">

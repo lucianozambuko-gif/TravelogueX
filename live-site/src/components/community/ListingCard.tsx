@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { ArrowUpRight, Building2, MapPin, Sparkles, Star, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { CBTListing } from "@/hooks/useCbtListings";
 import type { CompanyLink } from "@/hooks/useCompanyPages";
-import { categoryLabel, formatListingPrice, listingPath, offerIsLive } from "@/lib/companyListings";
+import { categoryLabel, formatListingPriceForVisitor, listingPath, offerIsLive } from "@/lib/companyListings";
 import { companyPagePath } from "@/lib/companyPages";
 import { countryName } from "@/lib/listingCountry";
 
@@ -21,7 +22,8 @@ const ListingCard = ({
   const country = countryName(listing.country);
   const isPremium = listing.tier === "premium";
   const isFeatured = listing.tier === "featured";
-  const price = formatListingPrice(listing.priceFrom, listing.priceCurrency, listing.priceUnit);
+  const { currency: visitorCurrency, convert, format: formatMoneyInVisitorCcy } = useCurrency();
+  const price = formatListingPriceForVisitor(listing.priceFrom, listing.priceCurrency, listing.priceUnit, visitorCurrency, convert, formatMoneyInVisitorCcy);
   const offer = offerIsLive(listing.offerText, listing.offerEnds);
   return (
     <article
@@ -43,7 +45,7 @@ const ListingCard = ({
         <div className="absolute left-3 top-3 flex gap-1">
           {isPremium && (
             <Badge className="border-0 bg-gold/90 text-accent-foreground">
-              <Sparkles className="mr-1 h-3 w-3" /> Premium
+              <Sparkles className="mr-1 h-3 w-3" /> Top pick
             </Badge>
           )}
           {isFeatured && (
