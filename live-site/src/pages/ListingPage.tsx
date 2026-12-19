@@ -242,8 +242,14 @@ const ListingPage = () => {
               <p className="text-xs text-muted-foreground">The host isn't taking enquiries through TravelogueX right now.</p>
             ) : null}
             <p className="text-xs text-muted-foreground">
-              Enquiries are free. You agree dates and payment with the host.
+              Enquiries are free. You agree dates and payment with the host directly; nothing is paid on TravelogueX.
             </p>
+            {!user && (
+              <p className="text-xs text-muted-foreground">
+                <Link to="/login" className="font-semibold text-accent hover:underline">Sign in</Link> to see the host's
+                email and phone.
+              </p>
+            )}
             {(listing.email || listing.phone || listing.website) && (
               <div className="space-y-2 border-t border-border pt-4 text-sm">
                 {listing.email && (

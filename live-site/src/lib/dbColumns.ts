@@ -11,6 +11,18 @@ export const MEMBER_COLUMNS =
   "consultancy_description, avatar_url, status, cities_visited, current_country, languages, profile_category, " +
   "category_consent, category_consent_at";
 
+/**
+ * Listing columns everyone may read. Email and phone are for signed-in members
+ * only (migration 20261219110000_listing_contacts_for_members.sql).
+ */
+export const LISTING_PUBLIC_COLUMNS =
+  "id, owner_id, name, country, city, description, address, image, tier, status, created_at, updated_at, " +
+  "category, website, submitted_at, reviewed_at, price_from, price_currency, price_unit, max_guests, min_nights, " +
+  "duration_label, inclusions, cancellation_policy, photos, offer_text, offer_ends, accepts_enquiries";
+
+/** What a listing query selects: contact details too when someone is signed in. */
+export const listingColumns = (signedIn: boolean) => (signedIn ? "*" : LISTING_PUBLIC_COLUMNS);
+
 export const TRIP_COLUMNS =
   "id, user_id, member_id, title, description, countries, locations, classifications, start_date, end_date, " +
   "total_days, total_cost, difficulty, transport, is_public, status, created_at, updated_at, is_organised, organised_info";

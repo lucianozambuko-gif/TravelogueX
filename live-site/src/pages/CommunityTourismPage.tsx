@@ -20,6 +20,7 @@ import { useCbtListings, tierRank, type CBTListing, type Tier } from "@/hooks/us
 import { regionForCountryName } from "@/lib/countryRegions";
 import ListingCard from "@/components/community/ListingCard";
 import { useCompanyPageLinks, type CompanyLink } from "@/hooks/useCompanyPages";
+import { categoryLabel } from "@/lib/companyListings";
 
 type TierFilter = "all" | Tier;
 
@@ -34,8 +35,23 @@ const CommunityTourismPage = () => {
   const [country, setCountry] = useState<string>("all");
   const [city, setCity] = useState<string>("all");
   const [tierFilter, setTierFilter] = useState<TierFilter>("all");
+  const [kind, setKind] = useState<string>("all");
 
   const regions = useMemo(() => groupByRegion(listings), [listings]);
+
+  // Types (homestay, tour, experience...) that have at least one listing.
+  const kinds = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const l of listings) counts[l.category] = (counts[l.category] ?? 0) + 1;
+    return Object.entries(counts).sort(([a], [b]) => categoryLabel(a).localeCompare(categoryLabel(b)));
+  }, [listings]);
+
+  // A region from the buttons or the menu starts a fresh country and city choice.
+  const pickRegion = (r: string) => {
+    setRegion(r);
+    setCountry("all");
+    setCity("all");
+  };
 
   // Countries and cities come from the listings themselves, so every option returns results.
   const countries = useMemo(() => {
@@ -63,6 +79,7 @@ const CommunityTourismPage = () => {
     setCountry("all");
     setCity("all");
     setTierFilter("all");
+    setKind("all");
   };
 
   const filtered = useMemo(() => {
@@ -70,18 +87,19 @@ const CommunityTourismPage = () => {
     return listings
       .filter((l) => {
         if (tierFilter !== "all" && l.tier !== tierFilter) return false;
+        if (kind !== "all" && l.category !== kind) return false;
         if (region !== "all" && countryRegion(l.country) !== region) return false;
         if (country !== "all" && countryName(l.country) !== country) return false;
         if (city !== "all" && l.city.trim().toLowerCase() !== city.toLowerCase()) return false;
         if (query) {
           const owner = l.ownerId ? companies[l.ownerId]?.name ?? "" : "";
-          const hay = `${l.name} ${l.description} ${l.city} ${countryName(l.country)} ${l.address ?? ""} ${owner}`.toLowerCase();
+          const hay = `${l.name} ${l.description} ${l.city} ${countryName(l.country)} ${l.address ?? ""} ${owner} ${categoryLabel(l.category)}`.toLowerCase();
           if (!hay.includes(query)) return false;
         }
         return true;
       })
       .sort((a, b) => tierRank(a.tier) - tierRank(b.tier) || b.createdAt - a.createdAt);
-  }, [listings, companies, q, region, country, city, tierFilter]);
+  }, [listings, companies, q, region, country, city, tierFilter, kind]);
 
   const premium = filtered.filter((l) => l.tier === "premium");
   const featured = filtered.filter((l) => l.tier === "featured");
@@ -108,12 +126,13 @@ const CommunityTourismPage = () => {
             Community-owned journeys, region by region.
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground font-body">
-            A live map of community-based tourism worldwide — sorted by visibility tier, grouped by
-            region. Every listing directs revenue back to the community that hosts it.
+            Homestays, tours and local experiences listed by TravelogueX members, region by region. Our
+            team checks every listing before it shows.
           </p>
 
-          <div className="mt-8 grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
-            <div className="relative">
+          {listings.length > 0 && (
+          <div className="mt-8 grid grid-cols-2 gap-3 rounded-2xl border border-border bg-card p-3 sm:p-4 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr_1fr]">
+            <div className="relative col-span-2 lg:col-span-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={q}
@@ -124,12 +143,21 @@ const CommunityTourismPage = () => {
               />
             </div>
             <select
+              value={kind}
+              onChange={(e) => setKind(e.target.value)}
+              aria-label="Type"
+              className="h-11 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="all">All types</option>
+              {kinds.map(([id, count]) => (
+                <option key={id} value={id}>
+                  {categoryLabel(id)} ({count})
+                </option>
+              ))}
+            </select>
+            <select
               value={region}
-              onChange={(e) => {
-                setRegion(e.target.value);
-                setCountry("all");
-                setCity("all");
-              }}
+              onChange={(e) => pickRegion(e.target.value)}
               aria-label="Region"
               className="h-11 rounded-md border border-input bg-background px-3 text-sm"
             >
@@ -176,7 +204,7 @@ const CommunityTourismPage = () => {
               value={tierFilter}
               aria-label="Listing tier"
               onChange={(e) => setTierFilter(e.target.value as TierFilter)}
-              className="h-11 rounded-md border border-input bg-background px-3 text-sm"
+              className="col-span-2 h-11 rounded-md border border-input bg-background px-3 text-sm lg:col-span-1"
             >
               <option value="all">All tiers</option>
               <option value="premium">Top picks only</option>
@@ -184,12 +212,13 @@ const CommunityTourismPage = () => {
               <option value="free">Community listings</option>
             </select>
           </div>
+          )}
           {!loading && listings.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               <span>
                 {filtered.length} of {listings.length} project{listings.length === 1 ? "" : "s"} shown
               </span>
-              {(q || region !== "all" || country !== "all" || city !== "all" || tierFilter !== "all") && (
+              {(q || region !== "all" || country !== "all" || city !== "all" || tierFilter !== "all" || kind !== "all") && (
                 <button onClick={resetFilters} className="font-semibold text-accent hover:underline">
                   Clear filters
                 </button>
@@ -215,8 +244,8 @@ const CommunityTourismPage = () => {
                 you, guide you and cook for you, and they decide how it is done.
               </p>
               <p>
-                The money you spend stays in the village, township or cooperative. It pays for jobs,
-                schools and the protection of nature and culture.
+                When a community runs the project itself, more of what you spend stays local and pays for
+                jobs, schools and the protection of nature and culture. Ask the host how their project works.
               </p>
               <p>
                 For travellers it means real encounters: homestays, local food, crafts and guided walks
@@ -228,13 +257,14 @@ const CommunityTourismPage = () => {
         </section>
 
         {/* Region chips */}
+        {listings.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               <Globe2 className="mr-1 inline h-3.5 w-3.5" /> Explore by region
             </span>
             <button
-              onClick={() => setRegion("all")}
+              onClick={() => pickRegion("all")}
               className={`rounded-full border px-3 py-1 text-xs font-medium ${
                 region === "all"
                   ? "border-accent bg-accent/10 text-accent"
@@ -248,7 +278,7 @@ const CommunityTourismPage = () => {
               .map((r) => (
                 <button
                   key={r}
-                  onClick={() => setRegion(r)}
+                  onClick={() => pickRegion(r)}
                   className={`rounded-full border px-3 py-1 text-xs font-medium ${
                     region === r
                       ? "border-accent bg-accent/10 text-accent"
@@ -260,6 +290,7 @@ const CommunityTourismPage = () => {
               ))}
           </div>
         </section>
+        )}
 
         {/* Accommodation cross-link */}
         <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
@@ -320,11 +351,8 @@ const CommunityTourismPage = () => {
           <section className="mx-auto max-w-3xl px-4 py-16 text-center">
             <p className="font-medium">No community projects are listed yet.</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              We're adding village cooperatives, women-led ventures and local operators. Run one? Add it from your dashboard and our team will check it.
+              Homestays, tours and local experiences will show here once our team has checked them.
             </p>
-            <Button asChild variant="outline" className="mt-4 rounded-full">
-              <Link to="/dashboard?section=listings">List your project</Link>
-            </Button>
           </section>
         )}
 

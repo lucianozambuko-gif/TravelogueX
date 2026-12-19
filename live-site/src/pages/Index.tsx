@@ -31,7 +31,7 @@ const MOBILE_FEATURES = [
   { img: "/images/hd/airport-tile.webp", icon: Sparkles, title: "AI trip plans", line: "Day by day, in minutes", to: "/ai-trip-builder" },
   { img: "/images/hd/burj-tile.webp", icon: BedDouble, title: "Stays & flights", line: "Book in one place", to: "/accommodation" },
   { img: "/images/hd/halong-tile.webp", icon: Search, title: "Real trips", line: "By real travellers", to: "/search" },
-  { img: "/images/hd/streetfood-tile.webp", icon: HandHeart, title: "Local tourism", line: "Money stays local", to: "/community-tourism" },
+  { img: "/images/hd/streetfood-tile.webp", icon: HandHeart, title: "Local tourism", line: "Stays & tours by locals", to: "/community-tourism" },
   { img: "/images/hd/durban-tile.webp", icon: MessageCircle, title: "Ask experts", line: "Chat & groups", to: "/directory" },
   { img: "/images/hd/castle-tile.webp", icon: TrendingUp, title: "Earn from trips", line: "Share & get paid", to: "/trip/new" },
 ];
@@ -917,7 +917,7 @@ const Index = () => {
               {
                 img: "/images/castle.jpg",
                 title: "Discover authentic places",
-                desc: "Find community-based tourism projects and local experiences that put money straight into the hands of local people.",
+                desc: "Find community-based tourism projects, homestays and local experiences, and agree your stay with the host directly.",
                 quote: "Travel far enough, you meet yourself.",
                 cta: "Explore community tourism",
                 to: "/community-tourism",
