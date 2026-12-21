@@ -90,7 +90,8 @@ const EnquiryDialog = ({ listingId, listingName, category, maxGuests, minNights,
         <DialogHeader>
           <DialogTitle>Enquire about {listingName}</DialogTitle>
           <DialogDescription>
-            Send your dates to the host. Nothing is booked or paid yet: they'll reply in your Messages.
+            Send your dates to the host. They'll reply in your Messages. Nothing is booked or paid on TravelogueX: you
+            agree the booking and payment with the host directly.
           </DialogDescription>
         </DialogHeader>
 

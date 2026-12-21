@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Check, Star, CreditCard, Plus, Trash2, Users, Landmark, Upload, Clock, ArrowLeft } from "lucide-react";
+import { Check, Star, CreditCard, Plus, Trash2, Users, Landmark, Upload, Clock, ArrowLeft, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -21,7 +21,7 @@ import ClassificationPicker from "@/components/ClassificationPicker";
 import CountryPicker from "@/components/CountryPicker";
 import PackageUpgradeConfirmDialog, { type UpgradeLineItem } from "@/components/PackageUpgradeConfirmDialog";
 import { useCurrency } from "@/contexts/CurrencyContext";
-import { MEMBERSHIP_PLANS, getPlan, planTotal, type MembershipPlan } from "@/lib/plans";
+import { MEMBERSHIP_PLANS, getPlan, planForPortal, planTotal, type MembershipPlan } from "@/lib/plans";
 import { formatDay } from "@/lib/formatDay";
 
 const AVAILABLE_COUNTRIES = [
@@ -41,10 +41,10 @@ interface Slot {
   classifications: string[];
 }
 
-// Tabs: the three plans (Traveler, Creator & Agent, Business) plus the
+// Tabs: the plans (Traveler, Creator, Business, monthly Travel Agent) plus the
 // "priority" add-on for extra slots. Old ?plan=subscription|priority|both
 // deep links keep working.
-const VALID_PLANS = ["subscription", "both", "business", "priority"] as const;
+const VALID_PLANS = ["subscription", "both", "agent", "business", "priority"] as const;
 type PlanTab = (typeof VALID_PLANS)[number];
 
 const SubscriptionPage = () => {
@@ -92,8 +92,26 @@ const SubscriptionPage = () => {
     priority: costPerSlot,
     bundle: bundleCost,
     business: businessCost,
+    agent: agentCost,
+    agentCurrency,
+    agentOnSale,
     ready: packagesReady,
   } = useSubscriptionPackages();
+  // The monthly Travel Agent plan has its own currency (usually ZAR).
+  const agentPrice = (amount: number) => (packagesReady ? format(convert(amount, agentCurrency)) : "…");
+
+  // Which portal the signed-in member has: the Travel Agent plan is only for Travel Agents.
+  const [myPortal, setMyPortal] = useState<string | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("members").select("profile_category").eq("user_id", user.id).maybeSingle()
+      .then(({ data }) => setMyPortal((data as { profile_category?: string } | null)?.profile_category ?? null));
+  }, [user]);
+  // With no ?plan= in the address, open on the plan that fits the member's portal.
+  useEffect(() => {
+    if (!myPortal || searchParams.get("plan")) return;
+    setActivePlan(planForPortal(myPortal).tab);
+  }, [myPortal, searchParams]);
 
   const SUBSCRIPTION_COST = subscriptionCost;
   const COST_PER_SLOT = costPerSlot;
@@ -112,7 +130,7 @@ const SubscriptionPage = () => {
   const [isProcessingPriority, setIsProcessingPriority] = useState(false);
   const [isPriorityActive, setIsPriorityActive] = useState(false);
 
-  // Plans 2 and 3 (Creator & Agent, Business) include priority slots, so
+  // Plans 2 and 3 (Creator, Business) include priority slots, so
   // each keeps its own slot picker. Business starts with its 3 included slots.
   const emptySlot = (): Slot => ({ countries: [], classifications: [] });
   const [isProcessingBoth, setIsProcessingBoth] = useState(false);
@@ -129,7 +147,9 @@ const SubscriptionPage = () => {
   // the dialog can render an accurate breakdown + immediate-vs-renewal
   // explanation regardless of which tab the user came from.
   interface PendingConfirm {
-    planType: "subscription" | "priority" | "bundle" | "business";
+    planType: "subscription" | "priority" | "bundle" | "business" | "agent";
+    period?: "year" | "month";
+    amountCurrency?: string;
     planName: string;
     lineItems: UpgradeLineItem[];
     total: number;
@@ -139,9 +159,10 @@ const SubscriptionPage = () => {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const nextBillingDate = useMemo(() => {
     const d = new Date();
-    d.setFullYear(d.getFullYear() + 1);
+    if (pendingConfirm?.period === "month") d.setDate(d.getDate() + 30);
+    else d.setFullYear(d.getFullYear() + 1);
     return d;
-  }, [confirmOpen]);
+  }, [confirmOpen, pendingConfirm?.period]);
 
   // EFT state
   const [eftEnabled, setEftEnabled] = useState(false);
@@ -149,6 +170,7 @@ const SubscriptionPage = () => {
   const [eftDialogOpen, setEftDialogOpen] = useState(false);
   const [eftPaymentType, setEftPaymentType] = useState("");
   const [eftAmount, setEftAmount] = useState(0);
+  const [eftAmountCurrency, setEftAmountCurrency] = useState("EUR");
   const [eftItemName, setEftItemName] = useState("");
   const [eftSlots, setEftSlots] = useState<Slot[] | null>(null);
   const [eftReference, setEftReference] = useState("");
@@ -180,7 +202,7 @@ const SubscriptionPage = () => {
     });
   }, [user]);
 
-  const openEftDialog = (paymentType: string, amount: number, itemName: string, paymentSlots?: Slot[]) => {
+  const openEftDialog = (paymentType: string, amount: number, itemName: string, paymentSlots?: Slot[], amountCurrency = "EUR") => {
     if (!packagesReady) {
       toast({ title: "Prices are still loading", description: "Please wait a moment and try again.", variant: "destructive" });
       return;
@@ -191,6 +213,7 @@ const SubscriptionPage = () => {
     }
     setEftPaymentType(paymentType);
     setEftAmount(amount);
+    setEftAmountCurrency(amountCurrency);
     setEftItemName(itemName);
     setEftSlots(paymentSlots || null);
     setEftReference("");
@@ -235,8 +258,8 @@ const SubscriptionPage = () => {
     }
 
     // Store EFT request in the visitor's active currency (converted from the
-    // EUR list price). Admin sees what the visitor actually transferred.
-    const userCurrencyAmount = Number(convert(eftAmount, "EUR").toFixed(2));
+    // list price). Admin sees what the visitor actually transferred.
+    const userCurrencyAmount = Number(convert(eftAmount, eftAmountCurrency).toFixed(2));
     const { error } = await (supabase.from("eft_payments") as any).insert({
       user_id: user.id,
       member_id: memberData.id,
@@ -293,7 +316,13 @@ const SubscriptionPage = () => {
     setSlots((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const initiatePayFastPayment = async (paymentType: string, amount: number, itemName: string, paymentSlots?: Slot[]) => {
+  const initiatePayFastPayment = async (
+    paymentType: string,
+    amount: number,
+    itemName: string,
+    paymentSlots?: Slot[],
+    amountCurrency = "EUR",
+  ) => {
     if (!packagesReady) {
       toast({ title: "Prices are still loading", description: "Please wait a moment and try again.", variant: "destructive" });
       return;
@@ -320,7 +349,7 @@ const SubscriptionPage = () => {
       // PayFast is a ZAR-only merchant. We convert the EUR list price to its
       // ZAR equivalent at live rates. For plans and priority slots this is
       // only a hint: payfast-payment prices them itself from the database.
-      const zarAmount = Number(toZar(amount, "EUR").toFixed(2));
+      const zarAmount = Number(toZar(amount, amountCurrency).toFixed(2));
       const { data, error } = await supabase.functions.invoke("payfast-payment", {
         body: {
           paymentType,
@@ -414,6 +443,121 @@ const SubscriptionPage = () => {
         setIsProcessingPriority(false);
       },
     });
+  };
+
+  /** Checkout for the monthly Travel Agent plan (package "agent"). */
+  const handleAgentPayment = () => {
+    if (!agentOnSale) return;
+    openConfirm({
+      planType: "agent",
+      period: "month",
+      amountCurrency: agentCurrency,
+      planName: "Travel Agent (monthly)",
+      lineItems: [
+        {
+          label: "Travel Agent plan — 1 month",
+          amount: agentCost,
+          detail: "Organised trips, enquiries, quotes and your own booking links",
+        },
+      ],
+      total: agentCost,
+      onProceed: async () => {
+        setIsProcessingBoth(true);
+        await initiatePayFastPayment("agent", agentCost, "Travel Agent Plan — 1 Month", undefined, agentCurrency);
+        setIsProcessingBoth(false);
+      },
+    });
+  };
+
+  const renderAgentPlan = () => {
+    const plan = getPlan("agent");
+    const notAgent = !!myPortal && myPortal !== "travel_agent";
+    const agentSub = existingSub?.plan === "agent" && existingSub?.expires_at ? new Date(existingSub.expires_at) : null;
+    return (
+      <div className="space-y-6">
+        <div className="bg-card border-2 border-accent/30 rounded-lg p-6">
+          <div className="flex items-center gap-2 mb-1">
+            <Briefcase className="h-5 w-5 text-accent" />
+            <span className="font-display text-lg font-semibold text-foreground">Plan {plan.number}: {plan.name}</span>
+          </div>
+          <p className="text-sm text-muted-foreground font-body mb-4">
+            {plan.forWho}. {plan.summary}
+          </p>
+
+          <div className="text-center p-4 bg-secondary/50 rounded-lg mb-4">
+            <p className="font-display text-3xl font-bold text-foreground">
+              {agentOnSale ? agentPrice(agentCost) : packagesReady ? "Coming soon" : "…"}
+            </p>
+            <p className="text-xs text-muted-foreground font-body">
+              {agentOnSale ? "/month · Pay month by month · No auto-renewal" : "The monthly price will be published here shortly."}
+            </p>
+          </div>
+
+          <ul className="text-xs text-muted-foreground font-body space-y-1.5 mb-4">
+            {plan.features.map((f) => (
+              <li key={f} className="flex items-start gap-2">
+                <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
+                {f}
+              </li>
+            ))}
+          </ul>
+          <p className="text-[11px] text-muted-foreground font-body mb-4">
+            TravelogueX doesn't sell flights, stays or tours and takes no deposits. Your quotes are offers between you
+            and your client, who book and pay as you agree. Need a top spot in search? Add priority slots any time.
+          </p>
+          <p className="text-[11px] text-foreground font-body mb-4 rounded-md border border-border p-2.5">
+            <span className="font-semibold">Free Starter plan:</span> every Travel Agent account keeps its profile in
+            the directory, receives enquiries, and can send 3 quotes a month with up to 3 booking links, without paying.
+          </p>
+
+          {agentSub && agentSub > new Date() && (
+            <p className="text-xs font-body text-foreground bg-accent/10 border border-accent/30 rounded-md p-2.5 mb-4">
+              Your current month runs until {formatDay(agentSub.toISOString())}. Paying now adds the next month after that.
+            </p>
+          )}
+          {notAgent && (
+            <p className="text-xs font-body text-foreground bg-muted rounded-md p-2.5 mb-4">
+              This plan is for Travel Agent accounts. Your account is a different portal, so choose the plan for your portal.
+            </p>
+          )}
+
+          {eftEnabled && agentOnSale && !notAgent && (
+            <p className="text-xs font-body font-semibold uppercase tracking-wider text-muted-foreground text-center mb-2">
+              Choose your payment method
+            </p>
+          )}
+          <Button
+            onClick={handleAgentPayment}
+            disabled={isProcessingBoth || !agentOnSale || notAgent}
+            className="w-full bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm h-11"
+          >
+            {isProcessingBoth ? (
+              "Processing payment..."
+            ) : (
+              <>
+                <CreditCard className="h-4 w-4 mr-2" />
+                {agentOnSale ? `Pay ${agentPrice(agentCost)} for one month with PayFast` : "Not on sale yet"}
+              </>
+            )}
+          </Button>
+          {eftEnabled && agentOnSale && !notAgent && (
+            <>
+              <Button
+                variant="outline"
+                onClick={() => openEftDialog("agent", agentCost, "Travel Agent Plan — 1 Month", undefined, agentCurrency)}
+                className="w-full font-body text-sm h-11 mt-2 border-accent/30"
+              >
+                <Landmark className="h-4 w-4 mr-2" />
+                Pay {agentPrice(agentCost)} via EFT
+              </Button>
+              <p className="text-[11px] text-accent font-body text-center mt-2">
+                EFT: you'll need to upload proof of payment on the next step.
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+    );
   };
 
   const planPrice = (plan: MembershipPlan) => (plan.id === "business" ? businessCost : bundleCost);
@@ -717,9 +861,9 @@ const SubscriptionPage = () => {
               Choose the plan that fits your portal
             </h1>
             <p className="text-sm text-muted-foreground font-body max-w-md mx-auto">
-              Plan 1 for travellers, Plan 2 for travel bloggers and new travel agents, Plan 3 for tourism companies
-              and agencies who want our help with marketing. New members get 7 days free; after that, one yearly
-              payment, no auto-renewal.
+              Plan 1 for travellers, Plan 2 for travel bloggers, Plan 3 for tourism companies and agencies who want our
+              help with marketing, and Plan 4 for travel agents, paid monthly. New members get 7 days free. No plan
+              renews by itself.
             </p>
           </div>
 
@@ -734,7 +878,7 @@ const SubscriptionPage = () => {
                 <ArrowLeft className="h-3.5 w-3.5" /> Back to the plans
               </button>
             ) : (
-              <TabsList className="grid w-full grid-cols-3 mb-2 h-auto">
+              <TabsList className="grid w-full grid-cols-4 mb-2 h-auto">
                 {MEMBERSHIP_PLANS.map((plan) => {
                   const Icon = plan.icon;
                   return (
@@ -1058,6 +1202,8 @@ const SubscriptionPage = () => {
             {/* ─── BOTH TAB ─── */}
             <TabsContent value="both">{renderPlanWithSlots(getPlan("creator"))}</TabsContent>
 
+            <TabsContent value="agent">{renderAgentPlan()}</TabsContent>
+
             <TabsContent value="business">{renderPlanWithSlots(getPlan("business"))}</TabsContent>
           </Tabs>
 
@@ -1072,21 +1218,25 @@ const SubscriptionPage = () => {
                 <h2 className="font-display text-lg font-semibold text-foreground">What does a plan unlock?</h2>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed font-body mb-4">
-                Every plan is a yearly membership that unlocks full access to TravelogueX's content and communication features. Plan 1: Traveler is the simplest; Plans 2 and 3 add priority listing slots and tools for creators, agents and tourism companies.
+                Every plan unlocks full access to TravelogueX's content and communication features. Plans 1 to 3 are yearly; Plan 4: Travel Agent is paid month by month. Plan 1: Traveler is the simplest; Plans 2 and 3 add priority listing slots and tools for creators and tourism companies, and Plan 4 adds the travel agent tools.
               </p>
               <h3 className="font-body text-sm font-semibold text-foreground mb-2">What You Get</h3>
               <ul className="space-y-2 text-sm text-muted-foreground font-body mb-4">
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span><strong className="text-foreground">Full member profiles</strong> — Access complete profiles including contact details, travel history, and consultancy information.</span>
+                  <span><strong className="text-foreground">Full member profiles</strong> — See members' contact details, so you can reach trip authors and advisers outside TravelogueX too.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span><strong className="text-foreground">Detailed itineraries</strong> — View complete day-by-day breakdowns, accommodations, costs, and logistics for every documented trip.</span>
+                  <span><strong className="text-foreground">Detailed itineraries</strong> — Open the full day-by-day plan of every shared trip: where to stay, what to do and how to get around.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span><strong className="text-foreground">Travel maps</strong> — Explore interactive maps showing routes and destinations for each trip.</span>
+                  <span><strong className="text-foreground">Unlimited AI trip plans</strong> — Build as many full plans as you like with the AI Trip Builder. Without a plan you get 2.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-semibold text-foreground min-w-[6px]">•</span>
+                  <span><strong className="text-foreground">Travel groups</strong> — Create and post in community travel groups.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
@@ -1098,6 +1248,10 @@ const SubscriptionPage = () => {
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
                   <span>Plan 1 costs <strong className="text-foreground">{eur(SUBSCRIPTION_COST)}/year</strong> — a single annual payment with <strong className="text-foreground">no auto-renewal</strong>.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-semibold text-foreground min-w-[6px]">•</span>
+                  <span>Plan 4: Travel Agent costs <strong className="text-foreground">{agentOnSale ? `${agentPrice(agentCost)}/month` : "…"}</strong>, paid one month at a time with <strong className="text-foreground">no auto-renewal</strong>. Travel Agents who don't pay keep the free Starter plan.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
@@ -1183,7 +1337,7 @@ const SubscriptionPage = () => {
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span>Completely <strong className="text-foreground">independent</strong> from subscription — you can boost your trips without being a subscriber.</span>
+                  <span><strong className="text-foreground">With or without a plan</strong>: anyone can buy slots. Plan 2: Creator includes 1 slot and Plan 3: Business includes 3.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
@@ -1303,6 +1457,8 @@ const SubscriptionPage = () => {
             if (!open) setPendingConfirm(null);
           }}
           planType={pendingConfirm.planType}
+          period={pendingConfirm.period ?? "year"}
+          amountCurrency={pendingConfirm.amountCurrency ?? "EUR"}
           planName={pendingConfirm.planName}
           lineItems={pendingConfirm.lineItems}
           total={pendingConfirm.total}

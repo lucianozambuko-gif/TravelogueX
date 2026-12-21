@@ -2,9 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
-/** Plans in order: premium = Plan 1 Traveler, bundle = Plan 2 Creator & Agent, business = Plan 3 Business. */
-export type PlanKey = "premium" | "bundle" | "business";
-export const PLAN_RANK: Record<PlanKey, number> = { premium: 1, bundle: 2, business: 3 };
+/**
+ * Plans by rank: premium = Traveler (1), bundle = Creator and agent = monthly
+ * Travel Agent (2), business = Business (3). my_plan() answers by rank, so it
+ * says "bundle" for rank 2; my_trial_status() names "agent" for Travel Agents.
+ */
+export type PlanKey = "premium" | "bundle" | "agent" | "business";
+export const PLAN_RANK: Record<PlanKey, number> = { premium: 1, bundle: 2, agent: 2, business: 3 };
 
 const rpc = async <T,>(fn: string, args?: Record<string, unknown>): Promise<T> => {
   const { data, error } = await (supabase.rpc as any)(fn, args);
@@ -14,7 +18,7 @@ const rpc = async <T,>(fn: string, args?: Record<string, unknown>): Promise<T> =
 
 /**
  * The signed-in member's effective plan (bought, or their portal's plan during the free week).
- * rank: 0 none, 1 Traveler, 2 Creator & Agent, 3 Business.
+ * rank: 0 none, 1 Traveler, 2 Creator or Travel Agent, 3 Business.
  */
 export function useMyPlan() {
   const { user } = useAuth();

@@ -107,7 +107,7 @@ const rowToDraft = (r: ListingRow): ListingDraft => ({
   acceptsEnquiries: r.accepts_enquiries !== false,
 });
 
-/** Tourism companies: add, edit and hide their community tourism listings. Admins approve each one. */
+/** Any member: add, edit and hide their community tourism listings. Admins approve each one. */
 const CompanyListingsTab = () => {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -180,15 +180,12 @@ const CompanyListingsTab = () => {
       <Card className="font-body">
         <CardContent className="p-6">
           <Building2 className="h-6 w-6 text-accent" />
-          <p className="mt-2 font-semibold text-foreground">Listings are for tourism companies</p>
+          <p className="mt-2 font-semibold text-foreground">Finish your profile to add listings</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Tour operators, community projects, guesthouses and local hosts list here. You can add listings with a Tourism
-            Company account or the Business plan. If your account type is wrong, ask our team to change it.
+            Every member can list stays, tours and offers here for free, once their member profile is set up. If you think
+            this is a mistake, ask our team.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link to="/subscription?plan=business">
-              <Button className="bg-accent text-accent-foreground hover:bg-gold-dark">See the Business plan</Button>
-            </Link>
             <Link to="/dashboard?section=support">
               <Button variant="outline">Contact support</Button>
             </Link>

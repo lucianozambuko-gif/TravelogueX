@@ -22,7 +22,11 @@ interface PackageUpgradeConfirmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Plan being purchased — drives copy for "what changes immediately". */
-  planType: "subscription" | "priority" | "bundle" | "business";
+  planType: "subscription" | "priority" | "bundle" | "business" | "agent";
+  /** How long one payment lasts (the monthly Travel Agent plan is "month"). */
+  period?: "year" | "month";
+  /** Currency the line items are priced in (EUR for the yearly plans). */
+  amountCurrency?: string;
   /** Human-readable plan name displayed in the header. */
   planName: string;
   /** Currency symbol prefix (the platform charges in EUR by default). */
@@ -75,16 +79,20 @@ export const PackageUpgradeConfirmDialog = ({
   currentExpiresAt,
   onConfirm,
   isProcessing = false,
+  period = "year",
+  amountCurrency = "EUR",
 }: PackageUpgradeConfirmDialogProps) => {
   const { convert, format } = useCurrency();
-  // Line item amounts arrive in EUR (the platform's base currency); render
-  // them in the visitor's active currency.
-  const showEur = (amount: number) => format(convert(amount, "EUR"));
+  // Line item amounts arrive in EUR (the platform's base currency) or the
+  // package's own currency; render them in the visitor's active currency.
+  const showEur = (amount: number) => format(convert(amount, amountCurrency));
+  const monthly = period === "month";
+  const term = monthly ? "month" : "full year";
   const today = startsAt ?? new Date();
   const remainingDays = currentExpiresAt ? daysBetween(today, currentExpiresAt) : 0;
 
   const immediateChanges: { label: string; description: string }[] = [];
-  if (planType === "subscription" || planType === "bundle" || planType === "business") {
+  if (planType === "subscription" || planType === "bundle" || planType === "business" || planType === "agent") {
     immediateChanges.push({
       label: "Premium membership unlocked",
       description:
@@ -105,6 +113,13 @@ export const PackageUpgradeConfirmDialog = ({
         "Our team contacts you to plan your homepage and social media features. You can add your company listings from your dashboard straight away.",
     });
   }
+  if (planType === "agent") {
+    immediateChanges.push({
+      label: "Travel agent tools on",
+      description:
+        "Organised trips, enquiries, quotes and your own booking links work for the month you pay for. If you pay before your current month ends, the new month starts when it ends.",
+    });
+  }
   if (planType === "bundle") {
     immediateChanges.push({
       label: "Bundle discount applied",
@@ -122,7 +137,7 @@ export const PackageUpgradeConfirmDialog = ({
     {
       label: "Price subject to change at renewal",
       description:
-        "Your renewal price will reflect the prevailing rates at that time. Today's checkout locks in the current price for the full year.",
+        `Your renewal price will reflect the prevailing rates at that time. Today's checkout locks in the current price for the ${term}.`,
     },
     {
       label: "Plan changes apply only at renewal",
@@ -163,7 +178,7 @@ export const PackageUpgradeConfirmDialog = ({
                   {formatDate(nextBillingDate)}
                 </span>{" "}
                 — the unused days from your current plan are not lost; they're
-                effectively rolled into the new 12-month term.
+                effectively rolled into the new {monthly ? "month" : "12-month term"}.
               </p>
             </div>
           </section>
@@ -268,7 +283,7 @@ export const PackageUpgradeConfirmDialog = ({
           <p className="font-body text-sm text-foreground mb-3">
             <span className="font-semibold">{formatDate(nextBillingDate)}</span>{" "}
             <span className="text-muted-foreground">
-              (12 months from today)
+              ({monthly ? "one month from today" : "12 months from today"})
             </span>
           </p>
 

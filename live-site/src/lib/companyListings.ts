@@ -148,6 +148,29 @@ export function formatListingPrice(
   return Number(price) === 0 ? "Free" : `From ${amount}${label ? ` ${label}` : ""}`;
 }
 
+/**
+ * The listing's price as the host set it, plus about how much that is in the
+ * visitor's currency when theirs is different: "From USD 70 per night (about ZAR 1,300)".
+ * `convert` and `format` come from useCurrency().
+ */
+export function formatListingPriceForVisitor(
+  price: number | null | undefined,
+  currency: string | null | undefined,
+  unit: string | null | undefined,
+  visitorCurrency: string,
+  convert: (amount: number, from: string) => number,
+  format: (amount: number) => string,
+): string {
+  const base = formatListingPrice(price, currency, unit);
+  if (!base || Number(price) === 0) return base;
+  const cur = /^[A-Z]{3}$/.test(currency ?? "") ? (currency as string) : "ZAR";
+  if (!visitorCurrency || visitorCurrency.toUpperCase() === cur) return base;
+  const converted = convert(Number(price), cur);
+  if (!Number.isFinite(converted) || converted <= 0) return base;
+  const rounded = converted >= 1000 ? Math.round(converted / 10) * 10 : Math.round(converted);
+  return `${base} (about ${format(rounded)})`;
+}
+
 /** Is the offer still running on this day (YYYY-MM-DD)? No end date means yes. */
 export function offerIsLive(offerText?: string | null, offerEnds?: string | null, today = isoToday()): boolean {
   if (!offerText || !offerText.trim()) return false;

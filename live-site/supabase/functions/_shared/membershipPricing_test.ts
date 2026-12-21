@@ -1,8 +1,10 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
+  agentMonthlyPrice,
   countSlots,
   expectedEurTotal,
   isPaidInFull,
+  priceInZar,
   pricesFromRows,
 } from "./membershipPricing.ts";
 
@@ -41,4 +43,17 @@ Deno.test("slot counting accepts arrays and JSON strings", () => {
   assertEquals(countSlots('[{"countries":[]}]'), 1);
   assertEquals(countSlots('{"kind":"consultancy"}'), 0);
   assertEquals(countSlots(null), 0);
+});
+
+Deno.test("the monthly Travel Agent plan is priced from its own row", () => {
+  assertEquals(expectedEurTotal("agent", 0, prices), null);
+  assertEquals(agentMonthlyPrice([{ package_type: "agent", price: 0, currency: "ZAR", is_active: false }]), null);
+  assertEquals(agentMonthlyPrice([{ package_type: "agent", price: 199, currency: "ZAR", is_active: false }]), null);
+  assertEquals(agentMonthlyPrice([{ package_type: "agent", price: 0, currency: "ZAR", is_active: true }]), null);
+  assertEquals(agentMonthlyPrice([{ package_type: "agent", price: 10, currency: "USD", is_active: true }]), null);
+  const zar = agentMonthlyPrice([{ package_type: "agent", price: "199.00", currency: "zar", is_active: true }]);
+  assertEquals(zar, { amount: 199, currency: "ZAR" });
+  assertEquals(priceInZar(zar!, 20), 199);
+  const eur = agentMonthlyPrice([{ package_type: "agent", price: 10, currency: "EUR", is_active: true }]);
+  assertEquals(priceInZar(eur!, 19.456), 194.56);
 });

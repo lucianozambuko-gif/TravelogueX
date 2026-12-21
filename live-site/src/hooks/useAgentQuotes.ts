@@ -29,10 +29,7 @@ async function withPeople(rows: AgentQuote[]): Promise<QuoteWithPeople[]> {
   return rows.map((r) => ({
     ...r,
     total_price: Number(r.total_price),
-    deposit_amount: Number(r.deposit_amount),
-    platform_fee: Number(r.platform_fee),
-    payout_amount: Number(r.payout_amount),
-    fee_pct: Number(r.fee_pct),
+    link_ids: r.link_ids ?? [],
     agent: byId.get(r.agent_member_id) ?? null,
     traveller: byId.get(r.traveler_member_id) ?? null,
     trip: r.trip_id ? tripById.get(r.trip_id) ?? null : null,
@@ -60,7 +57,7 @@ export function useMyQuotes(memberId?: string | null) {
   });
 }
 
-/** Can the signed-in member send quotes (Travel Agent on Plan 2+, or admin)? */
+/** Can the signed-in member send quotes (any Travel Agent, Starter within its monthly limit, or admin)? */
 export function useCanSendQuotes(enabled = true) {
   return useQuery({
     queryKey: ["can-send-agent-quotes"],
@@ -70,15 +67,31 @@ export function useCanSendQuotes(enabled = true) {
   });
 }
 
-/** The fee TravelogueX keeps from each deposit, as a percentage. */
-export function useDepositFeePct(enabled = true) {
+export interface AgentTier {
+  /** paid: Travel Agent plan (or free week, or admin). starter: free Starter tier. none: not an agent. */
+  tier: "paid" | "starter" | "none";
+  quotes_used: number;
+  /** Quotes allowed this month; null means no limit. */
+  quote_limit: number | null;
+  link_limit: number;
+}
+
+/** What the signed-in member's agent tools allow (Starter: 3 quotes a month, 3 booking links). */
+export function useAgentTier(enabled = true) {
   return useQuery({
-    queryKey: ["agent-deposit-fee-pct"],
+    queryKey: ["agent-tier"],
     enabled,
-    staleTime: 60_000,
-    queryFn: async () => Number(await rpc<number>("agent_deposit_fee_pct").catch(() => 0)) || 0,
+    staleTime: 30_000,
+    queryFn: () =>
+      rpc<AgentTier>("my_agent_tier").catch(
+        (): AgentTier => ({ tier: "none", quotes_used: 0, quote_limit: 0, link_limit: 0 }),
+      ),
   });
 }
+
+/** Quotes left this month, or null when there's no limit. */
+export const quotesLeft = (t?: AgentTier | null): number | null =>
+  !t || t.quote_limit === null ? null : Math.max(0, t.quote_limit - t.quotes_used);
 
 export function useSendQuote() {
   const qc = useQueryClient();
@@ -88,7 +101,11 @@ export function useSendQuote() {
       if (error) throw error;
       return data as AgentQuote;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["agent-quotes"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["agent-quotes"] });
+      qc.invalidateQueries({ queryKey: ["agent-tier"] });
+      qc.invalidateQueries({ queryKey: ["agent-stats"] });
+    },
   });
 }
 
@@ -101,47 +118,10 @@ export function useUpdateQuote() {
       if (!data) throw new Error("You can't change this quote.");
       return data as AgentQuote;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["agent-quotes"] }),
-  });
-}
-
-/**
- * Send the traveller to PayFast for the deposit. The amount comes from the
- * quote on the server, never from here.
- */
-export async function startDepositPayment(quote: Pick<AgentQuote, "id">, userId: string) {
-  const origin = window.location.origin;
-  const { data, error } = await supabase.functions.invoke("payfast-payment", {
-    body: {
-      paymentType: "agent_deposit",
-      agentQuoteId: quote.id,
-      userId,
-      returnUrl: `${origin}/dashboard?section=quotes&deposit=success`,
-      cancelUrl: `${origin}/dashboard?section=quotes&deposit=cancelled`,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["agent-quotes"] });
+      qc.invalidateQueries({ queryKey: ["agent-quote-links"] });
+      qc.invalidateQueries({ queryKey: ["agent-stats"] });
     },
   });
-  if (error) {
-    // supabase-js hides the function's JSON error behind a generic message.
-    let message = error.message;
-    try {
-      const body = await (error as { context?: { json?: () => Promise<{ error?: string }> } }).context?.json?.();
-      if (body?.error) message = body.error;
-    } catch {
-      // keep the generic message
-    }
-    throw new Error(message);
-  }
-  if (!data?.paymentUrl || !data?.paymentData) throw new Error(data?.error || "Could not start the payment.");
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = data.paymentUrl;
-  Object.entries(data.paymentData).forEach(([k, v]) => {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = k;
-    input.value = String(v);
-    form.appendChild(input);
-  });
-  document.body.appendChild(form);
-  form.submit();
 }

@@ -76,7 +76,7 @@ export function partnerTermsSections(payout: PayoutFacts, decide = PARTNER_PAYOU
     {
       title: "How your share works",
       points: [
-        `You get ${low}% to ${high}% of the commission TravelogueX earns from partner bookings through your links, and from Premium and priority listing payments by members you bring in for their first ${REFERRAL_EARNING_MONTHS} months.`,
+        `You get ${low}% to ${high}% of the commission TravelogueX earns from partner bookings through your links, and from TravelogueX plan and priority listing payments by members you bring in for their first ${REFERRAL_EARNING_MONTHS} months.`,
         `Everyone starts at ${CREATOR_TIERS[0].name} (${low}%). Your tier rises when both your reach (verified followers plus ${COMMUNITY_MEMBER_WEIGHT} for each member you bring) and the income you bring in over 90 days pass the next level, and can drop when they fall.`,
         "Your share is fixed for each earning when it is recorded. It is a share of what TravelogueX actually receives, so a cancelled or refunded booking earns nothing.",
       ],

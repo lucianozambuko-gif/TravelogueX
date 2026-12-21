@@ -31,7 +31,7 @@ const MOBILE_FEATURES = [
   { img: "/images/hd/airport-tile.webp", icon: Sparkles, title: "AI trip plans", line: "Day by day, in minutes", to: "/ai-trip-builder" },
   { img: "/images/hd/burj-tile.webp", icon: BedDouble, title: "Stays & flights", line: "Book in one place", to: "/accommodation" },
   { img: "/images/hd/halong-tile.webp", icon: Search, title: "Real trips", line: "By real travellers", to: "/search" },
-  { img: "/images/hd/streetfood-tile.webp", icon: HandHeart, title: "Local tourism", line: "Money stays local", to: "/community-tourism" },
+  { img: "/images/hd/streetfood-tile.webp", icon: HandHeart, title: "Local tourism", line: "Stays & tours by locals", to: "/community-tourism" },
   { img: "/images/hd/durban-tile.webp", icon: MessageCircle, title: "Ask experts", line: "Chat & groups", to: "/directory" },
   { img: "/images/hd/castle-tile.webp", icon: TrendingUp, title: "Earn from trips", line: "Share & get paid", to: "/trip/new" },
 ];
@@ -384,9 +384,9 @@ const Index = () => {
                           <div>
                             <h3 className="font-semibold text-foreground mb-1">Travel Consultancy</h3>
                             <p className="text-xs leading-relaxed">
-                              Offer paid consultancy services directly through your member profile. Set your hourly or
-                              per-trip rate, describe your areas of expertise, and let subscribers contact you for
-                              personalised travel advice. You control the pricing and scope of your services.
+                              Offer travel advice from your member profile. Set your rate per session and describe what
+                              you know. Members send you a request, and you agree the session and payment with them
+                              directly. TravelogueX takes no payment or fee.
                             </p>
                           </div>
 
@@ -441,15 +441,15 @@ const Index = () => {
             </div>
           </div>
 
-          {/* Quick access to the two live booking surfaces */}
-          <div className="hidden md:flex flex-col items-start gap-2.5 mb-6">
-            <Button asChild className="h-12 px-6 rounded-md font-body font-bold uppercase tracking-wide bg-accent text-accent-foreground hover:bg-gold-dark">
+          {/* Quick access to the two live booking surfaces (full width on phones) */}
+          <div className="flex flex-col items-stretch md:items-start gap-2 md:gap-2.5 mb-5 md:mb-6 max-w-md md:max-w-none">
+            <Button asChild className="h-11 md:h-12 px-4 md:px-6 rounded-md font-body font-bold uppercase tracking-wide text-xs md:text-sm bg-accent text-accent-foreground hover:bg-gold-dark">
               <Link to="/accommodation">
                 <BedDouble className="h-4 w-4 mr-2" />
                 Accommodation & More
               </Link>
             </Button>
-            <Button asChild className="h-12 px-6 rounded-md font-body font-bold uppercase tracking-wide bg-[#178A45] text-white hover:bg-[#13733A]">
+            <Button asChild className="h-11 md:h-12 px-4 md:px-6 rounded-md font-body font-bold uppercase tracking-wide text-xs md:text-sm bg-[#178A45] text-white hover:bg-[#13733A]">
               <Link to="/community-tourism">
                 <HandHeart className="h-4 w-4 mr-2" />
                 Find a community-based tourism
@@ -829,7 +829,7 @@ const Index = () => {
               {
                 img: "/images/castle.jpg",
                 title: "Discover authentic places",
-                desc: "Find community-based tourism projects and local experiences that put money straight into the hands of local people.",
+                desc: "Find community-based tourism projects, homestays and local experiences, and agree your stay with the host directly.",
                 quote: "Travel far enough, you meet yourself.",
                 cta: "Explore community tourism",
                 to: "/community-tourism",
@@ -944,7 +944,7 @@ const Index = () => {
               },
               {
                 title: "Monetise Your Travel Expertise",
-                desc: "Experienced travelers can offer paid consultancy services through their profile, set hourly or per-trip rates, and use priority listing to boost visibility. Combined with a strong shield rating and documented trip history, the platform helps turn travel knowledge into a credible, data-driven portfolio that attracts clients and subscribers.",
+                desc: "Experienced travelers can offer advice through their profile, set a rate per session that members pay them directly, and use priority listing to boost visibility. Combined with a strong shield rating and documented trip history, the platform helps turn travel knowledge into a credible, data-driven portfolio that attracts clients and subscribers.",
               },
               {
                 title: "AI-Powered Trip Builder",

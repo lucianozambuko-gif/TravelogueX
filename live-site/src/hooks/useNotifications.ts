@@ -14,8 +14,8 @@ export type NotificationKind =
   | "creator_verified"
   | "trial_ending"
   | "plan_ended"
-  | "agent_quote"
-  | "quote_deposit";
+  | "plan_ending"
+  | "agent_quote";
 
 export interface MemberNotification {
   id: string;

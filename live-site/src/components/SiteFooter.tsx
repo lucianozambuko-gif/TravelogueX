@@ -56,6 +56,11 @@ const SiteFooter = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/community-tourism" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Community Tourism
+                </Link>
+              </li>
+              <li>
                 <Link to="/portals" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
                   The Four Portals
                 </Link>
@@ -92,7 +97,7 @@ const SiteFooter = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/subscription" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                <Link to="/subscription?plan=priority" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
                   Priority Listing
                 </Link>
               </li>
@@ -126,12 +131,13 @@ const SiteFooter = () => {
             </ul>
           </div>
         </div>
-        <div className="mt-10 pt-6 border-t border-card-foreground/10 space-y-4">
+        <div className="mt-10 pt-6 pb-16 sm:pb-12 border-t border-card-foreground/10 space-y-4">
           <p className="text-[10px] text-card-foreground/40 leading-relaxed max-w-3xl">
             <strong className="text-card-foreground/50">Disclaimer:</strong> All arrangements are exclusively between
             the trip author and the client. TravelogueX bears no responsibility for any outcomes, disputes, or issues
             arising from such consultancy or assistance. Our sole role is to display trips, present trip authors, and
-            facilitate contact between them and other registered members.
+            facilitate contact between them and other registered members. Members pay each other directly: TravelogueX
+            takes no payments, deposits or fees between members.
           </p>
           <p className="text-xs text-card-foreground/40">© 2026 TravelogueX. All rights reserved.</p>
         </div>

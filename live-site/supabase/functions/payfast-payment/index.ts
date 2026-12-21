@@ -1,20 +1,20 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.2";
 import {
+  AGENT_PAYMENT_TYPE,
   FALLBACK_ZAR_PER_EUR,
+  agentMonthlyPrice,
   countSlots,
   expectedEurTotal,
   fetchZarPerEur,
   isMembershipPaymentType,
+  priceInZar,
   pricesFromRows,
   toCents,
 } from "../_shared/membershipPricing.ts";
-import {
-  AGENT_DEPOSIT_PAYMENT_TYPE,
-  agentQuotePayload,
-  depositItemName,
-  isUuid,
-} from "../_shared/agentDeposit.ts";
 import { fetchEurRates, sessionZarPrice } from "../_shared/consultancyPayment.ts";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (value: unknown): value is string => typeof value === "string" && UUID_RE.test(value);
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -72,7 +72,6 @@ Deno.serve(async (req: Request) => {
       memberId,
       slots,
       consultancySessionId,
-      agentQuoteId,
       returnUrl,
       cancelUrl,
     } = await req.json();
@@ -104,9 +103,48 @@ Deno.serve(async (req: Request) => {
     // subscription_packages table, never from the amount the browser sends.
     // The expected amount is saved with the payment so payfast-itn can refuse
     // to activate anything PayFast settled for less.
+    // TravelogueX only takes payment for its own plans and priority slots.
+    // Members never pay each other here, and nothing else is charged (19 Dec 2026).
+    if (paymentType !== AGENT_PAYMENT_TYPE && !isMembershipPaymentType(paymentType) && paymentType !== "consultancy_session") {
+      return new Response(
+        JSON.stringify({ error: "TravelogueX only takes payment for its own plans. Members arrange any other payment directly." }),
+        { status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     let chargeAmount = Number(amount);
     let expectedAmount: number | null = null;
-    if (isMembershipPaymentType(paymentType)) {
+    if (paymentType === AGENT_PAYMENT_TYPE) {
+      // Monthly Travel Agent plan: only for members with the Travel Agent
+      // portal, priced from its own row (ZAR or EUR), one month per payment.
+      const jsonError = (message: string, status: number) =>
+        new Response(JSON.stringify({ error: message }), {
+          status,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      const { data: agentMember } = await supabase
+        .from("members")
+        .select("id, user_id, profile_category")
+        .eq("id", memberId)
+        .maybeSingle();
+      if (!agentMember || agentMember.user_id !== userId || agentMember.profile_category !== "travel_agent") {
+        return jsonError("The Travel Agent plan is for members with a Travel Agent account.", 403);
+      }
+      const { data: pkgRows, error: pkgErr } = await supabase
+        .from("subscription_packages")
+        .select("package_type, price, currency, is_active")
+        .eq("package_type", AGENT_PAYMENT_TYPE);
+      const price = pkgErr ? null : agentMonthlyPrice(pkgRows);
+      if (!price) return jsonError("The monthly Travel Agent plan isn't on sale yet.", 400);
+      let zarPerEur = 1;
+      if (price.currency === "EUR") {
+        const liveRate = await fetchZarPerEur();
+        const storedRate = Number(settingsMap.eur_zar_rate);
+        zarPerEur = liveRate ?? (Number.isFinite(storedRate) && storedRate > 0 ? storedRate : FALLBACK_ZAR_PER_EUR);
+      }
+      expectedAmount = priceInZar(price, zarPerEur);
+      chargeAmount = expectedAmount;
+    } else if (isMembershipPaymentType(paymentType)) {
       const { data: pkgRows, error: pkgErr } = await supabase
         .from("subscription_packages")
         .select("package_type, price")
@@ -131,41 +169,8 @@ Deno.serve(async (req: Request) => {
       chargeAmount = expectedAmount;
     }
 
-    // Agent quote deposits: the signed-in traveller the quote was sent to
-    // pays the deposit saved on the quote. The amount from the browser is
-    // ignored.
-    let itemNameOut = itemName || "Subscription";
-    let memberIdOut = memberId;
-    let depositPayload = "";
-    if (paymentType === AGENT_DEPOSIT_PAYMENT_TYPE) {
-      const jsonError = (message: string, status: number) =>
-        new Response(JSON.stringify({ error: message }), {
-          status,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      if (!isUuid(agentQuoteId)) return jsonError("Missing quote.", 400);
-      const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-      const { data: authData, error: authErr } = await supabase.auth.getUser(token);
-      const caller = authData?.user;
-      if (authErr || !caller) return jsonError("Please sign in to pay the deposit.", 401);
-      if (userId && userId !== caller.id) return jsonError("This quote was sent to someone else.", 403);
-      const { data: quoteRows, error: quoteErr } = await supabase.rpc("agent_quote_for_payment", {
-        _quote: agentQuoteId,
-        _user: caller.id,
-      });
-      const quote = Array.isArray(quoteRows) ? quoteRows[0] : quoteRows;
-      if (quoteErr || !quote) {
-        return jsonError(quoteErr?.message || "This quote can't be paid right now.", 400);
-      }
-      const deposit = Number(quote.deposit_amount);
-      if (!Number.isFinite(deposit) || deposit <= 0) return jsonError("This quote has no deposit to pay.", 400);
-      chargeAmount = toCents(deposit);
-      expectedAmount = chargeAmount;
-      itemNameOut = depositItemName(String(quote.title ?? "Trip"), String(quote.agent_name ?? "agent"));
-      memberIdOut = quote.traveler_member_id;
-      depositPayload = agentQuotePayload(agentQuoteId);
-    }
-
+    const itemNameOut = itemName || "Subscription";
+    const memberIdOut = memberId;
     // Consultancy sessions: the signed-in client pays the session's booked
     // rate, converted to ZAR here. The amount from the browser is ignored and
     // the expected amount is saved so payfast-itn can refuse an underpayment.
@@ -176,6 +181,15 @@ Deno.serve(async (req: Request) => {
           status,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
+      // No payments between members on TravelogueX (18 Dec 2026): advice
+      // sessions are agreed and paid directly between the two members.
+      const consultancyPaymentsClosed = true;
+      if (consultancyPaymentsClosed) {
+        return jsonError(
+          "Advice sessions are arranged directly with the member. TravelogueX takes no payments between members.",
+          410,
+        );
+      }
       if (!isUuid(consultancySessionId)) return jsonError("Missing session.", 400);
       const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
       const { data: authData, error: authErr } = await supabase.auth.getUser(token);
@@ -199,14 +213,10 @@ Deno.serve(async (req: Request) => {
       sessionIntent = true;
     }
 
-    // custom_str4 carries either the priority slots payload OR a marker
-    // pointing at the consultancy session or agent quote row that should be
-    // marked paid when the ITN webhook fires.
+    // custom_str4 carries the priority slots payload.
     let customStr4 = "";
-    let needsIntent = (expectedAmount !== null && paymentType !== AGENT_DEPOSIT_PAYMENT_TYPE) || sessionIntent;
-    if (depositPayload) {
-      customStr4 = depositPayload;
-    } else if (paymentType === "consultancy_session" && consultancySessionId) {
+    let needsIntent = expectedAmount !== null || sessionIntent;
+    if (paymentType === "consultancy_session" && consultancySessionId) {
       customStr4 = JSON.stringify({ kind: "consultancy", id: consultancySessionId });
     } else if (slots) {
       // PayFast caps custom_str fields at 255 characters. Small slot lists

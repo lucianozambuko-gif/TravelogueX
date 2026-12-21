@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useCreatorProfile } from "@/hooks/useCreator";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
@@ -7,7 +8,7 @@ import {
   FileText, User, MessageSquare, Settings, Plus, Star, TrendingUp,
   DollarSign, Users, Shield, Pencil, Package, Sparkles, Trash2,
   Calendar, Search, Image, ClipboardList, Moon, Sun, Globe, Lock, Crown, Award, MapPin, Heart, Wallet,
-  Megaphone, DoorOpen, Ticket, Receipt, Store, Building2, BadgeCheck, Banknote
+  Megaphone, DoorOpen, Ticket, Receipt, Store, Building2, BadgeCheck, Banknote, Link2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,7 +26,10 @@ import { addTripStats } from "@/lib/memberStats";
 import type { DbMember } from "@/hooks/useMembers";
 import TripCard from "@/components/TripCard";
 import QuotesTab from "@/components/dashboard/QuotesTab";
-import FreeWeekPlanCard from "@/components/dashboard/FreeWeekPlanCard";
+import AgentLinksTab from "@/components/dashboard/AgentLinksTab";
+import PlanStatusCard from "@/components/dashboard/PlanStatusCard";
+import TravellerPlanFeatures, { BUSINESS_PLAN_FEATURES, CREATOR_PLAN_FEATURES, PlanFeaturesCard } from "@/components/dashboard/TravellerPlanFeatures";
+import AgentStatsCard from "@/components/dashboard/AgentStatsCard";
 import MemberAvatar from "@/components/MemberAvatar";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,7 +56,6 @@ import { useMyTrips, useDeleteTrip } from "@/hooks/useTrips";
 import { useMyFavoriteTrips } from "@/hooks/useFavoriteTrips";
 import { useUnreadInquiriesCount } from "@/hooks/useMessages";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
-import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
 import { MEMBER_COLUMNS } from "@/lib/dbColumns";
 import { useMyPlan } from "@/hooks/usePlan";
 import SupportTab from "@/components/dashboard/SupportTab";
@@ -65,16 +68,14 @@ import {
   SUPPORTED_CONSULTANCY_CURRENCIES,
   CONSULTANCY_CURRENCY_LABELS,
   toConsultancyCurrency,
-  formatFeePct,
   formatMoney,
-  getConversionNote,
   getMinRate,
-  getPayout,
-  getPlatformFee,
   validateRate,
 } from "@/lib/consultancyPricing";
-import { useConsultationFeeRate } from "@/hooks/useWallet";
 import { formatDay } from "@/lib/formatDay";
+import { getPlan, type PlanId } from "@/lib/plans";
+
+const PLAN_BY_PACKAGE_TYPE: Record<string, PlanId> = { premium: "traveler", bundle: "creator", business: "business" };
 
 const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { aiTrips: any[]; handleDeleteAiTrip: (id: string) => void; isPaidUser: boolean; userId?: string }) => {
   const { data: myTrips, isLoading } = useMyTrips();
@@ -312,24 +313,20 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
   );
 };
 
-/** Complimentary owner plans run for decades: say so instead of showing a date 100 years away. */
-const planExpiryLabel = (expiresAt: string) => {
-  const d = new Date(expiresAt);
-  if (d.getFullYear() - new Date().getFullYear() > 20) return "No expiry";
-  return `Expires ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
-};
-
 const PORTAL_ACTION_ICONS: Record<string, LucideIcon> = {
   plus: Plus, sparkles: Sparkles, search: Search, dollar: DollarSign, ticket: Ticket, users: Users,
   megaphone: Megaphone, banknote: Banknote, user: User, message: MessageSquare, receipt: Receipt,
-  crown: Crown, store: Store, building: Building2, badge: BadgeCheck,
+  crown: Crown, store: Store, building: Building2, badge: BadgeCheck, link: Link2,
 };
 
 const DashboardPage = () => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const focusParam = searchParams.get("focus");
-  const sectionParam = searchParams.get("section") as DashboardSection | null;
+  // Old and friendly names for sections, so links like ?section=messages still land.
+  const SECTION_ALIASES: Record<string, DashboardSection> = { messages: "groups", chats: "groups", plan: "subscription" };
+  const rawSection = searchParams.get("section");
+  const sectionParam = (rawSection && SECTION_ALIASES[rawSection]) || (rawSection as DashboardSection | null);
   const section: DashboardSection =
     focusParam === "password" ? "security"
     : sectionParam && ALL_SECTIONS.some((x) => x.id === sectionParam) ? sectionParam
@@ -346,8 +343,8 @@ const DashboardPage = () => {
     if (isAdmin && isPortalId(portalParam) && portalParam !== adminPortal) setAdminPortal(portalParam);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, portalParam]);
-  const goTo = (next: DashboardSection) => {
-    const params = new URLSearchParams();
+  const goTo = (next: DashboardSection, extra?: Record<string, string>) => {
+    const params = new URLSearchParams(extra);
     if (next !== "overview") params.set("section", next);
     setSearchParams(params);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -409,15 +406,20 @@ const DashboardPage = () => {
   const [packages, setPackages] = useState<any[]>([]);
   const fmtEur = useFormatFromEur();
   const { convert, format: fmtCcy, currency: displayCcy } = useCurrency();
-  const { premium: premiumPrice, ready: premiumReady } = useSubscriptionPackages();
   const { rank: planRank } = useMyPlan();
+  // Whether this blogger has joined the partner programme (undefined while loading).
+  const { data: creatorProfile, isLoading: creatorLoading } = useCreatorProfile(
+    member?.id && (member.profile_category === "travel_blogger" || isAdmin) ? member.id : undefined,
+  );
+  const creatorJoined = creatorLoading ? undefined : creatorProfile?.status === "active";
   // The portal this dashboard shows: the member's own, or the one an admin chose to view.
   const portal = effectivePortal(member?.profile_category, isAdmin, adminPortal);
-  // An admin looking at another portal sees exactly what that portal's members get on its plan.
+  // An admin sees exactly what the shown portal's members get on its plan, for
+  // their own portal too, so the admin's dashboard matches what members see.
+  // (Admin tools are on the Admin page.)
   const viewingAs = isAdmin && !!member && portal !== member.profile_category;
   const hiddenSections = (
-    viewingAs ? hiddenSectionsFor(portal, PORTAL_PLAN_RANK[portal] ?? 1)
-    : isAdmin ? []
+    isAdmin ? hiddenSectionsFor(portal, PORTAL_PLAN_RANK[portal] ?? 1)
     : hiddenSectionsFor(member?.profile_category ?? "traveler", planRank)
   ) as DashboardSection[];
   const portalInfo = getPortal(portal);
@@ -511,8 +513,11 @@ const DashboardPage = () => {
         .select("*")
         .eq("is_active", true)
         .order("price", { ascending: true });
-      // Show the three membership plans; extra priority slots are sold on /subscription.
-      setPackages((pkgs || []).filter((p: any) => ["premium", "bundle", "business"].includes(p.package_type)));
+      // Show the membership plans that fit this portal; extra priority slots are sold on /subscription.
+      // Travel Agents see their monthly plan in place of the Creator plan.
+      const isAgent = memberData.profile_category === "travel_agent";
+      const types = isAgent ? ["premium", "agent", "business"] : ["premium", "bundle", "business"];
+      setPackages((pkgs || []).filter((p: any) => types.includes(p.package_type) && Number(p.price) > 0));
     };
     fetchAll();
   }, [user]);
@@ -523,10 +528,8 @@ const DashboardPage = () => {
     toast({ title: "AI trip deleted" });
   };
 
-  // Consultancy state — paid-only on the platform.
-  // Free / "Both" options were removed: every paid session goes through the
-  // platform payment gateway. TravelogueX withholds a 2.5% transaction fee from
-  // the session price; consultants receive the remainder in their wallet.
+  // Consultancy (advice) settings. Members send requests from the profile and
+  // agree the session and payment directly: TravelogueX takes no payment or fee.
   const [isEditing, setIsEditing] = useState(false);
   const [consultancyAvailable, setConsultancyAvailable] = useState(false);
   const [consultancyRate, setConsultancyRate] = useState("");
@@ -534,14 +537,8 @@ const DashboardPage = () => {
   const [consultancyDescription, setConsultancyDescription] = useState("");
   const [rateError, setRateError] = useState<string | null>(null);
 
-  const feeRate = useConsultationFeeRate();
-  const feePctLabel = formatFeePct(feeRate);
   const numericRate = consultancyRate ? parseFloat(consultancyRate) : NaN;
   const minRate = getMinRate(consultancyCurrency);
-  const platformFee = !Number.isNaN(numericRate) ? getPlatformFee(numericRate, consultancyCurrency, feeRate) : 0;
-  const payoutPreview = !Number.isNaN(numericRate) && numericRate >= minRate
-    ? getPayout(numericRate, consultancyCurrency, feeRate)
-    : null;
 
   useEffect(() => {
     if (!member) return;
@@ -636,7 +633,7 @@ const DashboardPage = () => {
       <SiteHeader />
       <div className="container py-8 flex-1">
         {memberLoading ? (
-          <p className="text-sm text-muted-foreground font-body py-8 text-center">Loading your profile…</p>
+          <p className="text-sm text-muted-foreground font-body py-8 text-center min-h-[60vh]" role="status">Loading your profile…</p>
         ) : !member ? (
           <div className="text-center py-12">
             <p className="text-muted-foreground font-body">No member profile found. Complete your profile to participate as a member.</p>
@@ -662,14 +659,14 @@ const DashboardPage = () => {
           </div>
         )}
         {/* Header: photo banner */}
-        <div className="relative mb-6 overflow-hidden rounded-2xl">
+        <div className="relative mb-4 sm:mb-6 overflow-hidden rounded-2xl">
           <img
             src="/images/halong.jpg"
             alt=""
             className="absolute inset-0 h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[hsl(210,25%,8%)]/95 via-[hsl(210,25%,8%)]/75 to-[hsl(210,25%,8%)]/30" />
-        <div className="relative flex flex-col gap-4 p-6 md:flex-row md:items-end md:justify-between md:p-7 md:pt-10 text-white">
+        <div className="relative flex flex-col gap-3 p-4 sm:gap-4 sm:p-6 md:flex-row md:items-end md:justify-between md:p-7 md:pt-10 text-white">
           <div className="flex items-start gap-4">
             <MemberAvatar
               currentUrl={member.avatar_url}
@@ -700,11 +697,13 @@ const DashboardPage = () => {
               </div>
             </div>
           </div>
-          <Link to={`/member/${member.id}`}>
-            <Button variant="outline" className="border-white/40 bg-white/10 text-white hover:bg-white/20 font-body text-sm">
-              <User className="h-4 w-4 mr-1.5" /> View my public profile
-            </Button>
-          </Link>
+          <Button
+            variant="outline"
+            onClick={() => goTo("profile", { edit: "1" })}
+            className="border-white/40 bg-white/10 text-white hover:bg-white/20 font-body text-sm"
+          >
+            <Pencil className="h-4 w-4 mr-1.5" /> Edit my profile
+          </Button>
         </div>
         </div>
 
@@ -730,6 +729,7 @@ const DashboardPage = () => {
 
             {section === "overview" && (
               <div className="space-y-6">
+                {portal === "travel_agent" && member.profile_category === "travel_agent" && <AgentStatsCard />}
                 {/* Shield Rating & Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
           <div className="bg-card border border-border rounded-lg p-4 text-center">
@@ -744,8 +744,13 @@ const DashboardPage = () => {
           </div>
           <div className="bg-card border border-border rounded-lg p-4 text-center">
             <FileText className="h-4 w-4 text-accent mx-auto mb-1" />
-            <p className="font-display text-xl font-bold text-foreground">{(member.trip_count ?? 0) + aiTrips.length}</p>
-            <p className="text-xs text-muted-foreground font-body">Total Trips</p>
+            <p className="font-display text-xl font-bold text-foreground">{member.trip_count ?? 0}</p>
+            <p className="text-xs text-muted-foreground font-body">Trips shared</p>
+            {aiTrips.length > 0 && (
+              <p className="text-[10px] text-muted-foreground/80 font-body mt-0.5">
+                + {aiTrips.length} private AI plan{aiTrips.length === 1 ? "" : "s"}
+              </p>
+            )}
           </div>
           <div className="bg-card border border-border rounded-lg p-4 text-center">
             <Globe className="h-4 w-4 text-accent mx-auto mb-1" />
@@ -776,7 +781,7 @@ const DashboardPage = () => {
                     <span className="text-xs text-muted-foreground">{portalInfo.tagline}</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                    {portalActions(portal).map((a) => (
+                    {portalActions(portal, { creatorJoined }).map((a) => (
                       <div key={a.title}>
                         {actionCard({
                           to: a.to,
@@ -793,37 +798,23 @@ const DashboardPage = () => {
                   </div>
                 </div>
                 {/* Subscription Status Banner */}
-        {!isPaidUser && (
-          <div className="bg-accent/10 border border-accent/30 rounded-lg p-5 flex items-center justify-between">
-            <div>
-              <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
-                <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {premiumReady ? fmtEur(premiumPrice) : "…"}/year
-              </h3>
-              <p className="text-sm text-muted-foreground font-body mt-1">
-                Unlock AI Trip Builder, community posts, private messaging, and full member profiles.
-              </p>
-            </div>
-            <Link to="/subscription">
-              <Button className="bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm">Upgrade Now</Button>
-            </Link>
-          </div>
+        <PlanStatusCard isPaid={isPaidUser} subscription={activeSubscription} category={member?.profile_category} />
+        {portal === "traveler" && <TravellerPlanFeatures isPaid={planRank >= 1} />}
+        {portal === "travel_blogger" && (
+          <PlanFeaturesCard
+            isPaid={planRank >= 2}
+            planName="Creator"
+            features={CREATOR_PLAN_FEATURES}
+            planLink="/subscription?plan=both"
+          />
         )}
-        {isPaidUser && !activeSubscription && <FreeWeekPlanCard />}
-        {isPaidUser && activeSubscription && (
-          <div className="bg-accent/5 border border-accent/20 rounded-lg p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Crown className="h-5 w-5 text-accent" />
-                <div>
-                  <p className="text-sm font-semibold text-foreground font-body">Premium Subscriber</p>
-                  <p className="text-xs text-muted-foreground font-body">
-                    {planExpiryLabel(activeSubscription.expires_at)}
-                  </p>
-                </div>
-              </div>
-              <Link to="/subscription"><Button variant="outline" size="sm" className="font-body text-xs">Manage</Button></Link>
-            </div>
-          </div>
+        {portal === "tourism_company" && (
+          <PlanFeaturesCard
+            isPaid={planRank >= 3}
+            planName="Business"
+            features={BUSINESS_PLAN_FEATURES}
+            planLink="/subscription?plan=business"
+          />
         )}
 
         <DashboardGroupsCard />
@@ -848,6 +839,7 @@ const DashboardPage = () => {
             {section === "trips" && <MyTripsSection aiTrips={aiTrips} handleDeleteAiTrip={handleDeleteAiTrip} isPaidUser={isPaidUser} userId={user?.id} />}
             {section === "bookings" && <MyBookingsTab />}
             {section === "quotes" && <QuotesTab memberId={member.id} />}
+            {section === "links" && <AgentLinksTab memberId={member.id} />}
             {section === "inquiries" && <TripInquiriesTab memberId={member.id} />}
             {section === "favorites" && <FavoriteTripsTab />}
             {section === "reviews" && <TripReviewsTab />}
@@ -867,7 +859,13 @@ const DashboardPage = () => {
                 <DashboardGroupsCard />
               </div>
             )}
-            {section === "profile" && <ProfileEditCard member={member} onUpdated={(updated) => setMember(updated)} />}
+            {section === "profile" && (
+              <ProfileEditCard
+                member={member}
+                onUpdated={(updated) => setMember(updated)}
+                startEditing={searchParams.get("edit") === "1"}
+              />
+            )}
             {section === "consultancy" && (
               <>
               {/* Consultancy Settings */}
@@ -898,17 +896,16 @@ const DashboardPage = () => {
               </div>
               {planRank < 1 && (
                 <p className="text-[11px] text-muted-foreground font-body">
-                  Offering paid consultancy comes with every plan.{" "}
+                  Offering advice to other members comes with every plan.{" "}
                   <Link to="/subscription" className="text-accent hover:underline">See the plans</Link>
                 </p>
               )}
               {consultancyAvailable && (
                 <>
                   <div className="rounded-md border border-accent/30 bg-accent/5 p-3 text-[11px] font-body text-muted-foreground leading-relaxed">
-                    Consultancy on TravelogueX is <strong className="text-foreground">paid only</strong>.
-                    Minimum charge is <strong className="text-foreground">{formatMoney(minRate, consultancyCurrency)}</strong> per session (= €3.00 in EUR).
-                    TravelogueX withholds a <strong className="text-foreground">{feePctLabel} transaction fee</strong> from the session price; the remainder is credited to your wallet.
-                    
+                    Set the rate you charge a session (at least <strong className="text-foreground">{formatMoney(minRate, consultancyCurrency)}</strong>).
+                    Members who want advice tap <strong className="text-foreground">Ask for advice</strong> on your profile, and the request comes to your Messages.
+                    You agree the time and payment with them directly. TravelogueX takes no payment and no fee.
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
@@ -942,27 +939,6 @@ const DashboardPage = () => {
                   {rateError && (
                     <p className="text-[11px] text-destructive font-body">{rateError}</p>
                   )}
-                  {payoutPreview !== null && (
-                    <div className="rounded-md bg-muted/40 p-3 text-[11px] font-body text-muted-foreground space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span>Session price</span>
-                        <span className="text-foreground font-medium">{formatMoney(numericRate, consultancyCurrency)}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span>Transaction fee ({feePctLabel})</span>
-                        <span className="text-foreground">−{formatMoney(platformFee, consultancyCurrency)}</span>
-                      </div>
-                      <div className="flex items-center justify-between border-t border-border pt-1 mt-1">
-                        <span className="text-foreground">You receive</span>
-                        <span className="text-foreground font-semibold">{formatMoney(payoutPreview, consultancyCurrency)}</span>
-                      </div>
-                      {getConversionNote(consultancyCurrency, feeRate) && (
-                        <p className="text-[10px] text-muted-foreground/80 leading-relaxed border-t border-border/60 pt-1.5">
-                          {getConversionNote(consultancyCurrency, feeRate)}
-                        </p>
-                      )}
-                    </div>
-                  )}
                   <div>
                     <Label className="text-xs font-medium">Description</Label>
                     <Textarea value={consultancyDescription} onChange={(e) => setConsultancyDescription(e.target.value)} placeholder="Describe your expertise…" className="mt-1 font-body" rows={2} />
@@ -979,22 +955,20 @@ const DashboardPage = () => {
               {consultancyAvailable ? (
                 <>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Badge variant="secondary" className="text-[10px]">Paid</Badge>
+                    <Badge variant="secondary" className="text-[10px]">Taking requests</Badge>
                     {consultancyRate && (
                       <span className="text-xs font-medium text-foreground font-body">
                         {formatMoney(parseFloat(consultancyRate), consultancyCurrency)}/session
                       </span>
                     )}
-                    {consultancyRate && (
-                      <span className="text-[10px] text-muted-foreground font-body">
-                        (you receive {formatMoney(getPayout(parseFloat(consultancyRate), consultancyCurrency, feeRate), consultancyCurrency)} after {feePctLabel} transaction fee)
-                      </span>
-                    )}
                   </div>
                   {consultancyDescription && <p className="text-xs text-muted-foreground font-body leading-relaxed">{consultancyDescription}</p>}
+                  <p className="text-[11px] text-muted-foreground font-body leading-relaxed">
+                    Requests arrive in your Messages. You agree the session and payment directly with the member.
+                  </p>
                 </>
               ) : (
-                <p className="text-xs text-muted-foreground font-body">Create your own consulting opportunities, please <button type="button" onClick={() => { setIsEditing(true); setConsultancyAvailable(true); }} className="text-accent underline underline-offset-2 hover:text-accent/80">set your price</button>.</p>
+                <p className="text-xs text-muted-foreground font-body">Share what you know about places you&apos;ve been: travellers can ask you for advice and pay you directly. <button type="button" onClick={() => { setIsEditing(true); setConsultancyAvailable(true); }} className="text-accent underline underline-offset-2 hover:text-accent/80">Set your rate</button>.</p>
               )}
             </div>
           )}
@@ -1007,37 +981,23 @@ const DashboardPage = () => {
               <div className="space-y-6">
                 <PrioritySlotsCard />
                 {/* Subscription Status Banner */}
-        {!isPaidUser && (
-          <div className="bg-accent/10 border border-accent/30 rounded-lg p-5 flex items-center justify-between">
-            <div>
-              <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
-                <Crown className="h-4 w-4 text-accent" /> Upgrade to Premium — {premiumReady ? fmtEur(premiumPrice) : "…"}/year
-              </h3>
-              <p className="text-sm text-muted-foreground font-body mt-1">
-                Unlock AI Trip Builder, community posts, private messaging, and full member profiles.
-              </p>
-            </div>
-            <Link to="/subscription">
-              <Button className="bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm">Upgrade Now</Button>
-            </Link>
-          </div>
+        <PlanStatusCard isPaid={isPaidUser} subscription={activeSubscription} category={member?.profile_category} />
+        {portal === "traveler" && <TravellerPlanFeatures isPaid={planRank >= 1} />}
+        {portal === "travel_blogger" && (
+          <PlanFeaturesCard
+            isPaid={planRank >= 2}
+            planName="Creator"
+            features={CREATOR_PLAN_FEATURES}
+            planLink="/subscription?plan=both"
+          />
         )}
-        {isPaidUser && !activeSubscription && <FreeWeekPlanCard />}
-        {isPaidUser && activeSubscription && (
-          <div className="bg-accent/5 border border-accent/20 rounded-lg p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Crown className="h-5 w-5 text-accent" />
-                <div>
-                  <p className="text-sm font-semibold text-foreground font-body">Premium Subscriber</p>
-                  <p className="text-xs text-muted-foreground font-body">
-                    {planExpiryLabel(activeSubscription.expires_at)}
-                  </p>
-                </div>
-              </div>
-              <Link to="/subscription"><Button variant="outline" size="sm" className="font-body text-xs">Manage</Button></Link>
-            </div>
-          </div>
+        {portal === "tourism_company" && (
+          <PlanFeaturesCard
+            isPaid={planRank >= 3}
+            planName="Business"
+            features={BUSINESS_PLAN_FEATURES}
+            planLink="/subscription?plan=business"
+          />
         )}
 
         {/* Priority Listing Management */}
@@ -1092,7 +1052,7 @@ const DashboardPage = () => {
                 <h3 className="font-display text-sm font-bold text-foreground mb-1">{pkg.name}</h3>
                 <p className="text-lg font-bold text-accent mb-2">
                   {fmtCcy(convert(Number(pkg.price) || 0, pkg.currency || "EUR"))}
-                  <span className="text-xs text-muted-foreground font-normal">/{Math.round(pkg.duration_days / 365)}yr</span>
+                  <span className="text-xs text-muted-foreground font-normal">{pkg.duration_days < 60 ? "/month" : `/${Math.round(pkg.duration_days / 365)}yr`}</span>
                   {(pkg.currency || "EUR").toUpperCase() !== displayCcy && (
                     <span className="block text-[10px] text-muted-foreground font-normal mt-0.5">
                       Billed {pkg.currency} {pkg.price} · live FX
@@ -1101,7 +1061,8 @@ const DashboardPage = () => {
                 </p>
                 <p className="text-xs text-muted-foreground font-body mb-3">{pkg.description}</p>
                 <ul className="space-y-1 mb-4">
-                  {(pkg.features || []).map((f: string, i: number) => (
+                  {/* The plan's features from one place (src/lib/plans.ts), so they match the plans page. */}
+                  {(PLAN_BY_PACKAGE_TYPE[pkg.package_type] ? getPlan(PLAN_BY_PACKAGE_TYPE[pkg.package_type]).features : pkg.features || []).map((f: string, i: number) => (
                     <li key={i} className="text-xs text-muted-foreground font-body flex items-center gap-1.5">
                       <Star className="h-2.5 w-2.5 text-accent" /> {f}
                     </li>

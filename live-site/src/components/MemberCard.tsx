@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { MapPin, FileText, MessageSquare, CreditCard, Languages } from "lucide-react";
+import { MapPin, FileText, MessageSquare, Languages } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getClassificationLabel } from "@/lib/mockData";
@@ -182,10 +182,10 @@ const MemberCard = ({ member, index = 0 }: MemberCardProps) => {
               onClick={handleBookClick}
               className="w-full mt-3 h-8 bg-accent text-accent-foreground hover:bg-gold-dark font-body text-[11px] gap-1.5"
             >
-              <CreditCard className="h-3 w-3" />
+              <MessageSquare className="h-3 w-3" />
               {user
-                ? `Book a session — ${fmtCurrency(convert(rate, currency))}`
-                : "Sign up to book a session"}
+                ? `Ask for advice · ${fmtCurrency(convert(rate, currency))} a session`
+                : "Sign up to ask for advice"}
             </Button>
           )}
         </div>

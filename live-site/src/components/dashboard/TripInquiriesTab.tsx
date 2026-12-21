@@ -7,13 +7,19 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import SendQuoteDialog from "@/components/quotes/SendQuoteDialog";
-import { useCanSendQuotes } from "@/hooks/useAgentQuotes";
+import { useCanSendQuotes, useAgentTier } from "@/hooks/useAgentQuotes";
+
+/** Did this conversation start as a quote request from the agent's profile? */
+const isQuoteRequest = (msgs: { content?: string | null }[]) =>
+  msgs.some((m) => (m.content ?? "").startsWith("Quote request: "));
 
 const TripInquiriesTab = ({ memberId }: { memberId: string }) => {
   const [inquiries, setInquiries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const qc = useQueryClient();
   const { data: canQuote = false } = useCanSendQuotes();
+  const { data: tier } = useAgentTier();
+  const starter = tier?.tier === "starter";
 
   useEffect(() => {
     if (!memberId) return;
@@ -148,8 +154,8 @@ const TripInquiriesTab = ({ memberId }: { memberId: string }) => {
                 </div>
               </Link>
               {canQuote && (
-                <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5">
-                  <p className="text-[11px] text-muted-foreground font-body">Ready to price it? Send a quote and take the deposit here.</p>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 border-t border-border px-4 py-2.5">
+                  <p className="text-[11px] text-muted-foreground font-body">Ready to price it? Send a written quote. You arrange booking and payment with them directly.</p>
                   <SendQuoteDialog
                     agentMemberId={memberId}
                     travellerMemberId={sender.id}
@@ -198,7 +204,17 @@ const TripInquiriesTab = ({ memberId }: { memberId: string }) => {
                 </div>
               </Link>
               {canQuote && (
-                <div className="flex justify-end border-t border-border px-4 py-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 border-t border-border px-4 py-2.5">
+                  {isQuoteRequest(msgs) ? (
+                    <p className="text-[11px] text-muted-foreground font-body">
+                      Quote request. {starter ? (
+                        <>
+                          Answer it with a quote. Chatting back needs the{" "}
+                          <Link to="/subscription?plan=agent" className="text-accent hover:underline">Travel Agent plan</Link>.
+                        </>
+                      ) : "Answer it with a quote, or reply in Messages."}
+                    </p>
+                  ) : <span className="hidden sm:block" />}
                   <SendQuoteDialog agentMemberId={memberId} travellerMemberId={sender.id} travellerName={sender.full_name} />
                 </div>
               )}

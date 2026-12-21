@@ -18,6 +18,8 @@ const LoginPage = () => {
   const [loading, setLoading] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [forgotLoading, setForgotLoading] = useState(false);
+  // Shown under the form so a failed sign-in stays visible after the toast goes.
+  const [signInError, setSignInError] = useState<string | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -50,11 +52,18 @@ const LoginPage = () => {
       return;
     }
     setLoading(true);
+    setSignInError(null);
     const { data: signInData, error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
 
     if (error) {
-      toast({ title: "Sign in failed", description: error.message, variant: "destructive" });
+      const friendly = /invalid login credentials/i.test(error.message)
+        ? "That email and password don't match an account. Check both, or reset your password below."
+        : /email not confirmed/i.test(error.message)
+          ? "Please confirm your email first. Check your inbox for the link we sent."
+          : error.message;
+      setSignInError(friendly);
+      toast({ title: "Sign in failed", description: friendly, variant: "destructive" });
     } else {
       const user = signInData.user;
       if (user) {
@@ -196,6 +205,11 @@ const LoginPage = () => {
                 >
                   {loading ? "Signing in…" : "Sign In"}
                 </Button>
+                {signInError && (
+                  <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive font-body">
+                    {signInError}
+                  </p>
+                )}
               </form>
               <p className="text-xs text-muted-foreground text-center mt-4 font-body">
                 Don't have an account?{" "}

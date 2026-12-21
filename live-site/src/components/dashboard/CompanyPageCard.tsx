@@ -65,7 +65,7 @@ const CompanyPageCard = ({ userId, liveListings, canCreate }: { userId: string; 
             </>
           ) : (
             <>
-              <p className="font-semibold text-foreground">Your company page</p>
+              <p className="font-semibold text-foreground">Your public page</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 One public page with your story, contact details and all your live listings. Directory cards link to it.
               </p>
@@ -181,7 +181,7 @@ function CompanyPageDialog({
     qc.invalidateQueries({ queryKey: ["my-company-page"] });
     qc.invalidateQueries({ queryKey: ["company-page"] });
     qc.invalidateQueries({ queryKey: ["company-page-links"] });
-    toast({ title: isNew ? "Company page created" : "Company page saved" });
+    toast({ title: isNew ? "Page created" : "Page saved" });
     onClose();
   };
 
@@ -230,7 +230,7 @@ function CompanyPageDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl font-body">
         <DialogHeader>
-          <DialogTitle>{isNew ? "Create your company page" : "Edit your company page"}</DialogTitle>
+          <DialogTitle>{isNew ? "Create your public page" : "Edit your public page"}</DialogTitle>
           <DialogDescription>
             Everything you fill in here shows on your public page. Leave a contact field empty to keep it private. Your page
             goes public once our team approves at least one of your listings.

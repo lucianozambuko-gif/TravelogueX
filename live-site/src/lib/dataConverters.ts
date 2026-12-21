@@ -13,6 +13,7 @@ export function dbTripToDisplay(trip: DbTrip): DisplayTrip {
     locations: trip.locations ?? [],
     totalDays: trip.total_days ?? 0,
     totalCost: trip.total_cost ?? 0,
+    costCurrency: trip.cost_currency ?? "USD",
     classifications: trip.classifications ?? [],
     source: "user",
     isOrganised: !!trip.is_organised,

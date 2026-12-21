@@ -99,7 +99,7 @@ const AdminListingsSection = () => {
   return (
     <div className="space-y-4 font-body">
       <p className="text-sm text-muted-foreground">
-        Tourism companies add listings from their dashboard. Nothing shows in the community tourism directory until you
+        Members of every portal add listings from their dashboard. Nothing shows in the community tourism directory until you
         approve it here, and any edit comes back here too. Check that the project is real and the photo is theirs to use.
       </p>
       <div className="flex flex-wrap gap-2">
@@ -191,7 +191,7 @@ const AdminListingsSection = () => {
                   >
                     <option value="free">Community (free)</option>
                     <option value="featured">Featured</option>
-                    <option value="premium">Premium</option>
+                    <option value="premium">Top pick</option>
                   </select>
                   <Button
                     size="sm"
