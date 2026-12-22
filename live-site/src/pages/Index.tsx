@@ -20,7 +20,7 @@ import { dbTripToDisplay, dbMemberToDisplay } from "@/lib/dataConverters";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
-import { useFormatFromEur } from "@/contexts/CurrencyContext";
+import { useFormatFrom } from "@/contexts/CurrencyContext";
 import { useFreeTrips } from "@/hooks/useFreeTrips";
 import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
 import { MEMBERSHIP_PLANS } from "@/lib/plans";
@@ -63,7 +63,6 @@ const sortTeasers = (list: RecentTeaser[]) =>
 const Index = () => {
   const { user } = useAuth();
   const { isPaid } = useSubscriptionStatus();
-  const fmtEur = useFormatFromEur();
   const freeTrips = useFreeTrips();
   const freeCtaHref = user ? (isPaid || freeTrips.remaining > 0 ? "/ai-trip-builder" : "/subscription?plan=subscription") : "/register";
   const freeCtaLabel = user
@@ -83,8 +82,10 @@ const Index = () => {
     priority: costPerSlot,
     bundle: bundleCost,
     business: businessCost,
+    planCurrency,
     ready: pricesReady,
   } = useSubscriptionPackages();
+  const fmtEur = useFormatFrom(planCurrency);
   const [recentTeasers, setRecentTeasers] = useState<RecentTeaser[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -393,7 +394,7 @@ const Index = () => {
                           <div>
                             <h3 className="font-semibold text-foreground mb-1">Priority Listing</h3>
                             <p className="text-xs leading-relaxed">
-                              Invest in priority listing slots ({pricesReady ? fmtEur(costPerSlot) : "…"}/slot/year) to ensure your documented trips appear
+                              Invest in priority listing slots ({pricesReady ? fmtEur(costPerSlot) : "…"}/slot/month) to ensure your documented trips appear
                               prominently when users search for your specialised countries and classifications. Each
                               slot covers up to 2 countries and 2 trip classifications. Ideal for professionals and
                               travel consultants who want maximum visibility.

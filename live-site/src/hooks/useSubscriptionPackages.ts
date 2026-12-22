@@ -22,18 +22,24 @@ export interface SubscriptionPackagePrices {
   agentCurrency: string;
   /** True when the monthly Travel Agent plan has an active package with a price. */
   agentOnSale: boolean;
+  /**
+   * Currency of the Traveler, Creator, Business and extra-slot prices
+   * (premium, bundle, business, priority). ZAR since 22 Dec 2026.
+   */
+  planCurrency: string;
   loading: boolean;
   /** True only once the real prices have been read from the database. */
   ready: boolean;
 }
 
 export const useSubscriptionPackages = (): SubscriptionPackagePrices => {
-  const [premium, setPremium] = useState(5);
-  const [priority, setPriority] = useState(5);
-  const [bundle, setBundle] = useState(10);
-  const [business, setBusiness] = useState(120);
+  const [premium, setPremium] = useState(99);
+  const [priority, setPriority] = useState(49);
+  const [bundle, setBundle] = useState(79);
+  const [business, setBusiness] = useState(299);
   const [agent, setAgent] = useState(0);
   const [agentCurrency, setAgentCurrency] = useState("ZAR");
+  const [planCurrency, setPlanCurrency] = useState("ZAR");
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
 
@@ -51,13 +57,17 @@ export const useSubscriptionPackages = (): SubscriptionPackagePrices => {
       for (const pkg of data) {
         const value = Number(pkg.price);
         if (Number.isNaN(value)) continue;
-        if (pkg.package_type === "premium") setPremium(value);
+        const currency = String((pkg as { currency?: string }).currency || "ZAR").toUpperCase();
+        if (pkg.package_type === "premium") {
+          setPremium(value);
+          setPlanCurrency(currency);
+        }
         else if (pkg.package_type === "priority") setPriority(value);
         else if (pkg.package_type === "bundle") setBundle(value);
         else if (pkg.package_type === "business") setBusiness(value);
         else if (pkg.package_type === "agent") {
           setAgent(value);
-          setAgentCurrency(String((pkg as { currency?: string }).currency || "ZAR").toUpperCase());
+          setAgentCurrency(currency);
         }
       }
       setReady(true);
@@ -69,5 +79,5 @@ export const useSubscriptionPackages = (): SubscriptionPackagePrices => {
     };
   }, []);
 
-  return { premium, priority, bundle, business, agent, agentCurrency, agentOnSale: ready && agent > 0, loading, ready };
+  return { premium, priority, bundle, business, agent, agentCurrency, agentOnSale: ready && agent > 0, planCurrency, loading, ready };
 };

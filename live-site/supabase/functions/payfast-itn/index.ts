@@ -2,14 +2,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.2";
 import {
   AGENT_PAYMENT_TYPE,
   MIN_ZAR_PER_EUR,
-  agentMonthlyPrice,
   countSlots,
-  expectedEurTotal,
+  expectedZarTotal,
   isMembershipPaymentType,
   isPaidInFull,
-  priceInZar,
-  pricesFromRows,
-  toCents,
+  packageForPayment,
 } from "../_shared/membershipPricing.ts";
 import { legacySessionFloor } from "../_shared/consultancyPayment.ts";
 
@@ -131,7 +128,21 @@ export async function handlePayfastItn(
     // supabase client already created above
 
     const startsAt = new Date().toISOString();
-    const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+    // How long the purchase lasts comes from its package's duration_days
+    // (365 for Plan 1: Traveler, 30 for the monthly plans and extra slots).
+    // For plans, a database trigger also starts a new period after any period
+    // of the same plan already paid; slots bought with a plan end with it.
+    let durationDays = 365;
+    if (isMembershipPaymentType(paymentType)) {
+      const { data: durRow } = await supabase
+        .from("subscription_packages")
+        .select("duration_days")
+        .eq("package_type", packageForPayment(paymentType))
+        .maybeSingle();
+      const d = Number(durRow?.duration_days);
+      if (Number.isFinite(d) && d > 0) durationDays = d;
+    }
+    let expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
 
     if (isMembershipPaymentType(paymentType)) {
       // payfast-payment saves each membership payment in payment_intents with
@@ -161,21 +172,12 @@ export async function handlePayfastItn(
           console.error("Package price lookup error:", pkgErr);
           return new Response("Internal error", { status: 500 });
         }
-        if (paymentType === AGENT_PAYMENT_TYPE) {
-          const price = agentMonthlyPrice(pkgRows);
-          if (!price) {
-            console.error(`Cannot price ${paymentType} payment ${paymentId}; refusing to activate.`);
-            return new Response("Unknown price", { status: 400 });
-          }
-          expected = priceInZar(price, MIN_ZAR_PER_EUR);
-        } else {
-          const eur = expectedEurTotal(paymentType, countSlots(slotsJson), pricesFromRows(pkgRows));
-          if (eur === null) {
-            console.error(`Cannot price ${paymentType} payment ${paymentId}; refusing to activate.`);
-            return new Response("Unknown price", { status: 400 });
-          }
-          expected = toCents(eur * MIN_ZAR_PER_EUR);
+        const zar = expectedZarTotal(paymentType, countSlots(slotsJson), pkgRows, MIN_ZAR_PER_EUR);
+        if (zar === null) {
+          console.error(`Cannot price ${paymentType} payment ${paymentId}; refusing to activate.`);
+          return new Response("Unknown price", { status: 400 });
         }
+        expected = zar;
       }
       if (!isPaidInFull(amountGross, expected)) {
         console.error(
@@ -186,10 +188,11 @@ export async function handlePayfastItn(
       }
     }
 
-    // Membership plans: subscription = Plan 1 Traveler, bundle = Plan 2
-    // Creator, business = Business, agent = the monthly Travel Agent plan.
-    // All unlock Premium. For "agent", a database trigger sets the period
-    // (one month, after any month already paid).
+    // Membership plans: subscription = Plan 1 Traveler (yearly), bundle =
+    // Plan 2 Creator, business = Plan 3 Business and agent = Plan 4 Travel
+    // Agent (all monthly). All unlock Premium. A database trigger sets each
+    // period from the package's duration_days, after any period of the same
+    // plan already paid.
     if (paymentType === "subscription" || paymentType === "bundle" || paymentType === "business" ||
         paymentType === AGENT_PAYMENT_TYPE) {
       // ── Idempotency guard ──────────────────────────────────────────────
@@ -215,7 +218,7 @@ export async function handlePayfastItn(
           `(member=${existingSub[0].member_id}); ignoring duplicate ITN`,
         );
       } else {
-        const { error } = await supabase.from("member_subscriptions").insert({
+        const { data: inserted, error } = await supabase.from("member_subscriptions").insert({
           user_id: userId,
           member_id: memberId,
           status: "active",
@@ -225,7 +228,9 @@ export async function handlePayfastItn(
           starts_at: startsAt,
           expires_at: expiresAt,
           payment_id: paymentId,
-        });
+        }).select("expires_at").maybeSingle();
+        // Slots bought with Plan 2 or 3 end when the plan's period ends.
+        if (!error && inserted?.expires_at) expiresAt = inserted.expires_at;
         if (error) {
           // If a concurrent ITN raced us and inserted first, a unique-ish
           // duplicate (same payment_id) may surface here — treat as success.

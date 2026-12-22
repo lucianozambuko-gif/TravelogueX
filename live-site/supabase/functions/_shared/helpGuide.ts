@@ -198,11 +198,11 @@ TravelogueX is a community of travellers, travel bloggers, travel agents and tou
 # Plans and the free week
 - Every new member gets 7 days of their portal's plan free, counted from when their profile was made. The app reminds you near the end.
 - Plan 1: Traveler (for travellers and locals): full member profiles and contact details, complete itineraries, costs and maps, private messaging with trip authors, creating and posting in travel groups, full AI Trip Builder plans, offering paid consultancy.
-- Plan 2: Creator (for travel bloggers): everything in Traveler, 1 priority listing slot, Creator Studio (referral code, booking links, live stats, earning a share of bookings and memberships you bring in).
-- Plan 3: Business (for tourism companies, and agencies who want marketing help): everything in Creator and Travel Agent, 3 priority listing slots (6 countries, 6 trip types), homepage and social media features, a verified business badge and priority support.
+- Plan 2: Creator (for travel bloggers, paid monthly): everything in Traveler, 1 priority listing slot, Creator Studio (referral code, booking links, live stats, earning a share of bookings and memberships you bring in).
+- Plan 3: Business (for tourism companies, and agencies who want marketing help, paid monthly): everything in Creator and Travel Agent, 3 priority listing slots (6 countries, 6 trip types), homepage and social media features, a verified business badge and priority support.
 - Plan 4: Travel Agent (for travel agents, paid monthly): everything in Traveler, unlimited written quotes, organised trips, up to 20 of your own affiliate booking links with click counts, paid consultancy, Creator Studio. Each payment covers one month; paying early adds the next month after the current one.
 - Free Starter (Travel Agent accounts without a paid plan): profile in the directory, enquiries, 3 quotes a month and up to 3 booking links.
-- Plans 1 to 3 are yearly; Plan 4: Travel Agent is monthly. No plan renews by itself. Buy or renew on the Plans page (/subscription) by card (PayFast) or by EFT with a proof of payment upload, which the team checks. Prices are on the Plans page; don't quote prices.
+- Plan 1: Traveler is yearly; Plan 2: Creator, Plan 3: Business and Plan 4: Travel Agent are monthly, and each payment covers one month (paying early adds the next month after the current one). Extra priority slots are monthly too. No plan renews by itself. Buy or renew on the Plans page (/subscription) by card (PayFast) or by EFT with a proof of payment upload, which the team checks. Prices are on the Plans page; don't quote prices.
 - Extra priority listing slots can be added to any plan (/subscription?plan=priority).
 - Dashboard > Subscription shows your plan and when it ends, and is where you set up your priority slots.
 

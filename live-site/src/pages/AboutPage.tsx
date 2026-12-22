@@ -4,13 +4,13 @@ import SiteFooter from "@/components/SiteFooter";
 import { Globe, Star, Sparkles, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
-import { useFormatFromEur } from "@/contexts/CurrencyContext";
+import { useFormatFrom } from "@/contexts/CurrencyContext";
 
 const AboutPage = () => {
   // Pull live prices from the database so the About page always mirrors the
   // current subscription_packages table (and therefore the Subscription page).
-  const { premium: premiumPrice, priority: priorityPrice, ready: pricesReady } = useSubscriptionPackages();
-  const fmtEurNow = useFormatFromEur();
+  const { premium: premiumPrice, priority: priorityPrice, planCurrency, ready: pricesReady } = useSubscriptionPackages();
+  const fmtEurNow = useFormatFrom(planCurrency);
   // Show a placeholder until the real prices have loaded.
   const fmtEur = (amount: number) => (pricesReady ? fmtEurNow(amount) : "…");
   return (
@@ -106,7 +106,7 @@ const AboutPage = () => {
               </div>
               <div className="border border-accent/20 rounded-md p-3 bg-primary">
                 <h3 className="font-body text-sm font-semibold text-primary-foreground">
-                  Priority Listing — {fmtEur(priorityPrice)}/slot/year
+                  Priority Listing — {fmtEur(priorityPrice)}/slot/month
                 </h3>
                 <p className="text-xs text-primary-foreground/70 mt-1 mb-2">
                   Boost your trips to the top of search results. Available independently — no subscription required.
@@ -146,7 +146,7 @@ const AboutPage = () => {
                 <span className="font-semibold text-foreground min-w-[24px]">2.</span>
                 <span>
                   Purchase <strong className="text-foreground">Priority Slots</strong> at{" "}
-                  <strong className="text-foreground">{fmtEur(priorityPrice)}/year each</strong>. Each slot lets you select up to{" "}
+                  <strong className="text-foreground">{fmtEur(priorityPrice)}/month each</strong>. Each slot lets you select up to{" "}
                   <strong className="text-foreground">2 countries</strong> and{" "}
                   <strong className="text-foreground">2 trip classifications</strong>. No subscription required.
                 </span>
@@ -180,7 +180,8 @@ const AboutPage = () => {
               <li className="flex gap-2">
                 <span className="font-semibold text-foreground min-w-[6px]">•</span>
                 <span>
-                  Subscriptions are billed annually with <strong className="text-foreground">no auto-renewal</strong> —
+                  Plan 1: Traveler is paid once a year; the Creator, Business and Travel Agent plans are paid month
+                  by month. None of them renews by itself (<strong className="text-foreground">no auto-renewal</strong>) —
                   full transparency, no surprises.
                 </span>
               </li>
@@ -259,7 +260,7 @@ const AboutPage = () => {
                 <span className="font-semibold text-foreground min-w-[6px]">•</span>
                 <span>
                   <strong className="text-foreground">No bidding system:</strong> Priority listing is a flat-rate fee
-                  ({fmtEur(priorityPrice)}/year per slot). There is no auction, no pay-per-click, and no variable pricing. All priority
+                  ({fmtEur(priorityPrice)}/month per slot). There is no auction, no pay-per-click, and no variable pricing. All priority
                   members pay the same amount.
                 </span>
               </li>
@@ -282,7 +283,7 @@ const AboutPage = () => {
               <li className="flex gap-2">
                 <span className="font-semibold text-foreground min-w-[6px]">•</span>
                 <span>
-                  <strong className="text-foreground">Expiration:</strong> Slots expire exactly 12 months after
+                  <strong className="text-foreground">Expiration:</strong> Slots expire one month after
                   purchase. There is no auto-renewal. A notification is sent before expiration, and the member can
                   manually renew if desired.
                 </span>

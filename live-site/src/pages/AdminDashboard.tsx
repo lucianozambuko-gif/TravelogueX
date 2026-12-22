@@ -382,7 +382,7 @@ export default function AdminDashboard() {
   const [pkgName, setPkgName] = useState("");
   const [pkgDesc, setPkgDesc] = useState("");
   const [pkgPrice, setPkgPrice] = useState("");
-  const [pkgCurrency, setPkgCurrency] = useState("EUR");
+  const [pkgCurrency, setPkgCurrency] = useState("ZAR");
   const [pkgType, setPkgType] = useState("premium");
   const [pkgDuration, setPkgDuration] = useState("365");
   const [pkgFeatures, setPkgFeatures] = useState("");
@@ -401,7 +401,7 @@ export default function AdminDashboard() {
       setPkgActive(pkg.is_active);
     } else {
       setEditPkg(null);
-      setPkgName(""); setPkgDesc(""); setPkgPrice(""); setPkgCurrency("EUR");
+      setPkgName(""); setPkgDesc(""); setPkgPrice(""); setPkgCurrency("ZAR");
       setPkgType("premium"); setPkgDuration("365"); setPkgFeatures(""); setPkgActive(true);
     }
     setPkgDialog(true);
