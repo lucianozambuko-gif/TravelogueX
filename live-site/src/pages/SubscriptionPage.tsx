@@ -21,7 +21,7 @@ import ClassificationPicker from "@/components/ClassificationPicker";
 import CountryPicker from "@/components/CountryPicker";
 import PackageUpgradeConfirmDialog, { type UpgradeLineItem } from "@/components/PackageUpgradeConfirmDialog";
 import { useCurrency } from "@/contexts/CurrencyContext";
-import { MEMBERSHIP_PLANS, getPlan, planForPortal, planTotal, type MembershipPlan } from "@/lib/plans";
+import { MEMBERSHIP_PLANS, SLOT_BILLING, getPlan, perPeriod, planForPortal, planTotal, type MembershipPlan } from "@/lib/plans";
 import { formatDay } from "@/lib/formatDay";
 
 const AVAILABLE_COUNTRIES = [
@@ -51,10 +51,10 @@ const SubscriptionPage = () => {
   const { user } = useAuth();
   const { isPaid: alreadySubscribed, subscription: existingSub, loading: subLoading } = useSubscriptionStatus();
   const { currency: activeCurrency, convert, format, toZar } = useCurrency();
-  // Helper: format an EUR-priced amount in the visitor's active currency.
-  // Until the real prices have loaded, show a placeholder instead of the
-  // hook's starting numbers (which don't match the real prices).
-  const eur = (amount: number) => (packagesReady ? format(convert(amount, "EUR")) : "…");
+  // Helper: format a plan or slot price (priced in planCurrency, rand since
+  // 22 Dec 2026) in the visitor's active currency. Until the real prices have
+  // loaded, show a placeholder instead of the hook's starting numbers.
+  const eur = (amount: number) => (packagesReady ? format(convert(amount, planCurrency)) : "…");
   const [searchParams] = useSearchParams();
 
   // Deep-link: ?plan=subscription|priority|both pre-selects the tab and
@@ -95,6 +95,7 @@ const SubscriptionPage = () => {
     agent: agentCost,
     agentCurrency,
     agentOnSale,
+    planCurrency,
     ready: packagesReady,
   } = useSubscriptionPackages();
   // The monthly Travel Agent plan has its own currency (usually ZAR).
@@ -202,7 +203,7 @@ const SubscriptionPage = () => {
     });
   }, [user]);
 
-  const openEftDialog = (paymentType: string, amount: number, itemName: string, paymentSlots?: Slot[], amountCurrency = "EUR") => {
+  const openEftDialog = (paymentType: string, amount: number, itemName: string, paymentSlots?: Slot[], amountCurrency = planCurrency) => {
     if (!packagesReady) {
       toast({ title: "Prices are still loading", description: "Please wait a moment and try again.", variant: "destructive" });
       return;
@@ -321,7 +322,7 @@ const SubscriptionPage = () => {
     amount: number,
     itemName: string,
     paymentSlots?: Slot[],
-    amountCurrency = "EUR",
+    amountCurrency = planCurrency,
   ) => {
     if (!packagesReady) {
       toast({ title: "Prices are still loading", description: "Please wait a moment and try again.", variant: "destructive" });
@@ -346,8 +347,8 @@ const SubscriptionPage = () => {
 
     try {
       const currentUrl = window.location.origin;
-      // PayFast is a ZAR-only merchant. We convert the EUR list price to its
-      // ZAR equivalent at live rates. For plans and priority slots this is
+      // PayFast is a ZAR-only merchant. A list price in another currency is
+      // converted to rand at live rates. For plans and priority slots this is
       // only a hint: payfast-payment prices them itself from the database.
       const zarAmount = Number(toZar(amount, amountCurrency).toFixed(2));
       const { data, error } = await supabase.functions.invoke("payfast-payment", {
@@ -395,6 +396,8 @@ const SubscriptionPage = () => {
   const handleSubscriptionPayment = () => {
     openConfirm({
       planType: "subscription",
+      period: "year",
+      amountCurrency: planCurrency,
       planName: "Plan 1: Traveler",
       lineItems: [
         {
@@ -424,9 +427,11 @@ const SubscriptionPage = () => {
     }
     openConfirm({
       planType: "priority",
+      period: SLOT_BILLING,
+      amountCurrency: planCurrency,
       planName: "Priority Listing",
       lineItems: slots.map((s, i) => ({
-        label: `Priority slot ${i + 1}`,
+        label: `Priority slot ${i + 1} — 1 month`,
         amount: COST_PER_SLOT,
         detail:
           [
@@ -564,7 +569,7 @@ const SubscriptionPage = () => {
   const planSlots = (plan: MembershipPlan) => (plan.id === "business" ? businessSlots : creatorSlots);
   const setPlanSlots = (plan: MembershipPlan) => (plan.id === "business" ? setBusinessSlots : setCreatorSlots);
   const planCheckoutName = (plan: MembershipPlan, n: number) =>
-    `${plan.name} Plan — ${n} Priority Slot${n > 1 ? "s" : ""}`;
+    `${plan.name} Plan — 1 ${plan.billing === "month" ? "Month" : "Year"}, ${n} Priority Slot${n > 1 ? "s" : ""}`;
 
   const slotDetail = (s: Slot) =>
     [
@@ -595,15 +600,17 @@ const SubscriptionPage = () => {
     const extra = list.slice(plan.includedSlots);
     openConfirm({
       planType: plan.packageType as "bundle" | "business",
+      period: plan.billing,
+      amountCurrency: planCurrency,
       planName: `Plan ${plan.number}: ${plan.name}`,
       lineItems: [
         {
-          label: `${plan.name} plan — 1 year`,
+          label: `${plan.name} plan — 1 ${plan.billing}`,
           amount: price,
           detail: `Includes ${plan.includedSlots} priority slot${plan.includedSlots > 1 ? "s" : ""}`,
         },
         ...extra.map((s, i) => ({
-          label: `Extra priority slot ${plan.includedSlots + i + 1}`,
+          label: `Extra priority slot ${plan.includedSlots + i + 1} — 1 ${SLOT_BILLING}`,
           amount: COST_PER_SLOT,
           detail: slotDetail(s),
         })),
@@ -681,7 +688,8 @@ const SubscriptionPage = () => {
           <div className="text-center p-4 bg-secondary/50 rounded-lg mb-4">
             <p className="font-display text-3xl font-bold text-foreground">{eur(price)}</p>
             <p className="text-xs text-muted-foreground font-body">
-              /year · includes {plan.includedSlots} priority slot{plan.includedSlots > 1 ? "s" : ""} · No auto-renewal
+              {perPeriod(plan)} · includes {plan.includedSlots} priority slot{plan.includedSlots > 1 ? "s" : ""} ·{" "}
+              {plan.billing === "month" ? "Pay month by month" : "One payment a year"} · No auto-renewal
             </p>
           </div>
 
@@ -715,7 +723,7 @@ const SubscriptionPage = () => {
                   <h2 className="font-display text-base font-semibold text-foreground">
                     Slot {slotIndex + 1}
                     <span className="text-sm font-normal text-muted-foreground ml-2">
-                      — {included ? "included" : `+${eur(COST_PER_SLOT)}/year`}
+                      — {included ? "included" : `+${eur(COST_PER_SLOT)}/month`}
                     </span>
                   </h2>
                   {!included && (
@@ -772,7 +780,7 @@ const SubscriptionPage = () => {
             className="font-body text-sm"
           >
             <Plus className="h-3.5 w-3.5 mr-1.5" />
-            Add an extra slot (+{eur(COST_PER_SLOT)}/year)
+            Add an extra slot (+{eur(COST_PER_SLOT)}/month)
           </Button>
         </div>
 
@@ -797,7 +805,7 @@ const SubscriptionPage = () => {
               <span className="text-sm font-body font-medium text-foreground">Total</span>
               <p className="font-display text-xl font-bold text-foreground">
                 {eur(total)}
-                <span className="text-sm font-normal text-muted-foreground">/year</span>
+                <span className="text-sm font-normal text-muted-foreground">{perPeriod(plan)}</span>
               </p>
             </div>
           </div>
@@ -1002,14 +1010,14 @@ const SubscriptionPage = () => {
                     Priority Listing Active
                   </h2>
                   <p className="text-sm text-muted-foreground font-body mb-6">
-                    Your trips are now prioritised in search results for the selected criteria. Valid for one year.
+                    Your trips are now prioritised in search results for the selected criteria. Valid for one month.
                   </p>
 
                   <div className="space-y-4 text-left mb-6">
                     {slots.map((slot, i) => (
                       <div key={i} className="bg-card border border-border rounded-lg p-5">
                         <h3 className="font-display text-sm font-semibold text-foreground mb-2">
-                          Slot {i + 1} — {eur(COST_PER_SLOT)}/year
+                          Slot {i + 1} — {eur(COST_PER_SLOT)}/month
                         </h3>
                         {slot.countries.length > 0 && (
                           <div className="mb-2">
@@ -1038,7 +1046,7 @@ const SubscriptionPage = () => {
                   </div>
 
                   <p className="text-sm text-muted-foreground font-body">
-                    Total paid: <span className="font-semibold text-foreground">{eur(priorityCost)}</span> · {slots.length} slot{slots.length > 1 ? "s" : ""} × {eur(COST_PER_SLOT)} · Valid for 1 year
+                    Total paid: <span className="font-semibold text-foreground">{eur(priorityCost)}</span> · {slots.length} slot{slots.length > 1 ? "s" : ""} × {eur(COST_PER_SLOT)} · Valid for 1 month
                   </p>
                 </div>
               ) : (
@@ -1052,7 +1060,7 @@ const SubscriptionPage = () => {
 
                     <div className="text-center p-4 bg-secondary/50 rounded-lg mb-4">
                       <p className="font-display text-3xl font-bold text-foreground">{eur(COST_PER_SLOT)}</p>
-                      <p className="text-xs text-muted-foreground font-body">/slot/year · One-time annual payment · No auto-renewal</p>
+                      <p className="text-xs text-muted-foreground font-body">/slot/month · Pay month by month · No auto-renewal</p>
                     </div>
 
                     <ul className="text-xs text-muted-foreground font-body space-y-1.5">
@@ -1082,7 +1090,7 @@ const SubscriptionPage = () => {
                         <div className="flex items-center justify-between mb-4">
                           <h2 className="font-display text-base font-semibold text-foreground">
                             Slot {slotIndex + 1}
-                            <span className="text-sm font-normal text-muted-foreground ml-2">— {eur(COST_PER_SLOT)}/year</span>
+                            <span className="text-sm font-normal text-muted-foreground ml-2">— {eur(COST_PER_SLOT)}/month</span>
                           </h2>
                           {slots.length > 1 && (
                             <Button
@@ -1140,7 +1148,7 @@ const SubscriptionPage = () => {
                       className="font-body text-sm"
                     >
                       <Plus className="h-3.5 w-3.5 mr-1.5" />
-                      Add Another Slot (+{eur(COST_PER_SLOT)}/year)
+                      Add Another Slot (+{eur(COST_PER_SLOT)}/month)
                     </Button>
                     <p className="text-[10px] text-muted-foreground font-body mt-2">
                       Each additional slot grants 2 more countries and 2 more classifications.
@@ -1158,7 +1166,7 @@ const SubscriptionPage = () => {
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-body font-medium text-foreground">Total</span>
                         <p className="font-display text-xl font-bold text-foreground">
-                          {eur(priorityCost)}<span className="text-sm font-normal text-muted-foreground">/year</span>
+                          {eur(priorityCost)}<span className="text-sm font-normal text-muted-foreground">/month</span>
                         </p>
                       </div>
                     </div>
@@ -1218,7 +1226,7 @@ const SubscriptionPage = () => {
                 <h2 className="font-display text-lg font-semibold text-foreground">What does a plan unlock?</h2>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed font-body mb-4">
-                Every plan unlocks full access to TravelogueX's content and communication features. Plans 1 to 3 are yearly; Plan 4: Travel Agent is paid month by month. Plan 1: Traveler is the simplest; Plans 2 and 3 add priority listing slots and tools for creators and tourism companies, and Plan 4 adds the travel agent tools.
+                Every plan unlocks full access to TravelogueX's content and communication features. Plan 1: Traveler is paid once a year; Plans 2 to 4 (Creator, Business and Travel Agent) are paid month by month. Plan 1: Traveler is the simplest; Plans 2 and 3 add priority listing slots and tools for creators and tourism companies, and Plan 4 adds the travel agent tools.
               </p>
               <h3 className="font-body text-sm font-semibold text-foreground mb-2">What You Get</h3>
               <ul className="space-y-2 text-sm text-muted-foreground font-body mb-4">
@@ -1251,6 +1259,10 @@ const SubscriptionPage = () => {
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
+                  <span>Plan 2: Creator costs <strong className="text-foreground">{eur(bundleCost)}/month</strong> and Plan 3: Business <strong className="text-foreground">{eur(businessCost)}/month</strong>, paid one month at a time with <strong className="text-foreground">no auto-renewal</strong>.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-semibold text-foreground min-w-[6px]">•</span>
                   <span>Plan 4: Travel Agent costs <strong className="text-foreground">{agentOnSale ? `${agentPrice(agentCost)}/month` : "…"}</strong>, paid one month at a time with <strong className="text-foreground">no auto-renewal</strong>. Travel Agents who don't pay keep the free Starter plan.</span>
                 </li>
                 <li className="flex gap-2">
@@ -1278,7 +1290,7 @@ const SubscriptionPage = () => {
               <ol className="space-y-2 text-sm text-muted-foreground font-body mb-4 list-none">
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[24px]">1.</span>
-                  <span>Purchase one or more <strong className="text-foreground">Priority Slots</strong> at <strong className="text-foreground">{eur(COST_PER_SLOT)}/year each</strong>.</span>
+                  <span>Purchase one or more <strong className="text-foreground">Priority Slots</strong> at <strong className="text-foreground">{eur(COST_PER_SLOT)}/month each</strong>.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[24px]">2.</span>
@@ -1321,7 +1333,7 @@ const SubscriptionPage = () => {
               <ul className="space-y-2 text-sm text-muted-foreground font-body">
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span><strong className="text-foreground">Flat-rate pricing</strong> — {eur(COST_PER_SLOT)}/year per slot. No auction, no pay-per-click, no variable pricing.</span>
+                  <span><strong className="text-foreground">Flat-rate pricing</strong> — {eur(COST_PER_SLOT)}/month per slot. No auction, no pay-per-click, no variable pricing.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
@@ -1333,7 +1345,7 @@ const SubscriptionPage = () => {
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span><strong className="text-foreground">No auto-renewal</strong> — slots expire after 12 months. You'll be notified before expiration.</span>
+                  <span><strong className="text-foreground">No auto-renewal</strong> — each slot runs for one month. Pay again to keep it.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
@@ -1458,7 +1470,7 @@ const SubscriptionPage = () => {
           }}
           planType={pendingConfirm.planType}
           period={pendingConfirm.period ?? "year"}
-          amountCurrency={pendingConfirm.amountCurrency ?? "EUR"}
+          amountCurrency={pendingConfirm.amountCurrency ?? planCurrency}
           planName={pendingConfirm.planName}
           lineItems={pendingConfirm.lineItems}
           total={pendingConfirm.total}

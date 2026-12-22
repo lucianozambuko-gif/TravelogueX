@@ -4,12 +4,11 @@ import {
   FALLBACK_ZAR_PER_EUR,
   agentMonthlyPrice,
   countSlots,
-  expectedEurTotal,
+  expectedZarTotal,
   fetchZarPerEur,
   isMembershipPaymentType,
+  needsEurRate,
   priceInZar,
-  pricesFromRows,
-  toCents,
 } from "../_shared/membershipPricing.ts";
 import { fetchEurRates, sessionZarPrice } from "../_shared/consultancyPayment.ts";
 
@@ -145,22 +144,27 @@ Deno.serve(async (req: Request) => {
       expectedAmount = priceInZar(price, zarPerEur);
       chargeAmount = expectedAmount;
     } else if (isMembershipPaymentType(paymentType)) {
+      // Each package is priced in its own row's currency: rand for every plan
+      // and slot since 22 Dec 2026. Only an EUR-priced row needs the rate.
       const { data: pkgRows, error: pkgErr } = await supabase
         .from("subscription_packages")
-        .select("package_type, price")
+        .select("package_type, price, currency, is_active")
         .eq("is_active", true);
-      const eurTotal = pkgErr ? null : expectedEurTotal(paymentType, countSlots(slots), pricesFromRows(pkgRows));
-      if (eurTotal === null) {
+      let zarPerEur = 1;
+      if (!pkgErr && needsEurRate(pkgRows)) {
+        const liveRate = await fetchZarPerEur();
+        const storedRate = Number(settingsMap.eur_zar_rate);
+        zarPerEur = liveRate ?? (Number.isFinite(storedRate) && storedRate > 0 ? storedRate : FALLBACK_ZAR_PER_EUR);
+      }
+      const zarTotal = pkgErr ? null : expectedZarTotal(paymentType, countSlots(slots), pkgRows, zarPerEur);
+      if (zarTotal === null) {
         console.error("Could not price membership payment:", paymentType, pkgErr);
         return new Response(JSON.stringify({ error: "Could not work out the price. Please try again." }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      const liveRate = await fetchZarPerEur();
-      const storedRate = Number(settingsMap.eur_zar_rate);
-      const zarPerEur = liveRate ?? (Number.isFinite(storedRate) && storedRate > 0 ? storedRate : FALLBACK_ZAR_PER_EUR);
-      expectedAmount = toCents(eurTotal * zarPerEur);
+      expectedAmount = zarTotal;
       if (!Number.isFinite(chargeAmount) || Math.abs(chargeAmount - expectedAmount) > expectedAmount * 0.05) {
         console.warn(
           `Browser amount ${amount} differs from server price ${expectedAmount} ZAR for ${paymentType}; charging the server price.`,

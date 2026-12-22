@@ -5,14 +5,15 @@ import type { ProfileCategory } from "@/lib/profileCategories";
 /**
  * The TravelogueX membership plans, matched to the four portals.
  *
- *  1. Traveler      -> Traveler portal          (package_type "premium", yearly)
- *  2. Creator       -> Travel Blogger portal    (package_type "bundle", yearly)
- *  3. Business      -> Tourism Companies, and agencies who want marketing help (package_type "business", yearly)
- *  4. Travel Agent  -> Travel Agent portal      (package_type "agent", monthly, since 17 Dec 2026)
+ *  1. Traveler      -> Traveler portal          (package_type "premium", R99 a year)
+ *  2. Creator       -> Travel Blogger portal    (package_type "bundle", R79 a month)
+ *  3. Business      -> Tourism Companies, and agencies who want marketing help (package_type "business", R299 a month)
+ *  4. Travel Agent  -> Travel Agent portal      (package_type "agent", R199 a month)
  *
- * Prices live in the `subscription_packages` table (admin-editable) and are
- * read through useSubscriptionPackages(). Extra priority slots ("priority")
- * stay on sale as a yearly add-on for any plan. No plan renews by itself.
+ * Prices (owner's choice, 22 Dec 2026) live in the `subscription_packages`
+ * table (admin-editable, in rand) and are read through useSubscriptionPackages().
+ * Extra priority slots ("priority") stay on sale as a monthly add-on for any
+ * plan, R49 a month each. No plan renews by itself.
  */
 export type PlanId = "traveler" | "creator" | "agent" | "business";
 /** Tab value on /subscription (kept stable for old ?plan= deep links). */
@@ -65,7 +66,7 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
   {
     id: "creator",
     number: 2,
-    billing: "year",
+    billing: "month",
     tab: "both",
     packageType: "bundle",
     name: "Creator",
@@ -86,7 +87,7 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
   {
     id: "business",
     number: 3,
-    billing: "year",
+    billing: "month",
     tab: "business",
     packageType: "business",
     name: "Business",
@@ -143,6 +144,9 @@ export const planForPortal = (portal?: string | null): MembershipPlan => {
   if (portal === "travel_blogger") return getPlan("creator");
   return getPlan("traveler");
 };
+
+/** Extra priority slots are bought one month at a time. */
+export const SLOT_BILLING: MembershipPlan["billing"] = "month";
 
 /** "/year" or "/month". */
 export const perPeriod = (plan: Pick<MembershipPlan, "billing">) => (plan.billing === "month" ? "/month" : "/year");

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import FreeWeekPlanCard from "@/components/dashboard/FreeWeekPlanCard";
 import { useAgentTier, quotesLeft } from "@/hooks/useAgentQuotes";
 import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
-import { useCurrency, useFormatFromEur } from "@/contexts/CurrencyContext";
+import { useCurrency, useFormatFrom } from "@/contexts/CurrencyContext";
 import { getPlan, type PlanId } from "@/lib/plans";
 
 const PLAN_BY_PACKAGE: Record<string, PlanId> = {
@@ -33,14 +33,14 @@ interface Props {
 
 /**
  * The plan line on the dashboard. Travel Agents see their monthly plan or their free
- * Starter allowance; everyone else sees their yearly plan or the upgrade banner.
+ * Starter allowance; everyone else sees their plan or the upgrade banner.
  */
 const PlanStatusCard = ({ isPaid, subscription, category }: Props) => {
   const isAgent = category === "travel_agent";
   const { data: tier } = useAgentTier(isAgent);
-  const { premium, agent, agentCurrency, agentOnSale, ready } = useSubscriptionPackages();
+  const { premium, agent, agentCurrency, agentOnSale, planCurrency, ready } = useSubscriptionPackages();
   const { convert, format } = useCurrency();
-  const fmtEur = useFormatFromEur();
+  const fmtPlan = useFormatFrom(planCurrency);
   const agentPrice = ready && agentOnSale ? format(convert(agent, agentCurrency)) : null;
 
   if (isAgent && tier?.tier === "starter") {
@@ -70,7 +70,7 @@ const PlanStatusCard = ({ isPaid, subscription, category }: Props) => {
       <div className="bg-accent/10 border border-accent/30 rounded-lg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
-            <Crown className="h-4 w-4 text-accent shrink-0" /> Upgrade to Plan 1: Traveler, {ready ? fmtEur(premium) : "…"}/year
+            <Crown className="h-4 w-4 text-accent shrink-0" /> Upgrade to Plan 1: Traveler, {ready ? fmtPlan(premium) : "…"}/year
           </h3>
           <p className="text-sm text-muted-foreground font-body mt-1">
             Unlock AI Trip Builder, community posts, private messaging, and full member profiles.

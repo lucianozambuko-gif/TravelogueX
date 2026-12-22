@@ -25,7 +25,7 @@ interface PackageUpgradeConfirmDialogProps {
   planType: "subscription" | "priority" | "bundle" | "business" | "agent";
   /** How long one payment lasts (the monthly Travel Agent plan is "month"). */
   period?: "year" | "month";
-  /** Currency the line items are priced in (EUR for the yearly plans). */
+  /** Currency the line items are priced in (ZAR for every plan since 22 Dec 2026). */
   amountCurrency?: string;
   /** Human-readable plan name displayed in the header. */
   planName: string;
@@ -80,7 +80,7 @@ export const PackageUpgradeConfirmDialog = ({
   onConfirm,
   isProcessing = false,
   period = "year",
-  amountCurrency = "EUR",
+  amountCurrency = "ZAR",
 }: PackageUpgradeConfirmDialogProps) => {
   const { convert, format } = useCurrency();
   // Line item amounts arrive in EUR (the platform's base currency) or the
@@ -120,11 +120,11 @@ export const PackageUpgradeConfirmDialog = ({
         "Organised trips, enquiries, quotes and your own booking links work for the month you pay for. If you pay before your current month ends, the new month starts when it ends.",
     });
   }
-  if (planType === "bundle") {
+  if (monthly && (planType === "bundle" || planType === "business")) {
     immediateChanges.push({
-      label: "Bundle discount applied",
+      label: "One month per payment",
       description:
-        "You're saving versus buying Premium and Priority separately — the bundled rate is locked in for the full 12 months.",
+        "Your plan runs for the month you pay for. If you pay before your current month ends, the new month starts when it ends.",
     });
   }
 

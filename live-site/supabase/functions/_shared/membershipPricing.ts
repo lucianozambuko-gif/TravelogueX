@@ -29,7 +29,7 @@ export const INCLUDED_SLOTS: Record<MembershipPaymentType, number> = {
 /** The monthly Travel Agent plan, priced in its own row's currency (see agentMonthlyPrice). */
 export const AGENT_PAYMENT_TYPE = "agent";
 
-/** Which subscription_packages.package_type holds each yearly plan's own price (EUR). */
+/** Which subscription_packages.package_type holds each plan's own price. */
 const PACKAGE_FOR: Record<Exclude<MembershipPaymentType, "agent">, "premium" | "priority" | "bundle" | "business"> = {
   subscription: "premium",
   priority: "priority",
@@ -109,6 +109,81 @@ export function agentMonthlyPrice(
 /** A ZAR or EUR price in rand at the given rate. */
 export function priceInZar(price: { amount: number; currency: "ZAR" | "EUR" }, zarPerEur: number): number {
   return toCents(price.currency === "ZAR" ? price.amount : price.amount * zarPerEur);
+}
+
+/** One package's own price, in the currency its subscription_packages row uses. */
+export interface PackagePrice {
+  amount: number;
+  currency: "ZAR" | "EUR";
+}
+
+type PackageRow = { package_type: string; price: unknown; currency?: unknown; is_active?: unknown };
+type PlanPackage = "premium" | "priority" | "bundle" | "business";
+
+/** Active package prices with their currencies (ZAR or EUR). Rows in any other currency are left out. */
+export function packagePricesFromRows(
+  rows: PackageRow[] | null | undefined,
+): Partial<Record<PlanPackage, PackagePrice>> {
+  const out: Partial<Record<PlanPackage, PackagePrice>> = {};
+  for (const row of rows ?? []) {
+    if (row.is_active === false) continue;
+    const amount = Number(row.price);
+    const currency = String(row.currency ?? "EUR").toUpperCase();
+    if (!Number.isFinite(amount) || amount < 0) continue;
+    if (currency !== "ZAR" && currency !== "EUR") continue;
+    if (row.package_type === "premium" || row.package_type === "priority" ||
+        row.package_type === "bundle" || row.package_type === "business") {
+      out[row.package_type] = { amount, currency };
+    }
+  }
+  return out;
+}
+
+/** True when pricing this payment needs the EUR to ZAR rate (some part of it is priced in EUR). */
+export function needsEurRate(rows: PackageRow[] | null | undefined): boolean {
+  return (rows ?? []).some((r) => r.is_active !== false && String(r.currency ?? "EUR").toUpperCase() === "EUR");
+}
+
+/**
+ * Price in rand of any plan or slot purchase, from the package rows: each
+ * part (the plan, and every extra slot) in its own row's currency, converted
+ * at zarPerEur where a row is in EUR. Null when a needed price is missing or
+ * the slot count doesn't make sense for the purchase.
+ *
+ * Since 22 Dec 2026 every package is priced in rand: Traveler R99 a year,
+ * Creator R79 a month, Business R299 a month, Travel Agent R199 a month and
+ * extra slots R49 a month each.
+ */
+export function expectedZarTotal(
+  paymentType: MembershipPaymentType,
+  slotCount: number,
+  rows: PackageRow[] | null | undefined,
+  zarPerEur: number,
+): number | null {
+  if (paymentType === "agent") {
+    const price = agentMonthlyPrice(rows);
+    return price ? priceInZar(price, zarPerEur) : null;
+  }
+  const prices = packagePricesFromRows(rows);
+  const count = Number.isFinite(slotCount) && slotCount > 0 ? Math.floor(slotCount) : 0;
+  if (paymentType === "priority" && count < 1) return null;
+
+  const base = prices[PACKAGE_FOR[paymentType]];
+  if (!base) return null;
+
+  if (paymentType === "subscription") return priceInZar(base, zarPerEur);
+  if (paymentType === "priority") return toCents(priceInZar(base, zarPerEur) * count);
+
+  const extra = Math.max(0, count - INCLUDED_SLOTS[paymentType]);
+  if (extra === 0) return priceInZar(base, zarPerEur);
+  const slot = prices.priority;
+  if (!slot) return null;
+  return toCents(priceInZar(base, zarPerEur) + extra * priceInZar(slot, zarPerEur));
+}
+
+/** Which subscription_packages row sets how long a purchase lasts. */
+export function packageForPayment(paymentType: MembershipPaymentType): PlanPackage | "agent" {
+  return paymentType === "agent" ? "agent" : PACKAGE_FOR[paymentType];
 }
 
 /** Round to cents. */
