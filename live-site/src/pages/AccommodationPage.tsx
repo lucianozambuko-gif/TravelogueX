@@ -9,9 +9,7 @@ import {
   ExternalLink,
   Info,
   BedDouble,
-  Shield,
   Sparkles,
-  Baby,
   ChevronDown,
   Plane,
   Car,
@@ -22,6 +20,7 @@ import {
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import HostStaysSection from "@/components/community/HostStaysSection";
+import StaysSearchSteps from "@/components/accommodation/StaysSearchSteps";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -265,7 +264,7 @@ export default function AccommodationPage() {
       </section>
 
       <section className="mt-6 border-y-2 border-primary/30 bg-muted/70">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
           {tab === "stays" && (
             <>
               <PanelIntro
@@ -274,38 +273,27 @@ export default function AccommodationPage() {
                 title="Find where you'll sleep tonight, or next season."
                 text="Search hotels, apartments, guesthouses, villas and more worldwide on our travel partners' sites, with live prices and secure checkout."
               />
-              <div className="mt-8 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)] md:p-5">
-                <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_1fr_auto]">
-                  <Field label="Destination" icon={<MapPin />}>
-                    <Input
-                      value={destination}
-                      onChange={(e) => setDestination(e.target.value)}
-                      placeholder="City, region or landmark"
-                      className="h-11 pl-9"
-                      list="popular-destinations"
-                    />
-                  </Field>
-                  <DateField label="Check-in" value={checkin} onChange={setCheckin} />
-                  <DateField label="Check-out" value={checkout} onChange={setCheckout} />
-                  <NumberField label="Adults" icon={<Users />} value={adults} min={1} max={9} onChange={setAdults} />
-                  <div className="flex items-end">
-                    <SearchButton busy={opening === "stays"} onClick={() => search("stays")}>Search stays</SearchButton>
-                  </div>
-                </div>
-                <div className="mt-3 grid gap-3 md:grid-cols-4">
-                  <NumberField label="Children" value={children} min={0} max={8} onChange={setChildren} />
-                  <NumberField label="Rooms" icon={<BedDouble />} value={rooms} min={1} max={8} onChange={setRooms} />
-                  <CurrencyField value={currency} onChange={setCurrency} />
-                  <div className="flex items-end text-xs text-muted-foreground">
-                    <div className="flex items-start gap-2">
-                      <Shield className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                      <span>Live prices, availability and payment are on the partner's own site.</span>
-                    </div>
-                  </div>
-                </div>
-                {children > 0 && <ChildAges ages={childrenAges} onChange={setChildrenAges} />}
-                <PartnerNote link={lastLink.stays} />
-
+              <div className="mt-6 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)] sm:mt-8 md:p-6">
+                <StaysSearchSteps
+                  destination={destination}
+                  onDestinationChange={setDestination}
+                  checkin={checkin}
+                  onCheckinChange={setCheckin}
+                  checkout={checkout}
+                  onCheckoutChange={setCheckout}
+                  adults={adults}
+                  onAdultsChange={setAdults}
+                  children={children}
+                  onChildrenChange={setChildren}
+                  childrenAges={childrenAges}
+                  onChildrenAgesChange={setChildrenAges}
+                  rooms={rooms}
+                  onRoomsChange={setRooms}
+                  currencyField={<CurrencyField value={currency} onChange={setCurrency} />}
+                  busy={opening === "stays"}
+                  onSearch={() => search("stays")}
+                  partnerNote={<PartnerNote link={lastLink.stays} />}
+                  extras={
                 <div className="mt-5 rounded-xl border border-dashed border-border bg-background/40 p-4">
                   <p className="flex items-center gap-2 text-sm font-semibold">
                     <Plane className="h-4 w-4 text-primary" /> Add flights to your trip
@@ -315,7 +303,7 @@ export default function AccommodationPage() {
                     <PlaceInput value={destination} onChange={setDestination} code={destinationCode} onPick={pickDestination} placeholder="Flying to" size="sm" />
                     <Button
                       variant="secondary"
-                      className="h-10"
+                      className="h-11"
                       disabled={!origin.trim() || !destination.trim()}
                       onClick={() => {
                         setTab("flights");
@@ -329,8 +317,8 @@ export default function AccommodationPage() {
                     Uses your stay dates ({checkin} to {checkout}) and {adults + children} traveller{adults + children === 1 ? "" : "s"}.
                   </p>
                 </div>
-
-                <Destinations onPick={setDestination} />
+                  }
+                />
               </div>
             </>
           )}
@@ -507,8 +495,8 @@ function PanelIntro({ icon, kicker, title, text }: { icon: ReactNode; kicker: st
         {icon}
         {kicker}
       </span>
-      <h2 className="mt-3 font-display text-3xl font-semibold leading-tight sm:text-4xl">{title}</h2>
-      <p className="mt-3 text-muted-foreground">{text}</p>
+      <h2 className="mt-3 font-display text-2xl font-semibold leading-tight sm:text-4xl">{title}</h2>
+      <p className="mt-2 text-sm text-muted-foreground sm:mt-3 sm:text-base">{text}</p>
     </div>
   );
 }
@@ -583,37 +571,6 @@ function SearchButton({ busy, onClick, children }: { busy: boolean; onClick: () 
     <Button size="lg" className="h-11 w-full md:w-auto" onClick={onClick} disabled={busy}>
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} {children}
     </Button>
-  );
-}
-
-function ChildAges({ ages, onChange }: { ages: number[]; onChange: (a: number[]) => void }) {
-  return (
-    <div className="mt-3 rounded-lg border border-dashed border-border bg-background/40 p-3">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Age of each child at check-out</p>
-      <div className="flex flex-wrap gap-2">
-        {ages.map((age, i) => (
-          <div key={i} className="flex items-center gap-1.5">
-            <Baby className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="text-xs text-muted-foreground">Child {i + 1}</span>
-            <Select
-              value={String(age)}
-              onValueChange={(v) => {
-                const next = [...ages];
-                next[i] = Number(v);
-                onChange(next);
-              }}
-            >
-              <SelectTrigger className="h-8 w-20 bg-card"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {Array.from({ length: 18 }).map((_, a) => (
-                  <SelectItem key={a} value={String(a)}>{a}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }
 
