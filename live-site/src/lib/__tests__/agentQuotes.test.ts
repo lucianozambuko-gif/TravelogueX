@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, canRespond, draftToRow, isExpired, statusInfo, validateQuote, type QuoteDraft, draftFromQuote } from "@/lib/agentQuotes";
+import { addDays, canBookFlight, canRespond, draftToRow, isExpired, statusInfo, validateQuote, type QuoteDraft, draftFromQuote } from "@/lib/agentQuotes";
 import { linkHost, outPath, validateAgentLink } from "@/lib/agentLinks";
 
 const today = "2026-12-12";
@@ -12,6 +12,7 @@ const draft = (over: Partial<QuoteDraft> = {}): QuoteDraft => ({
   totalPrice: "20000",
   validUntil: "2026-12-26",
   linkIds: [],
+  flightUrl: "",
   ...over,
 });
 
@@ -86,6 +87,32 @@ describe("agents' own booking links", () => {
   });
 });
 
+describe("flight booking link on a quote", () => {
+  const flight = "https://www.flysafair.co.za/book?from=JNB&to=CPT";
+
+  it("is optional, and saved trimmed or as null", () => {
+    expect(validateQuote(draft({ flightUrl: "  " }), today)).toBeNull();
+    expect(draftToRow(draft()).flight_url).toBeNull();
+    expect(validateQuote(draft({ flightUrl: ` ${flight} ` }), today)).toBeNull();
+    expect(draftToRow(draft({ flightUrl: ` ${flight} ` })).flight_url).toBe(flight);
+  });
+
+  it("refuses anything that isn't a plain https address", () => {
+    for (const bad of ["http://kiwi.com", "javascript:alert(1)", "https://good.com@evil.com/", "https://kiwi.com/a b", `${flight}${"x".repeat(2000)}`]) {
+      expect(validateQuote(draft({ flightUrl: bad }), today)).toMatch(/^Flight booking link: /);
+    }
+  });
+
+  it("can be used while the quote is open or accepted only", () => {
+    const q = { flight_url: flight, valid_until: today };
+    expect(canBookFlight({ ...q, status: "sent" }, today)).toBe(true);
+    expect(canBookFlight({ ...q, status: "accepted", valid_until: "2026-01-01" }, today)).toBe(true);
+    expect(canBookFlight({ ...q, status: "sent", valid_until: "2026-12-11" }, today)).toBe(false);
+    expect(canBookFlight({ ...q, status: "withdrawn" }, today)).toBe(false);
+    expect(canBookFlight({ ...q, status: "sent", flight_url: null }, today)).toBe(false);
+  });
+});
+
 describe("free Starter tier", () => {
   it("counts the quotes left this month", async () => {
     const { quotesLeft } = await import("@/hooks/useAgentQuotes");
@@ -99,6 +126,7 @@ describe("draftFromQuote", () => {
   const q = {
     title: "T", details: "D", travel_start: "2027-01-01", travel_end: null, travellers: 2,
     total_price: 1500, valid_until: "2026-12-30", link_ids: ["a"],
+    flight_url: "https://www.flysafair.co.za/book?x=1",
   };
   it("keeps the expiry when editing, or moves it to today once passed", () => {
     expect(draftFromQuote(q, "edit", "2026-12-17").validUntil).toBe("2026-12-30");
@@ -109,5 +137,6 @@ describe("draftFromQuote", () => {
     expect(d.validUntil).toBe("2026-12-31");
     expect(d.totalPrice).toBe("1500");
     expect(d.linkIds).toEqual(["a"]);
+    expect(d.flightUrl).toBe("https://www.flysafair.co.za/book?x=1");
   });
 });

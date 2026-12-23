@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { linkHost } from "@/lib/agentLinks";
 import type { AgentLink, AgentLinkDraft, PublicAgentLink } from "@/lib/agentLinks";
 
 // agent_links is newer than the generated types, so it is reached untyped.
@@ -83,4 +84,18 @@ export function useQuoteLinks(quoteId: string, enabled: boolean) {
 export async function openAgentLink(id: string): Promise<{ url: string; label: string; host: string; agent_name: string } | null> {
   const rows = await rpc<{ url: string; label: string; host: string; agent_name: string }[]>("open_agent_link", { _link: id });
   return rows?.[0] ?? null;
+}
+
+/** Resolve /out/flight/<quote id>. Row security only returns the quote to the agent and the traveller on it. */
+export async function openQuoteFlight(quoteId: string): Promise<{ url: string; host: string; agent_name: string } | null> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from("agent_quotes")
+    .select("flight_url, agent_member_id")
+    .eq("id", quoteId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data?.flight_url) return null;
+  const { data: agent } = await supabase.from("members").select("full_name").eq("id", data.agent_member_id).maybeSingle();
+  return { url: data.flight_url, host: linkHost(data.flight_url), agent_name: agent?.full_name ?? "your travel agent" };
 }

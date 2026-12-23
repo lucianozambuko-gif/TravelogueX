@@ -4,9 +4,12 @@
  * the traveller arrange booking and payment between themselves.
  *
  * Rules are enforced in the database (supabase/migrations/20261212130000_agent_quotes.sql,
- * changed to quotes only in 20261217090000_agent_quotes_only.sql); these helpers
+ * changed to quotes only in 20261217090000_agent_quotes_only.sql, flight link in
+ * 20261223100000_quote_flight_link.sql); these helpers
  * only shape what the screens show and catch mistakes before a form is sent.
  */
+
+import { linkUrlProblem } from "@/lib/agentLinks";
 
 export type QuoteStatus = "sent" | "accepted" | "declined" | "withdrawn" | "cancelled";
 
@@ -29,6 +32,8 @@ export interface AgentQuote {
   responded_at: string | null;
   /** The agent's own booking links attached to this quote. */
   link_ids: string[];
+  /** Where the traveller books the flight for this quote (the agent's own link). */
+  flight_url: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -89,6 +94,14 @@ export function statusInfo(
 /** Most booking links one quote can carry (the database enforces the same). */
 export const MAX_QUOTE_LINKS = 10;
 
+/** Longest flight booking link: airline links with dates and passengers run long (same in the database). */
+export const MAX_FLIGHT_URL = 2000;
+
+/** Show the flight booking button while the quote is open or accepted, not once it is closed. */
+export function canBookFlight(q: Pick<AgentQuote, "status" | "valid_until" | "flight_url">, today?: string): boolean {
+  return !!q.flight_url && (q.status === "accepted" || canRespond(q, today));
+}
+
 export interface QuoteDraft {
   title: string;
   details: string;
@@ -98,6 +111,7 @@ export interface QuoteDraft {
   totalPrice: string;
   validUntil: string;
   linkIds: string[];
+  flightUrl: string;
 }
 
 /** First problem with a draft quote, or null when it can be sent. */
@@ -109,6 +123,11 @@ export function validateQuote(d: QuoteDraft, today: string = isoDay(new Date()))
   if (!Number.isFinite(total) || total <= 0) return "Enter the total price in rand.";
   if (total > 5_000_000) return "Enter a total of up to R5,000,000.";
   if (d.linkIds.length > MAX_QUOTE_LINKS) return `Add up to ${MAX_QUOTE_LINKS} booking links.`;
+  const flightUrl = d.flightUrl.trim();
+  if (flightUrl) {
+    const problem = linkUrlProblem(flightUrl, MAX_FLIGHT_URL);
+    if (problem) return `Flight booking link: ${problem}`;
+  }
   if (d.travellers) {
     const n = Number(d.travellers);
     if (!Number.isInteger(n) || n < 1 || n > 99) return "Travellers must be a whole number from 1 to 99.";
@@ -125,7 +144,7 @@ export function validateQuote(d: QuoteDraft, today: string = isoDay(new Date()))
  * passed); "copy" starts a fresh validity period, as for a new quote.
  */
 export function draftFromQuote(
-  q: Pick<AgentQuote, "title" | "details" | "travel_start" | "travel_end" | "travellers" | "total_price" | "valid_until" | "link_ids">,
+  q: Pick<AgentQuote, "title" | "details" | "travel_start" | "travel_end" | "travellers" | "total_price" | "valid_until" | "link_ids" | "flight_url">,
   mode: "edit" | "copy",
   today: string = isoDay(new Date()),
 ): QuoteDraft {
@@ -138,6 +157,7 @@ export function draftFromQuote(
     totalPrice: String(q.total_price),
     validUntil: mode === "copy" ? addDays(today, DEFAULT_VALID_DAYS) : q.valid_until < today ? today : q.valid_until,
     linkIds: [...(q.link_ids ?? [])].slice(0, MAX_QUOTE_LINKS),
+    flightUrl: q.flight_url ?? "",
   };
 }
 
@@ -151,6 +171,7 @@ export function draftToRow(d: QuoteDraft) {
     total_price: Math.round(Number(d.totalPrice) * 100) / 100,
     valid_until: d.validUntil,
     link_ids: d.linkIds,
+    flight_url: d.flightUrl.trim() || null,
   };
 }
 
@@ -160,6 +181,7 @@ export function quoteErrorMessage(err: unknown): string {
   if (!msg) return "Something went wrong. Please try again.";
   if (msg.includes("agent_quotes_total_price_check")) return "Enter a total of up to R5,000,000.";
   if (msg.includes("agent_quotes_link_ids_chk")) return `Add up to ${MAX_QUOTE_LINKS} booking links.`;
+  if (msg.includes("agent_quotes_flight_url_chk")) return "Check the flight booking link: it must be a web address that starts with https://.";
   if (msg.includes("row-level security")) return "You can't change this quote.";
   return msg;
 }
