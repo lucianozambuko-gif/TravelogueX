@@ -2,6 +2,7 @@ import { Check, Loader2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import QuoteWhatsAppButton from "@/components/quotes/QuoteWhatsAppButton";
 import type { AgentQuote } from "@/lib/agentQuotes";
+import { QUOTE_EMAILS_ON } from "@/lib/quoteEmailSwitch";
 import { quoteEmailMessage, type QuoteEmailResult } from "@/lib/quoteShare";
 
 interface Props {
@@ -22,16 +23,18 @@ const QuoteSentPanel = ({ quote, travellerName, email, onClose }: Props) => {
           <Check className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600" />
           <span>On {first}'s dashboard, to accept or decline.</span>
         </li>
-        <li className="flex items-start gap-2">
-          {!email ? (
-            <Loader2 className="h-4 w-4 mt-0.5 shrink-0 animate-spin text-muted-foreground" />
-          ) : email.emailed ? (
-            <Check className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600" />
-          ) : (
-            <Mail className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
-          )}
-          <span>{email ? quoteEmailMessage(email, first) : `Emailing ${first}…`}</span>
-        </li>
+        {QUOTE_EMAILS_ON && (
+          <li className="flex items-start gap-2">
+            {!email ? (
+              <Loader2 className="h-4 w-4 mt-0.5 shrink-0 animate-spin text-muted-foreground" />
+            ) : email.emailed ? (
+              <Check className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600" />
+            ) : (
+              <Mail className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+            )}
+            <span>{email ? quoteEmailMessage(email, first) : `Emailing ${first}…`}</span>
+          </li>
+        )}
       </ul>
       <p className="text-xs text-muted-foreground">
         To send it on WhatsApp too, press the button. WhatsApp opens with the quote written out, and you press send.

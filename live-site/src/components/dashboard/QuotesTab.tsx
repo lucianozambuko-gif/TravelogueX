@@ -11,6 +11,7 @@ import { canRespond, formatRand, isoDay, quoteErrorMessage, statusInfo } from "@
 import { outPath } from "@/lib/agentLinks";
 import SendQuoteDialog from "@/components/quotes/SendQuoteDialog";
 import QuoteWhatsAppButton from "@/components/quotes/QuoteWhatsAppButton";
+import { QUOTE_EMAILS_ON } from "@/lib/quoteEmailSwitch";
 import { quoteEmailMessage } from "@/lib/quoteShare";
 import { useAgentContactOptions, useAgentWhatsApp } from "@/hooks/useAgentContact";
 import { whatsAppUrl } from "@/lib/whatsapp";
@@ -247,7 +248,7 @@ const QuoteCard = ({ q, viewer }: { q: QuoteWithPeople; viewer: "agent" | "trave
         {viewer === "agent" && canRespond(q) && (
           <>
             <QuoteWhatsAppButton quote={q} travellerName={other?.full_name ?? "there"} />
-            <QuoteEmailStatus q={q} />
+            {QUOTE_EMAILS_ON && <QuoteEmailStatus q={q} />}
           </>
         )}
         {viewer === "agent" && q.status === "sent" && q.valid_until >= isoDay(new Date()) && (

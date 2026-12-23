@@ -25,6 +25,7 @@ import {
   type AgentQuote,
   type QuoteDraft,
 } from "@/lib/agentQuotes";
+import { QUOTE_EMAILS_ON } from "@/lib/quoteEmailSwitch";
 import type { QuoteEmailResult } from "@/lib/quoteShare";
 
 interface Props {
@@ -102,6 +103,7 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
             trip_id: trip?.id ?? quote?.trip_id ?? null,
           });
       setSaved({ quote: row });
+      if (!QUOTE_EMAILS_ON) return;
       const email = await emailQuote.mutateAsync(row.id);
       // The dialog may have been closed, or opened again, in the meantime.
       setSaved((s) => (s?.quote === row ? { quote: row, email } : s));

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ invoke: vi.fn(), insert: vi.fn(), number: null as string | null }));
+const h = vi.hoisted(() => ({ invoke: vi.fn(), insert: vi.fn(), number: null as string | null, emailsOn: true }));
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
@@ -12,6 +12,7 @@ vi.mock("@/integrations/supabase/client", () => ({
     from: () => ({ insert: (row: Record<string, unknown>) => ({ select: () => ({ single: () => h.insert(row) }) }) }),
   },
 }));
+vi.mock("@/lib/quoteEmailSwitch", () => ({ get QUOTE_EMAILS_ON() { return h.emailsOn; } }));
 vi.mock("@/hooks/useAgentLinks", () => ({ useMyAgentLinks: () => ({ data: [] }) }));
 vi.mock("@/hooks/usePlan", () => ({ useMemberContact: () => ({ data: { whatsapp_number: h.number } }) }));
 
@@ -33,6 +34,7 @@ const send = async () => {
 describe("sending a quote", () => {
   beforeEach(() => {
     h.number = null;
+    h.emailsOn = true;
     h.invoke.mockReset().mockResolvedValue({ data: { emailed: true }, error: null });
     h.insert.mockReset().mockImplementation(async (row) => ({ data: { ...row, id: "q1", link_ids: [] }, error: null }));
   });
@@ -51,6 +53,15 @@ describe("sending a quote", () => {
     expect(await screen.findByText(/email didn't go out/i)).toBeInTheDocument();
     expect(screen.getByText("Quote sent")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /send on whatsapp/i })).toHaveAttribute("href", expect.stringContaining("wa.me/?text="));
+  });
+
+  it("offers WhatsApp and says nothing about email while emails are off", async () => {
+    h.emailsOn = false;
+    await send();
+    expect(await screen.findByText("Quote sent")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /send on whatsapp/i })).toBeInTheDocument();
+    expect(h.invoke).not.toHaveBeenCalled();
+    expect(screen.queryByText(/email/i)).toBeNull();
   });
 
   it("doesn't email a quote that wasn't saved", async () => {

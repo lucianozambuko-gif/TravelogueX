@@ -53,7 +53,7 @@ const PrivacyPage = () => {
               <li>enable communication between members</li>
               <li>process subscriptions and payments</li>
               <li>improve Platform features and user experience</li>
-              <li>send service-related notifications, including emailing you the quotes a travel agent sends you</li>
+              <li>send service-related notifications</li>
               <li>enforce our Terms of Use and prevent misuse</li>
               <li>comply with legal obligations</li>
             </ul>
