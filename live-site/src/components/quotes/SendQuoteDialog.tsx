@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
-import { quotesLeft, useAgentTier, useSendQuote, useUpdateQuote } from "@/hooks/useAgentQuotes";
+import QuoteSentPanel from "@/components/quotes/QuoteSentPanel";
+import { quotesLeft, useAgentTier, useEmailQuote, useSendQuote, useUpdateQuote } from "@/hooks/useAgentQuotes";
 import { useMyAgentLinks } from "@/hooks/useAgentLinks";
 import { linkHost } from "@/lib/agentLinks";
 import {
@@ -25,6 +26,8 @@ import {
   type AgentQuote,
   type QuoteDraft,
 } from "@/lib/agentQuotes";
+import { QUOTE_EMAILS_ON } from "@/lib/quoteEmailSwitch";
+import type { QuoteEmailResult } from "@/lib/quoteShare";
 
 interface Props {
   agentMemberId: string;
@@ -58,6 +61,9 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
   const [draft, setDraft] = useState<QuoteDraft>(startDraft);
   const send = useSendQuote();
   const update = useUpdateQuote();
+  const emailQuote = useEmailQuote();
+  /** The quote just saved, and how its email went. */
+  const [saved, setSaved] = useState<{ quote: AgentQuote; email?: QuoteEmailResult } | null>(null);
   const busy = send.isPending || update.isPending;
   const { data: myLinks = [] } = useMyAgentLinks(open ? agentMemberId : null);
   const { data: tier } = useAgentTier(open && !editing);
@@ -65,7 +71,10 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
   const outOfQuotes = left !== null && left <= 0;
 
   useEffect(() => {
-    if (open) setDraft(startDraft());
+    if (open) {
+      setDraft(startDraft());
+      setSaved(null);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -87,19 +96,19 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
       return;
     }
     try {
-      if (editing) {
-        await update.mutateAsync({ id: quote.id, patch: draftToRow(draft) });
-        toast({ title: "Quote updated", description: `${travellerName} has been told about the change.` });
-      } else {
-        await send.mutateAsync({
-          ...draftToRow(draft),
-          agent_member_id: agentMemberId,
-          traveler_member_id: travellerMemberId,
-          trip_id: trip?.id ?? quote?.trip_id ?? null,
-        });
-        toast({ title: "Quote sent", description: `${travellerName} can accept or decline it from their dashboard.` });
-      }
-      setOpen(false);
+      const row = editing
+        ? await update.mutateAsync({ id: quote.id, patch: draftToRow(draft) })
+        : await send.mutateAsync({
+            ...draftToRow(draft),
+            agent_member_id: agentMemberId,
+            traveler_member_id: travellerMemberId,
+            trip_id: trip?.id ?? quote?.trip_id ?? null,
+          });
+      setSaved({ quote: row });
+      if (!QUOTE_EMAILS_ON) return;
+      const email = await emailQuote.mutateAsync(row.id);
+      // The dialog may have been closed, or opened again, in the meantime.
+      setSaved((s) => (s?.quote === row ? { quote: row, email } : s));
     } catch (err) {
       toast({ title: editing ? "Quote not changed" : "Quote not sent", description: quoteErrorMessage(err), variant: "destructive" });
     }
@@ -117,15 +126,27 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
       <DialogContent className="bg-card border-border max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-base text-foreground">
-            {editing ? `Edit quote for ${travellerName}` : mode === "copy" ? `New quote for ${travellerName}` : `Quote for ${travellerName}`}
+            {saved
+              ? editing ? "Quote updated" : "Quote sent"
+              : editing ? `Edit quote for ${travellerName}` : mode === "copy" ? `New quote for ${travellerName}` : `Quote for ${travellerName}`}
           </DialogTitle>
           <DialogDescription className="text-xs font-body">
-            A written offer for {travellerName}. They can accept or decline it here. TravelogueX doesn't take bookings
-            or payments: you arrange those with {travellerName} directly.
+            {saved
+              ? `"${saved.quote.title}" for ${travellerName}.`
+              : `A written offer for ${travellerName}. They can accept or decline it from their dashboard. TravelogueX doesn't take bookings or payments: you arrange those with ${travellerName} directly.`}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3 font-body">
+        {saved && (
+          <QuoteSentPanel
+            quote={saved.quote}
+            travellerName={travellerName}
+            email={saved.email}
+            onClose={() => setOpen(false)}
+          />
+        )}
+
+        <div className={saved ? "hidden" : "space-y-3 font-body"}>
           {tier?.tier === "starter" && left !== null && (
             <div className={`rounded-md border p-2.5 text-xs ${outOfQuotes ? "border-orange-500/40 bg-orange-500/10" : "border-border bg-muted/40"}`}>
               {outOfQuotes
