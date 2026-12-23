@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Check, Copy, ExternalLink, FileText, Loader2, MessageCircle, MessageSquare, Pencil, Users, X } from "lucide-react";
+import { CalendarDays, Check, Copy, ExternalLink, FileText, Loader2, Mail, MessageCircle, MessageSquare, Pencil, Users, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
-import { useCanSendQuotes, useMyQuotes, useUpdateQuote, type QuoteWithPeople } from "@/hooks/useAgentQuotes";
+import { useCanSendQuotes, useEmailQuote, useMyQuotes, useQuoteEmailedAt, useUpdateQuote, type QuoteWithPeople } from "@/hooks/useAgentQuotes";
 import { useQuoteLinks } from "@/hooks/useAgentLinks";
 import { canRespond, formatRand, isoDay, quoteErrorMessage, statusInfo } from "@/lib/agentQuotes";
 import { outPath } from "@/lib/agentLinks";
 import SendQuoteDialog from "@/components/quotes/SendQuoteDialog";
+import QuoteWhatsAppButton from "@/components/quotes/QuoteWhatsAppButton";
+import { quoteEmailMessage } from "@/lib/quoteShare";
 import { useAgentContactOptions, useAgentWhatsApp } from "@/hooks/useAgentContact";
 import { whatsAppUrl } from "@/lib/whatsapp";
 import { formatDay } from "@/lib/formatDay";
@@ -94,6 +96,34 @@ const WhatsAppAgentButton = ({ q }: { q: QuoteWithPeople }) => {
     >
       {whatsApp.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <MessageCircle className="h-3 w-3" />}
       WhatsApp {first}
+    </Button>
+  );
+};
+
+/** For the agent, on an open quote: when it was emailed, or a button to email it. */
+const QuoteEmailStatus = ({ q }: { q: QuoteWithPeople }) => {
+  const { data: emailedAt, isSuccess } = useQuoteEmailedAt(q.id, true);
+  const email = useEmailQuote();
+  const first = q.traveller?.full_name.split(" ")[0] ?? "the traveller";
+  if (!isSuccess) return null;
+  if (emailedAt) {
+    return (
+      <p className="flex items-center gap-1 text-[11px] text-muted-foreground font-body">
+        <Mail className="h-3 w-3" /> Emailed to {first} {formatDay(emailedAt)}
+      </p>
+    );
+  }
+  const go = async () => {
+    const result = await email.mutateAsync(q.id);
+    toast({
+      title: result.emailed ? "Quote emailed" : "Quote not emailed",
+      description: quoteEmailMessage(result, first),
+      variant: result.emailed ? undefined : "destructive",
+    });
+  };
+  return (
+    <Button size="sm" variant="outline" className="text-xs gap-1.5" onClick={go} disabled={email.isPending}>
+      {email.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Mail className="h-3 w-3" />} Email it to {first}
     </Button>
   );
 };
@@ -214,6 +244,12 @@ const QuoteCard = ({ q, viewer }: { q: QuoteWithPeople; viewer: "agent" | "trave
           </Button>
         )}
         {viewer === "traveller" && (q.status === "accepted" || q.status === "sent") && <WhatsAppAgentButton q={q} />}
+        {viewer === "agent" && canRespond(q) && (
+          <>
+            <QuoteWhatsAppButton quote={q} travellerName={other?.full_name ?? "there"} />
+            <QuoteEmailStatus q={q} />
+          </>
+        )}
         {viewer === "agent" && q.status === "sent" && q.valid_until >= isoDay(new Date()) && (
           <SendQuoteDialog
             mode="edit"

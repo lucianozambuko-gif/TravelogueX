@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { rpc } from "@/hooks/useCreator";
 import type { AgentQuote } from "@/lib/agentQuotes";
+import type { QuoteEmailResult } from "@/lib/quoteShare";
 
 // agent_quotes is newer than the generated types, so it is reached untyped.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -122,6 +123,43 @@ export function useUpdateQuote() {
       qc.invalidateQueries({ queryKey: ["agent-quotes"] });
       qc.invalidateQueries({ queryKey: ["agent-quote-links"] });
       qc.invalidateQueries({ queryKey: ["agent-stats"] });
+    },
+  });
+}
+
+/** Emails a quote to the member it is for. Never throws: the quote itself is already saved. */
+export function useEmailQuote() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (quoteId: string): Promise<QuoteEmailResult> => {
+      try {
+        const { data, error } = await supabase.functions.invoke("send-quote-email", { body: { quote_id: quoteId } });
+        if (error || typeof data?.emailed !== "boolean") return { emailed: false, reason: "failed" };
+        return data as QuoteEmailResult;
+      } catch {
+        return { emailed: false, reason: "failed" };
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["agent-quote-emails"] }),
+  });
+}
+
+/** When a quote the signed-in agent sent was last emailed, or null. */
+export function useQuoteEmailedAt(quoteId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["agent-quote-emails", quoteId],
+    enabled,
+    queryFn: async (): Promise<string | null> => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase as any)
+        .from("agent_quote_emails")
+        .select("sent_at")
+        .eq("quote_id", quoteId)
+        .not("sent_at", "is", null)
+        .order("sent_at", { ascending: false })
+        .limit(1);
+      if (error) throw error;
+      return data?.[0]?.sent_at ?? null;
     },
   });
 }
