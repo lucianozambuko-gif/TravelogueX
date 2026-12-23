@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Check, Copy, ExternalLink, FileText, Loader2, Mail, MessageCircle, MessageSquare, Pencil, Users, X } from "lucide-react";
+import { CalendarDays, Check, Copy, ExternalLink, FileText, Loader2, Mail, MessageCircle, MessageSquare, Pencil, Plane, Users, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import { useCanSendQuotes, useEmailQuote, useMyQuotes, useQuoteEmailedAt, useUpdateQuote, type QuoteWithPeople } from "@/hooks/useAgentQuotes";
 import { useQuoteLinks } from "@/hooks/useAgentLinks";
-import { canRespond, formatRand, isoDay, quoteErrorMessage, statusInfo } from "@/lib/agentQuotes";
-import { outPath } from "@/lib/agentLinks";
+import { canBookFlight, canRespond, formatRand, isoDay, quoteErrorMessage, statusInfo } from "@/lib/agentQuotes";
+import { flightOutPath, linkHost, outPath } from "@/lib/agentLinks";
 import SendQuoteDialog from "@/components/quotes/SendQuoteDialog";
 import QuoteWhatsAppButton from "@/components/quotes/QuoteWhatsAppButton";
 import { QUOTE_EMAILS_ON } from "@/lib/quoteEmailSwitch";
@@ -181,6 +181,17 @@ const QuoteCard = ({ q, viewer }: { q: QuoteWithPeople; viewer: "agent" | "trave
           <p className="font-semibold text-foreground">{formatRand(q.total_price)}</p>
         </div>
       </div>
+
+      {q.flight_url && canBookFlight(q) && (
+        <div className="space-y-1">
+          <Button asChild size="sm" className="bg-[#F97316] text-white hover:bg-[#EA6A0C] text-xs gap-1.5">
+            <a href={flightOutPath(q.id)} target="_blank" rel="noopener noreferrer">
+              <Plane className="h-3 w-3" /> {viewer === "agent" ? "Check the flight link" : "Book the flight"}
+            </a>
+          </Button>
+          <p className="text-[11px] text-muted-foreground">Opens {linkHost(q.flight_url)}. The flight is booked and paid for there.</p>
+        </div>
+      )}
 
       <QuoteLinks q={q} />
 

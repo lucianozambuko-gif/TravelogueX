@@ -14,6 +14,7 @@ import { useMyAgentLinks } from "@/hooks/useAgentLinks";
 import { linkHost } from "@/lib/agentLinks";
 import {
   DEFAULT_VALID_DAYS,
+  MAX_FLIGHT_URL,
   MAX_QUOTE_LINKS,
   MAX_VALID_DAYS,
   addDays,
@@ -49,6 +50,7 @@ const blank = (title = ""): QuoteDraft => ({
   totalPrice: "",
   validUntil: addDays(isoDay(new Date()), DEFAULT_VALID_DAYS),
   linkIds: [],
+  flightUrl: "",
 });
 
 const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip, children, mode = "new", quote }: Props) => {
@@ -198,6 +200,23 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
               <Label htmlFor="q-total" className="text-xs">Total price (ZAR)</Label>
               <Input id="q-total" type="number" min={1} step="0.01" inputMode="decimal" value={draft.totalPrice} onChange={set("totalPrice")} />
             </div>
+          </div>
+
+          <div>
+            <Label htmlFor="q-flight" className="text-xs">Flight booking link (optional)</Label>
+            <Input
+              id="q-flight"
+              type="url"
+              inputMode="url"
+              value={draft.flightUrl}
+              onChange={set("flightUrl")}
+              maxLength={MAX_FLIGHT_URL}
+              placeholder="https://"
+              aria-describedby="q-flight-help"
+            />
+            <p id="q-flight-help" className="text-[11px] text-muted-foreground mt-1">
+              Paste the airline or booking site's page for this flight. {travellerName} gets a Book the flight button on the quote.
+            </p>
           </div>
 
           <div className="space-y-1.5">

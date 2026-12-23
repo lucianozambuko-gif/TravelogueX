@@ -80,6 +80,7 @@ const App = () => (
               <Route path="/portals" element={<PortalsPage />} />
               <Route path="/go/:partner" element={<GoPage />} />
               <Route path="/out/:id" element={<OutLinkPage />} />
+              <Route path="/out/flight/:id" element={<OutLinkPage flight />} />
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/partner-terms" element={<PartnerTermsPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
