@@ -33,6 +33,14 @@ export const MAX_AGENT_LINKS = 20;
 /** Same pattern as the database check: https, a real host name, no user name, no spaces. */
 const URL_PATTERN = /^https:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:[0-9]{2,5})?([/?#]\S*)?$/;
 
+/** First problem with a web address, or null. The database checks the same pattern. */
+export function linkUrlProblem(url: string, maxLength: number): string | null {
+  if (url.length > maxLength) return `That link is too long (${maxLength.toLocaleString("en-US")} characters at most).`;
+  if (!url.startsWith("https://")) return "Use a secure link that starts with https://.";
+  if (!URL_PATTERN.test(url)) return "That doesn't look like a web address. Copy it again from your partner's site.";
+  return null;
+}
+
 export interface AgentLinkDraft {
   label: string;
   description: string;
@@ -47,10 +55,7 @@ export function validateAgentLink(d: AgentLinkDraft): string | null {
   if (label.length > 60) return "Keep the name under 60 characters.";
   if (d.description.trim().length > 140) return "Keep the description under 140 characters.";
   if (!url) return "Paste your affiliate link.";
-  if (url.length > 500) return "That link is too long (500 characters at most).";
-  if (!url.startsWith("https://")) return "Use a secure link that starts with https://.";
-  if (!URL_PATTERN.test(url)) return "That doesn't look like a web address. Copy it again from your partner's site.";
-  return null;
+  return linkUrlProblem(url, 500);
 }
 
 /** "booking.com" from "https://www.booking.com/x?aid=1". */
@@ -61,3 +66,6 @@ export function linkHost(url: string): string {
 
 /** The page every agent link goes through. */
 export const outPath = (linkId: string) => `/out/${linkId}`;
+
+/** The page a quote's own flight booking link goes through. */
+export const flightOutPath = (quoteId: string) => `/out/flight/${quoteId}`;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
-import { openAgentLink } from "@/hooks/useAgentLinks";
+import { openAgentLink, openQuoteFlight } from "@/hooks/useAgentLinks";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -10,8 +10,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * database (only links an agent saved, never one from the page address), the
  * click is counted, and the visitor is sent on. This page loads no partner
  * script, so the agent's affiliate code reaches the partner unchanged.
+ * /out/flight/<quote id> does the same for the flight link on one quote.
  */
-const OutLinkPage = () => {
+const OutLinkPage = ({ flight = false }: { flight?: boolean }) => {
   const { id = "" } = useParams();
   const [state, setState] = useState<"loading" | "gone">("loading");
   const [target, setTarget] = useState<{ host: string; agent: string } | null>(null);
@@ -19,7 +20,8 @@ const OutLinkPage = () => {
   useEffect(() => {
     if (!UUID.test(id)) { setState("gone"); return; }
     let cancelled = false;
-    openAgentLink(id)
+    const open = flight ? openQuoteFlight : openAgentLink;
+    open(id)
       .then((link) => {
         if (cancelled) return;
         if (!link || !/^https:\/\//i.test(link.url)) { setState("gone"); return; }
@@ -28,7 +30,7 @@ const OutLinkPage = () => {
       })
       .catch(() => !cancelled && setState("gone"));
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, flight]);
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6 font-body">
