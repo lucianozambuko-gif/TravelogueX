@@ -1261,351 +1261,6 @@ export type Database = {
         }
         Relationships: []
       }
-      ad_daily_stats: {
-        Row: {
-          campaign_id: string
-          clicks: number
-          day: string
-          impressions: number
-        }
-        ComputedFields: never
-        Insert: {
-          campaign_id: string
-          clicks?: number
-          day: string
-          impressions?: number
-        }
-        Update: {
-          campaign_id?: string
-          clicks?: number
-          day?: string
-          impressions?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "ad_daily_stats_campaign_id_fkey"
-            columns: ["campaign_id"]
-            isOneToOne: false
-            referencedRelation: "campaigns"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      ad_packages: {
-        Row: {
-          active: boolean
-          annual_cents: number
-          cpc_cents: number
-          created_at: string
-          description: string
-          features: string[]
-          format: string
-          id: string
-          monthly_cents: number
-          name: string
-          placements: string[]
-          slug: string
-          sort: number
-          tier: string
-          weekly_cents: number
-        }
-        ComputedFields: never
-        Insert: {
-          active?: boolean
-          annual_cents: number
-          cpc_cents: number
-          created_at?: string
-          description?: string
-          features?: string[]
-          format: string
-          id?: string
-          monthly_cents: number
-          name: string
-          placements?: string[]
-          slug: string
-          sort?: number
-          tier: string
-          weekly_cents: number
-        }
-        Update: {
-          active?: boolean
-          annual_cents?: number
-          cpc_cents?: number
-          created_at?: string
-          description?: string
-          features?: string[]
-          format?: string
-          id?: string
-          monthly_cents?: number
-          name?: string
-          placements?: string[]
-          slug?: string
-          sort?: number
-          tier?: string
-          weekly_cents?: number
-        }
-        Relationships: []
-      }
-      ad_payments: {
-        Row: {
-          amount_cents: number
-          billing_model: Database["public"]["Enums"]["billing_model"]
-          campaign_id: string
-          created_at: string
-          currency: string
-          description: string
-          id: string
-          invoice_number: number
-          kind: string
-          period_end: string | null
-          period_start: string | null
-          provider: string
-          status: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          amount_cents: number
-          billing_model: Database["public"]["Enums"]["billing_model"]
-          campaign_id: string
-          created_at?: string
-          currency?: string
-          description?: string
-          id?: string
-          invoice_number?: never
-          kind: string
-          period_end?: string | null
-          period_start?: string | null
-          provider?: string
-          status: string
-          user_id: string
-        }
-        Update: {
-          amount_cents?: number
-          billing_model?: Database["public"]["Enums"]["billing_model"]
-          campaign_id?: string
-          created_at?: string
-          currency?: string
-          description?: string
-          id?: string
-          invoice_number?: never
-          kind?: string
-          period_end?: string | null
-          period_start?: string | null
-          provider?: string
-          status?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "ad_payments_campaign_id_fkey"
-            columns: ["campaign_id"]
-            isOneToOne: false
-            referencedRelation: "campaigns"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      ad_placements: {
-        Row: {
-          active: boolean
-          description: string
-          format: string
-          key: string
-          max_slots: number
-          name: string
-          sections: string[]
-          sort: number
-        }
-        ComputedFields: never
-        Insert: {
-          active?: boolean
-          description?: string
-          format: string
-          key: string
-          max_slots?: number
-          name: string
-          sections?: string[]
-          sort?: number
-        }
-        Update: {
-          active?: boolean
-          description?: string
-          format?: string
-          key?: string
-          max_slots?: number
-          name?: string
-          sections?: string[]
-          sort?: number
-        }
-        Relationships: []
-      }
-      ad_settings: {
-        Row: {
-          currency: string
-          id: number
-          renewal_notice_days: number
-          test_payments_enabled: boolean
-        }
-        ComputedFields: never
-        Insert: {
-          currency?: string
-          id?: number
-          renewal_notice_days?: number
-          test_payments_enabled?: boolean
-        }
-        Update: {
-          currency?: string
-          id?: number
-          renewal_notice_days?: number
-          test_payments_enabled?: boolean
-        }
-        Relationships: []
-      }
-      advertisers: {
-        Row: {
-          category: string
-          company_name: string
-          contact_email: string
-          country: string
-          created_at: string
-          description: string
-          id: string
-          logo_url: string | null
-          phone: string
-          user_id: string
-          website: string
-        }
-        ComputedFields: never
-        Insert: {
-          category?: string
-          company_name: string
-          contact_email?: string
-          country?: string
-          created_at?: string
-          description?: string
-          id?: string
-          logo_url?: string | null
-          phone?: string
-          user_id: string
-          website?: string
-        }
-        Update: {
-          category?: string
-          company_name?: string
-          contact_email?: string
-          country?: string
-          created_at?: string
-          description?: string
-          id?: string
-          logo_url?: string | null
-          phone?: string
-          user_id?: string
-          website?: string
-        }
-        Relationships: []
-      }
-      campaigns: {
-        Row: {
-          admin_note: string
-          advertiser_id: string
-          auto_renew: boolean
-          billing_model: Database["public"]["Enums"]["billing_model"]
-          body: string
-          click_budget: number
-          clicks: number
-          clicks_used: number
-          created_at: string
-          cta_label: string
-          destination: string
-          ends_at: string | null
-          id: string
-          image_url: string | null
-          impressions: number
-          link_url: string
-          package_id: string
-          placement_key: string
-          starts_at: string | null
-          status: Database["public"]["Enums"]["campaign_status"]
-          title: string
-          user_id: string
-          weeks: number
-        }
-        ComputedFields: never
-        Insert: {
-          admin_note?: string
-          advertiser_id: string
-          auto_renew?: boolean
-          billing_model?: Database["public"]["Enums"]["billing_model"]
-          body?: string
-          click_budget?: number
-          clicks?: number
-          clicks_used?: number
-          created_at?: string
-          cta_label?: string
-          destination?: string
-          ends_at?: string | null
-          id?: string
-          image_url?: string | null
-          impressions?: number
-          link_url: string
-          package_id: string
-          placement_key: string
-          starts_at?: string | null
-          status?: Database["public"]["Enums"]["campaign_status"]
-          title: string
-          user_id: string
-          weeks?: number
-        }
-        Update: {
-          admin_note?: string
-          advertiser_id?: string
-          auto_renew?: boolean
-          billing_model?: Database["public"]["Enums"]["billing_model"]
-          body?: string
-          click_budget?: number
-          clicks?: number
-          clicks_used?: number
-          created_at?: string
-          cta_label?: string
-          destination?: string
-          ends_at?: string | null
-          id?: string
-          image_url?: string | null
-          impressions?: number
-          link_url?: string
-          package_id?: string
-          placement_key?: string
-          starts_at?: string | null
-          status?: Database["public"]["Enums"]["campaign_status"]
-          title?: string
-          user_id?: string
-          weeks?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "campaigns_advertiser_id_fkey"
-            columns: ["advertiser_id"]
-            isOneToOne: false
-            referencedRelation: "advertisers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "campaigns_package_id_fkey"
-            columns: ["package_id"]
-            isOneToOne: false
-            referencedRelation: "ad_packages"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "campaigns_placement_key_fkey"
-            columns: ["placement_key"]
-            isOneToOne: false
-            referencedRelation: "ad_placements"
-            referencedColumns: ["key"]
-          },
-        ]
-      }
       certification_applications: {
         Row: {
           applicant_id: string
@@ -1913,43 +1568,6 @@ export type Database = {
         }
         Relationships: []
       }
-      membership_plans: {
-        Row: {
-          active: boolean
-          audience: string
-          code: string
-          currency: string
-          features: string[]
-          interval: string
-          name: string
-          price_cents: number
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          active?: boolean
-          audience: string
-          code: string
-          currency?: string
-          features?: string[]
-          interval?: string
-          name: string
-          price_cents: number
-          updated_at?: string
-        }
-        Update: {
-          active?: boolean
-          audience?: string
-          code?: string
-          currency?: string
-          features?: string[]
-          interval?: string
-          name?: string
-          price_cents?: number
-          updated_at?: string
-        }
-        Relationships: []
-      }
       newsletter_preferences: {
         Row: {
           frequency: string
@@ -1974,6 +1592,7 @@ export type Database = {
       }
       opportunities: {
         Row: {
+          admin_hidden: boolean
           country: string
           created_at: string
           custom_mechanisms: NonNullable<Json>
@@ -1987,6 +1606,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          admin_hidden?: boolean
           country: string
           created_at?: string
           custom_mechanisms?: NonNullable<Json>
@@ -1999,6 +1619,7 @@ export type Database = {
           title: string
         }
         Update: {
+          admin_hidden?: boolean
           country?: string
           created_at?: string
           custom_mechanisms?: NonNullable<Json>
@@ -2049,6 +1670,7 @@ export type Database = {
       }
       organisations: {
         Row: {
+          admin_hidden: boolean
           benefit_sharing: string
           capacity: string
           category: string
@@ -2095,6 +1717,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          admin_hidden?: boolean
           benefit_sharing?: string
           capacity?: string
           category: string
@@ -2140,6 +1763,7 @@ export type Database = {
           website?: string
         }
         Update: {
+          admin_hidden?: boolean
           benefit_sharing?: string
           capacity?: string
           category?: string
@@ -2205,7 +1829,7 @@ export type Database = {
           financial_arrangements: string
           id: string
           nonexclusive: boolean
-          opportunity_id: string
+          opportunity_id: string | null
           owner_confirmed: boolean
           owner_id: string
           responsibilities: string
@@ -2227,7 +1851,7 @@ export type Database = {
           financial_arrangements?: string
           id?: string
           nonexclusive?: boolean
-          opportunity_id: string
+          opportunity_id: string | null
           owner_confirmed?: boolean
           owner_id: string
           responsibilities?: string
@@ -2248,7 +1872,7 @@ export type Database = {
           financial_arrangements?: string
           id?: string
           nonexclusive?: boolean
-          opportunity_id?: string
+          opportunity_id?: string | null
           owner_confirmed?: boolean
           owner_id?: string
           responsibilities?: string
@@ -2356,6 +1980,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      partnership_members: {
+        Row: {
+          joined_at: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          joined_at?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          joined_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       post_comments: {
         Row: {
@@ -2611,45 +2253,6 @@ export type Database = {
           },
         ]
       }
-      subscriptions: {
-        Row: {
-          created_at: string
-          current_period_end: string | null
-          id: string
-          plan_code: string
-          provider: string
-          status: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          current_period_end?: string | null
-          id?: string
-          plan_code: string
-          provider?: string
-          status?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          current_period_end?: string | null
-          id?: string
-          plan_code?: string
-          provider?: string
-          status?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "subscriptions_plan_code_fkey"
-            columns: ["plan_code"]
-            isOneToOne: false
-            referencedRelation: "membership_plans"
-            referencedColumns: ["code"]
-          },
-        ]
-      }
     }
     Views: {
       [_ in never]: never
@@ -2661,23 +2264,6 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
-      }
-      ad_price_cents: {
-        Args: {
-          p_clicks?: number
-          p_model: Database["public"]["Enums"]["billing_model"]
-          p_package: string
-          p_weeks?: number
-        }
-        Returns: number
-      }
-      admin_set_campaign_status: {
-        Args: {
-          p_campaign: string
-          p_note?: string
-          p_status: Database["public"]["Enums"]["campaign_status"]
-        }
-        Returns: undefined
       }
       assess_partnership: {
         Args: { _agreement_id: string; _reason: string; _scores: Json }
@@ -2694,57 +2280,9 @@ export type Database = {
           rating_percent: number
         }[]
       }
-      checkout_campaign: {
-        Args: { p_campaign: string; p_clicks?: number; p_kind?: string }
-        Returns: {
-          amount_cents: number
-          billing_model: Database["public"]["Enums"]["billing_model"]
-          campaign_id: string
-          created_at: string
-          currency: string
-          description: string
-          id: string
-          invoice_number: number
-          kind: string
-          period_end: string | null
-          period_start: string | null
-          provider: string
-          status: string
-          user_id: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "ad_payments"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      choose_membership: { Args: { member_type: string }; Returns: undefined }
       confirm_partnership_agreement: {
         Args: { _id: string }
         Returns: undefined
-      }
-      delete_my_account_data: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      get_live_ads: {
-        Args: { p_limit?: number; p_section: string }
-        Returns: {
-          body: string
-          category: string
-          company_name: string
-          cta_label: string
-          destination: string
-          format: string
-          id: string
-          image_url: string
-          link_url: string
-          logo_url: string
-          placement_key: string
-          tier: string
-          title: string
-        }[]
       }
       get_public_individual_directory: {
         Args: Record<PropertyKey, never>
@@ -2807,10 +2345,6 @@ export type Database = {
         }[]
       }
       owner_has_published_org: { Args: { _owner: string }; Returns: boolean }
-      record_ad_event: {
-        Args: { p_campaign: string; p_kind: string }
-        Returns: undefined
-      }
       respond_to_partnership_interest: {
         Args: {
           _counterpart_id: string
@@ -2870,21 +2404,42 @@ export type Database = {
         Args: { _keys: string[]; _scores: Json }
         Returns: boolean
       }
+      get_public_opportunities: {
+        Args: never
+        Returns: {
+          country: string
+          created_at: string
+          custom_mechanisms: Json
+          description: string
+          featured_until: string | null
+          id: string
+          location: string
+          mechanism: string
+          mine: boolean
+          organisation_kind: string
+          organisation_name: string
+          title: string
+        }[]
+      }
+      leave_partnerships: { Args: never; Returns: undefined }
+      my_partnership_contacts: {
+        Args: never
+        Returns: {
+          display_name: string
+          member_id: string | null
+          organisation_name: string | null
+          role: string | null
+          user_id: string
+        }[]
+      }
+      my_partnership_role: { Args: never; Returns: string | null }
       join_partnerships: {
         Args: { consent: Json; display_name?: string; member_type: string }
         Returns: undefined
       }
     }
     Enums: {
-      app_role: "admin" | "moderator" | "user" | "individual" | "cbt" | "company"
-      billing_model: "monthly" | "annual" | "campaign" | "cpc"
-      campaign_status:
-        | "pending_payment"
-        | "active"
-        | "paused"
-        | "suspended"
-        | "payment_failed"
-        | "cancelled"
+      app_role: "admin" | "moderator" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -3012,16 +2567,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator", "user", "individual", "cbt", "company"],
-      billing_model: ["monthly", "annual", "campaign", "cpc"],
-      campaign_status: [
-        "pending_payment",
-        "active",
-        "paused",
-        "suspended",
-        "payment_failed",
-        "cancelled",
-      ],
+      app_role: ["admin", "moderator", "user"],
     },
   },
 } as const

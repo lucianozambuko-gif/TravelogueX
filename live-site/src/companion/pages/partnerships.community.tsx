@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Heart, MessageCircle, Send, Share2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { useMemberGate } from "@/companion/lib/partnerships/member-gate";
 import { pageHead } from "@/companion/lib/partnerships/platform";
 import { postKinds, postSchema } from "@/companion/lib/partnerships/ecosystem";
 import {
@@ -40,6 +40,7 @@ function Community() {
   const [showForm, setShowForm] = useState(false);
   const [commenting, setCommenting] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const memberGate = useMemberGate();
   const posts = data.posts.filter(
     (post) =>
       (filter === "all" || post.kind === filter) &&
@@ -47,11 +48,7 @@ function Community() {
   );
 
   async function requireMember() {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) toast("Sign in to participate in the community.");
-    return !!user;
+    return memberGate("take part in the community");
   }
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ["community"] });
@@ -110,7 +107,7 @@ function Community() {
   }
   async function share(title: string) {
     try {
-      await navigator.clipboard.writeText(`${title} — ${window.location.origin}/community`);
+      await navigator.clipboard.writeText(`${title} — ${window.location.origin}/partnerships/community`);
       toast.success("Share link copied");
     } catch {
       toast.error("Unable to copy the link");
@@ -232,7 +229,7 @@ function Community() {
                   </span>
                 </div>
                 <h3>{post.title}</h3>
-                <p>{post.body}</p>
+                <p className="whitespace-pre-line">{post.body}</p>
                 <div className="card-actions">
                   <Button variant="outline" size="sm" onClick={() => react(post.id)}>
                     <Heart />

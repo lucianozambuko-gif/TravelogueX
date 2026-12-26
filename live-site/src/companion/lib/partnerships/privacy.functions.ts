@@ -41,7 +41,7 @@ export const getMyPrivacy = createServerFn({ method: "GET" })
         .from("profiles")
         .select("privacy_version,privacy_accepted_at,adult_confirmed,marketing_consent_at")
         .eq("id", context.userId)
-        .single(),
+        .maybeSingle(),
       context.supabase
         .from("privacy_requests")
         .select("*")
@@ -105,17 +105,12 @@ export const exportMyData = createServerFn({ method: "POST" })
       assessments,
       disputes,
       certifications,
-      subscriptions,
       enquiries,
       requests,
     ] = await Promise.all([
       db.auth.getUser(),
       db.from("profiles").select("*").eq("id", id).maybeSingle(),
-      db
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", id)
-        .in("role", ["individual", "cbt", "company"]),
+      db.from("partnership_members").select("role,joined_at").eq("user_id", id),
       db.from("organisations").select("*").eq("owner_id", id),
       db.from("saved_organisations").select("*").eq("user_id", id),
       db.from("organisation_follows").select("*").eq("user_id", id),
@@ -132,7 +127,6 @@ export const exportMyData = createServerFn({ method: "POST" })
       db.from("partnership_assessments").select("*").eq("assessor_id", id),
       db.from("partnership_disputes").select("*").eq("reporter_id", id),
       db.from("certification_applications").select("*").eq("applicant_id", id),
-      db.from("subscriptions").select("*").eq("user_id", id),
       db.from("commercial_enquiries").select("*").eq("user_id", id),
       db.from("privacy_requests").select("*").eq("user_id", id),
     ]);
@@ -161,7 +155,6 @@ export const exportMyData = createServerFn({ method: "POST" })
       partnership_assessments: assessments.data,
       partnership_disputes: disputes.data,
       certification_applications: certifications.data,
-      subscriptions: subscriptions.data,
       commercial_enquiries: enquiries.data,
       privacy_requests: requests.data,
     };
@@ -177,7 +170,7 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(deleteAccountSchema)
   .handler(async ({ context }) => {
-    const { error } = await context.supabase.rpc("delete_my_account_data");
+    const { error } = await context.supabase.rpc("leave_partnerships");
     if (error) throw new Error(error.message);
     return { ok: true };
   });

@@ -72,6 +72,9 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
   let path = to;
   for (const [key, value] of Object.entries(params ?? {})) path = path.replace(`$${key}`, value);
   const href = buildHref(path, search, hash);
+  // Signing in or registering brings the member back to the page they came from.
+  const here = useRRLocation();
+  const state = /^\/(login|register)/.test(href) ? { from: here.pathname + here.search } : undefined;
   if (activeProps) {
     return (
       <RRNavLink
@@ -86,7 +89,7 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
       />
     );
   }
-  return <RRLink ref={ref} to={href} replace={replace} className={className} {...rest} />;
+  return <RRLink ref={ref} to={href} replace={replace} state={state} className={className} {...rest} />;
 });
 
 export function useNavigate() {

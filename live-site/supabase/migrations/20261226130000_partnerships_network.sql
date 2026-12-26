@@ -1,330 +1,9 @@
--- Ads ("Stamps"), food tourism and the partnerships platform, moved in from the
--- companion app (repo root, drizzle/migrations 0000-0007) so they share the main
--- app's sign-in and database. Built from those files with these changes:
---   * app_role, user_roles and has_role are the main app's own (not recreated, grants untouched);
---   * no "first sign-up becomes admin" trigger;
---   * no sign-up trigger and no backfill that would enrol every member in the
---     partnerships network; members join from /partnerships/join (join_partnerships);
---   * ad checkout stays closed (test payments off, admins only), as in 0007;
---   * the ad-media storage policies that 0004 removed again are left out.
--- No payments between members: ads, listings and memberships are paid to TravelogueX only,
--- and no online payment is switched on here.
+-- Partnerships network (/partnerships): community tourism enterprises (CBT), tourism companies and
+-- individual members find each other, publish partnership offers, and record fair agreements.
+-- It uses the member's TravelogueX account. Nobody is enrolled automatically: members join from
+-- /partnerships/join. No money moves between members, and nothing here takes a payment.
+-- Run after 20261226122000_advertising.sql.
 
--- app_role, user_roles and has_role already exist in the main app; the partnership
--- membership values (individual, cbt, company) are added by the migration before this one.
--- The companion's "first sign-up becomes admin" trigger is left out on purpose.
-CREATE TYPE public.campaign_status AS ENUM ('pending_payment','active','paused','suspended','payment_failed','cancelled');
-CREATE TYPE public.billing_model AS ENUM ('monthly','annual','campaign','cpc');
-
--- settings
-CREATE TABLE public.ad_settings (
-  id int PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-  test_payments_enabled boolean NOT NULL DEFAULT true,
-  currency text NOT NULL DEFAULT 'EUR',
-  renewal_notice_days int NOT NULL DEFAULT 7
-);
-INSERT INTO public.ad_settings DEFAULT VALUES;
-GRANT SELECT ON public.ad_settings TO anon, authenticated;
-GRANT UPDATE ON public.ad_settings TO authenticated;
-GRANT ALL ON public.ad_settings TO service_role;
-ALTER TABLE public.ad_settings ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "settings readable" ON public.ad_settings FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY "admin updates settings" ON public.ad_settings FOR UPDATE TO authenticated
-  USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
-
--- placements
-CREATE TABLE public.ad_placements (
-  key text PRIMARY KEY,
-  name text NOT NULL,
-  description text NOT NULL DEFAULT '',
-  format text NOT NULL,
-  sections text[] NOT NULL DEFAULT '{}',
-  max_slots int NOT NULL DEFAULT 4,
-  active boolean NOT NULL DEFAULT true,
-  sort int NOT NULL DEFAULT 0
-);
-GRANT SELECT ON public.ad_placements TO anon, authenticated;
-GRANT INSERT, UPDATE, DELETE ON public.ad_placements TO authenticated;
-GRANT ALL ON public.ad_placements TO service_role;
-ALTER TABLE public.ad_placements ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "placements readable" ON public.ad_placements FOR SELECT TO anon, authenticated
-  USING (active OR public.has_role(auth.uid(),'admin'));
-CREATE POLICY "admin manages placements" ON public.ad_placements FOR ALL TO authenticated
-  USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
-
--- packages
-CREATE TABLE public.ad_packages (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  slug text UNIQUE NOT NULL,
-  name text NOT NULL,
-  tier text NOT NULL,
-  format text NOT NULL,
-  description text NOT NULL DEFAULT '',
-  features text[] NOT NULL DEFAULT '{}',
-  placements text[] NOT NULL DEFAULT '{}',
-  monthly_cents int NOT NULL CHECK (monthly_cents >= 0),
-  annual_cents int NOT NULL CHECK (annual_cents >= 0),
-  weekly_cents int NOT NULL CHECK (weekly_cents >= 0),
-  cpc_cents int NOT NULL CHECK (cpc_cents >= 0),
-  active boolean NOT NULL DEFAULT true,
-  sort int NOT NULL DEFAULT 0,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-GRANT SELECT ON public.ad_packages TO anon, authenticated;
-GRANT INSERT, UPDATE, DELETE ON public.ad_packages TO authenticated;
-GRANT ALL ON public.ad_packages TO service_role;
-ALTER TABLE public.ad_packages ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "packages readable" ON public.ad_packages FOR SELECT TO anon, authenticated
-  USING (active OR public.has_role(auth.uid(),'admin'));
-CREATE POLICY "admin manages packages" ON public.ad_packages FOR ALL TO authenticated
-  USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
-
--- advertisers
-CREATE TABLE public.advertisers (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL UNIQUE,
-  company_name text NOT NULL,
-  website text NOT NULL DEFAULT '',
-  contact_email text NOT NULL DEFAULT '',
-  phone text NOT NULL DEFAULT '',
-  category text NOT NULL DEFAULT 'Other',
-  country text NOT NULL DEFAULT '',
-  description text NOT NULL DEFAULT '',
-  logo_url text,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-GRANT SELECT, INSERT, UPDATE ON public.advertisers TO authenticated;
-GRANT ALL ON public.advertisers TO service_role;
-ALTER TABLE public.advertisers ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "own advertiser read" ON public.advertisers FOR SELECT TO authenticated
-  USING (user_id = auth.uid() OR public.has_role(auth.uid(),'admin'));
-CREATE POLICY "own advertiser insert" ON public.advertisers FOR INSERT TO authenticated
-  WITH CHECK (user_id = auth.uid());
-CREATE POLICY "own advertiser update" ON public.advertisers FOR UPDATE TO authenticated
-  USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
-
--- campaigns
-CREATE TABLE public.campaigns (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL,
-  advertiser_id uuid NOT NULL REFERENCES public.advertisers(id) ON DELETE CASCADE,
-  package_id uuid NOT NULL REFERENCES public.ad_packages(id),
-  placement_key text NOT NULL REFERENCES public.ad_placements(key),
-  title text NOT NULL,
-  body text NOT NULL DEFAULT '',
-  cta_label text NOT NULL DEFAULT 'Discover',
-  link_url text NOT NULL,
-  image_url text,
-  destination text NOT NULL DEFAULT '',
-  billing_model public.billing_model NOT NULL DEFAULT 'monthly',
-  weeks int NOT NULL DEFAULT 4 CHECK (weeks BETWEEN 1 AND 52),
-  click_budget int NOT NULL DEFAULT 0 CHECK (click_budget >= 0),
-  clicks_used int NOT NULL DEFAULT 0,
-  status public.campaign_status NOT NULL DEFAULT 'pending_payment',
-  starts_at timestamptz,
-  ends_at timestamptz,
-  auto_renew boolean NOT NULL DEFAULT true,
-  impressions int NOT NULL DEFAULT 0,
-  clicks int NOT NULL DEFAULT 0,
-  admin_note text NOT NULL DEFAULT '',
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX campaigns_live_idx ON public.campaigns (placement_key, status, ends_at);
-GRANT SELECT, INSERT, UPDATE ON public.campaigns TO authenticated;
-GRANT ALL ON public.campaigns TO service_role;
-ALTER TABLE public.campaigns ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "own campaigns read" ON public.campaigns FOR SELECT TO authenticated
-  USING (user_id = auth.uid() OR public.has_role(auth.uid(),'admin'));
-CREATE POLICY "own campaigns insert" ON public.campaigns FOR INSERT TO authenticated
-  WITH CHECK (user_id = auth.uid() AND EXISTS (SELECT 1 FROM public.advertisers a WHERE a.id = advertiser_id AND a.user_id = auth.uid()));
-CREATE POLICY "own or admin campaigns update" ON public.campaigns FOR UPDATE TO authenticated
-  USING (user_id = auth.uid() OR public.has_role(auth.uid(),'admin'))
-  WITH CHECK (user_id = auth.uid() OR public.has_role(auth.uid(),'admin'));
-
--- protect billing fields from direct client edits
-CREATE OR REPLACE FUNCTION public.guard_campaign()
-RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
-BEGIN
-  IF coalesce(current_setting('ads.trusted', true),'') = 'on' THEN RETURN NEW; END IF;
-  IF TG_OP = 'INSERT' THEN
-    NEW.status := 'pending_payment'; NEW.starts_at := NULL; NEW.ends_at := NULL;
-    NEW.impressions := 0; NEW.clicks := 0; NEW.clicks_used := 0; NEW.click_budget := 0; NEW.admin_note := '';
-    RETURN NEW;
-  END IF;
-  NEW.user_id := OLD.user_id; NEW.advertiser_id := OLD.advertiser_id;
-  NEW.starts_at := OLD.starts_at; NEW.ends_at := OLD.ends_at;
-  NEW.impressions := OLD.impressions; NEW.clicks := OLD.clicks;
-  NEW.clicks_used := OLD.clicks_used; NEW.click_budget := OLD.click_budget;
-  IF public.has_role(auth.uid(),'admin') THEN RETURN NEW; END IF;
-  NEW.admin_note := OLD.admin_note;
-  IF OLD.status <> 'pending_payment' THEN
-    NEW.package_id := OLD.package_id; NEW.placement_key := OLD.placement_key; NEW.billing_model := OLD.billing_model; NEW.weeks := OLD.weeks;
-  END IF;
-  IF NEW.status <> OLD.status AND NOT (
-       (OLD.status = 'active' AND NEW.status IN ('paused','cancelled'))
-    OR (OLD.status = 'paused' AND NEW.status IN ('active','cancelled'))
-    OR (OLD.status = 'pending_payment' AND NEW.status = 'cancelled')) THEN
-    NEW.status := OLD.status;
-  END IF;
-  RETURN NEW;
-END $$;
-CREATE TRIGGER campaigns_guard BEFORE INSERT OR UPDATE ON public.campaigns
-  FOR EACH ROW EXECUTE FUNCTION public.guard_campaign();
-
--- payments
-CREATE TABLE public.ad_payments (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL,
-  campaign_id uuid NOT NULL REFERENCES public.campaigns(id) ON DELETE CASCADE,
-  invoice_number bigint GENERATED ALWAYS AS IDENTITY,
-  amount_cents int NOT NULL,
-  currency text NOT NULL DEFAULT 'EUR',
-  billing_model public.billing_model NOT NULL,
-  kind text NOT NULL,
-  description text NOT NULL DEFAULT '',
-  status text NOT NULL,
-  provider text NOT NULL DEFAULT 'test',
-  period_start timestamptz,
-  period_end timestamptz,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-GRANT SELECT ON public.ad_payments TO authenticated;
-GRANT ALL ON public.ad_payments TO service_role;
-ALTER TABLE public.ad_payments ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "own payments read" ON public.ad_payments FOR SELECT TO authenticated
-  USING (user_id = auth.uid() OR public.has_role(auth.uid(),'admin'));
-
--- daily stats
-CREATE TABLE public.ad_daily_stats (
-  campaign_id uuid NOT NULL REFERENCES public.campaigns(id) ON DELETE CASCADE,
-  day date NOT NULL,
-  impressions int NOT NULL DEFAULT 0,
-  clicks int NOT NULL DEFAULT 0,
-  PRIMARY KEY (campaign_id, day)
-);
-GRANT SELECT ON public.ad_daily_stats TO authenticated;
-GRANT ALL ON public.ad_daily_stats TO service_role;
-ALTER TABLE public.ad_daily_stats ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "own stats read" ON public.ad_daily_stats FOR SELECT TO authenticated
-  USING (public.has_role(auth.uid(),'admin') OR EXISTS (SELECT 1 FROM public.campaigns c WHERE c.id = campaign_id AND c.user_id = auth.uid()));
-
--- pricing
-CREATE OR REPLACE FUNCTION public.ad_price_cents(p_package uuid, p_model public.billing_model, p_weeks int, p_clicks int)
-RETURNS int LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT CASE p_model
-    WHEN 'monthly' THEN monthly_cents
-    WHEN 'annual' THEN annual_cents
-    WHEN 'campaign' THEN weekly_cents * greatest(1, least(52, p_weeks))
-    WHEN 'cpc' THEN cpc_cents * greatest(0, p_clicks)
-  END FROM public.ad_packages WHERE id = p_package
-$$;
-GRANT EXECUTE ON FUNCTION public.ad_price_cents(uuid, public.billing_model, int, int) TO anon, authenticated;
-
--- checkout (test mode until a payment provider is connected)
-CREATE OR REPLACE FUNCTION public.checkout_campaign(p_campaign uuid, p_kind text DEFAULT 'initial', p_clicks int DEFAULT 0)
-RETURNS public.ad_payments LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE c public.campaigns; pl public.ad_placements; s public.ad_settings; amt int; live_count int;
-  base timestamptz; new_end timestamptz; pay public.ad_payments;
-BEGIN
-  SELECT * INTO c FROM public.campaigns WHERE id = p_campaign FOR UPDATE;
-  IF c.id IS NULL OR c.user_id <> auth.uid() THEN RAISE EXCEPTION 'Campaign not found'; END IF;
-  IF c.status IN ('suspended','cancelled') THEN RAISE EXCEPTION 'This campaign cannot be paid for'; END IF;
-  SELECT * INTO s FROM public.ad_settings WHERE id = 1;
-  IF NOT s.test_payments_enabled THEN RAISE EXCEPTION 'Test payments are switched off; connect a payment provider'; END IF;
-  IF p_kind NOT IN ('initial','renewal','topup') THEN RAISE EXCEPTION 'Unknown payment type'; END IF;
-  IF c.billing_model = 'cpc' AND p_clicks < 100 THEN RAISE EXCEPTION 'Pay-per-click needs at least 100 clicks'; END IF;
-  SELECT * INTO pl FROM public.ad_placements WHERE key = c.placement_key;
-  IF NOT (c.status = 'active' AND c.ends_at > now()) THEN
-    SELECT count(*) INTO live_count FROM public.campaigns
-      WHERE placement_key = c.placement_key AND status = 'active' AND ends_at > now() AND id <> c.id;
-    IF live_count >= pl.max_slots THEN RAISE EXCEPTION 'This placement is fully booked right now; choose another placement'; END IF;
-  END IF;
-  amt := public.ad_price_cents(c.package_id, c.billing_model, c.weeks, p_clicks);
-  base := CASE WHEN c.ends_at IS NOT NULL AND c.ends_at > now() THEN c.ends_at ELSE now() END;
-  new_end := CASE c.billing_model
-    WHEN 'monthly' THEN base + interval '1 month'
-    WHEN 'annual' THEN base + interval '1 year'
-    WHEN 'campaign' THEN base + make_interval(weeks => c.weeks)
-    WHEN 'cpc' THEN greatest(base, now() + interval '1 year') END;
-  PERFORM set_config('ads.trusted','on', true);
-  UPDATE public.campaigns SET status = 'active',
-    starts_at = coalesce(CASE WHEN c.ends_at > now() THEN c.starts_at END, now()),
-    ends_at = new_end,
-    click_budget = CASE WHEN c.billing_model = 'cpc' THEN click_budget + p_clicks ELSE click_budget END
-    WHERE id = c.id;
-  INSERT INTO public.ad_payments(user_id, campaign_id, amount_cents, currency, billing_model, kind, description, status, provider, period_start, period_end)
-    VALUES (c.user_id, c.id, amt, s.currency, c.billing_model, p_kind,
-      c.title || ' · ' || c.billing_model || CASE WHEN c.billing_model='cpc' THEN ' · ' || p_clicks || ' clicks' ELSE '' END,
-      'succeeded', 'test', base, new_end)
-    RETURNING * INTO pay;
-  RETURN pay;
-END $$;
-REVOKE ALL ON FUNCTION public.checkout_campaign(uuid, text, int) FROM public, anon;
-GRANT EXECUTE ON FUNCTION public.checkout_campaign(uuid, text, int) TO authenticated;
-
--- admin: record failed payment -> suspend per rules
-CREATE OR REPLACE FUNCTION public.admin_set_campaign_status(p_campaign uuid, p_status public.campaign_status, p_note text DEFAULT '')
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-BEGIN
-  IF NOT public.has_role(auth.uid(),'admin') THEN RAISE EXCEPTION 'Admins only'; END IF;
-  PERFORM set_config('ads.trusted','on', true);
-  UPDATE public.campaigns SET status = p_status, admin_note = coalesce(p_note,'') WHERE id = p_campaign;
-END $$;
-REVOKE ALL ON FUNCTION public.admin_set_campaign_status(uuid, public.campaign_status, text) FROM public, anon;
-GRANT EXECUTE ON FUNCTION public.admin_set_campaign_status(uuid, public.campaign_status, text) TO authenticated;
-
--- live ads for visitors: expiry and click budgets enforced here
-CREATE OR REPLACE FUNCTION public.get_live_ads(p_section text, p_limit int DEFAULT 4)
-RETURNS TABLE (id uuid, title text, body text, cta_label text, link_url text, image_url text, destination text,
-  company_name text, logo_url text, category text, format text, placement_key text, tier text)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT c.id, c.title, c.body, c.cta_label, c.link_url, c.image_url, c.destination,
-    a.company_name, a.logo_url, a.category, pl.format, c.placement_key, p.tier
-  FROM public.campaigns c
-  JOIN public.advertisers a ON a.id = c.advertiser_id
-  JOIN public.ad_placements pl ON pl.key = c.placement_key AND pl.active
-  JOIN public.ad_packages p ON p.id = c.package_id
-  WHERE c.status = 'active' AND c.starts_at <= now() AND c.ends_at > now()
-    AND (c.billing_model <> 'cpc' OR c.clicks_used < c.click_budget)
-    AND p_section = ANY (pl.sections)
-  ORDER BY CASE p.tier WHEN 'Exclusive' THEN 0 WHEN 'Premium' THEN 1 WHEN 'Standard' THEN 2 ELSE 3 END, random()
-  LIMIT least(greatest(p_limit,1), 12)
-$$;
-GRANT EXECUTE ON FUNCTION public.get_live_ads(text, int) TO anon, authenticated;
-
-CREATE OR REPLACE FUNCTION public.record_ad_event(p_campaign uuid, p_kind text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-BEGIN
-  IF p_kind NOT IN ('impression','click') THEN RETURN; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.campaigns WHERE id = p_campaign AND status = 'active' AND ends_at > now()) THEN RETURN; END IF;
-  PERFORM set_config('ads.trusted','on', true);
-  IF p_kind = 'impression' THEN
-    UPDATE public.campaigns SET impressions = impressions + 1 WHERE id = p_campaign;
-    INSERT INTO public.ad_daily_stats(campaign_id, day, impressions) VALUES (p_campaign, current_date, 1)
-      ON CONFLICT (campaign_id, day) DO UPDATE SET impressions = ad_daily_stats.impressions + 1;
-  ELSE
-    UPDATE public.campaigns SET clicks = clicks + 1,
-      clicks_used = CASE WHEN billing_model = 'cpc' THEN clicks_used + 1 ELSE clicks_used END WHERE id = p_campaign;
-    INSERT INTO public.ad_daily_stats(campaign_id, day, clicks) VALUES (p_campaign, current_date, 1)
-      ON CONFLICT (campaign_id, day) DO UPDATE SET clicks = ad_daily_stats.clicks + 1;
-  END IF;
-END $$;
-GRANT EXECUTE ON FUNCTION public.record_ad_event(uuid, text) TO anon, authenticated;
-
--- storage: advertisers upload into their own folder
-
--- seed
-INSERT INTO public.ad_placements(key, name, description, format, sections, max_slots, sort) VALUES
- ('stamp-rail','Passport Stamp rail','Small gold stamp seals at the page edge; open into a postcard on tap.','stamp', ARRAY['home','food','subscription','advertise'], 6, 1),
- ('postcard-feed','Postcard in content','A sponsored postcard placed between related listings.','postcard', ARRAY['home','food'], 3, 2),
- ('spotlight-journey','Spotlight Journey','An expandable showcase strip matched to a destination or theme.','spotlight', ARRAY['home','food'], 2, 3),
- ('destination-takeover','Destination Takeover','One exclusive branded section per page area for a single partner.','takeover', ARRAY['food'], 1, 4);
-
-INSERT INTO public.ad_packages(slug, name, tier, format, description, features, placements, monthly_cents, annual_cents, weekly_cents, cpc_cents, sort) VALUES
- ('stamp','Passport Stamp','Basic','stamp','Your logo as a collectible gold stamp on the partner rail.', ARRAY['Logo stamp + tap-to-open postcard','Contextual pages only','Impressions & clicks report'], ARRAY['stamp-rail'], 2900, 29000, 900, 35, 1),
- ('postcard','Travel Postcard','Standard','postcard','A photo postcard placed inside matching content.', ARRAY['Photo, headline and link','Shown next to related listings','Includes stamp-rail presence','Daily statistics'], ARRAY['postcard-feed','stamp-rail'], 7900, 79000, 2500, 45, 2),
- ('spotlight','Spotlight Journey','Premium','spotlight','Priority, expandable showcase with destination targeting.', ARRAY['Priority ordering','Expandable showcase','Destination targeting','All Standard placements'], ARRAY['spotlight-journey','postcard-feed','stamp-rail'], 18900, 189000, 5900, 60, 3),
- ('takeover','Destination Takeover','Exclusive','takeover','One partner owns a branded section — capped at one at a time.', ARRAY['Exclusive branded section','Only one partner at a time','All Premium placements','Top priority'], ARRAY['destination-takeover','spotlight-journey','postcard-feed','stamp-rail'], 49000, 490000, 15000, 90, 4);
 CREATE TABLE public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   display_name text NOT NULL DEFAULT '', country text NOT NULL DEFAULT '', interests text[] NOT NULL DEFAULT '{}',
@@ -332,24 +11,37 @@ CREATE TABLE public.profiles (
   travel_style text NOT NULL DEFAULT '', website text NOT NULL DEFAULT '', directory_published boolean NOT NULL DEFAULT false,
   privacy_version text NOT NULL DEFAULT '', privacy_accepted_at timestamptz, adult_confirmed boolean NOT NULL DEFAULT false,
   marketing_consent_at timestamptz, created_at timestamptz NOT NULL DEFAULT now());
-GRANT SELECT,INSERT,UPDATE ON public.profiles TO authenticated; GRANT ALL ON public.profiles TO service_role;
+REVOKE ALL ON public.profiles FROM anon, authenticated;
+GRANT SELECT,UPDATE ON public.profiles TO authenticated; GRANT ALL ON public.profiles TO service_role;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 CREATE POLICY profiles_own ON public.profiles FOR ALL TO authenticated USING (id=auth.uid()) WITH CHECK (id=auth.uid());
 CREATE POLICY profiles_admin_read ON public.profiles FOR SELECT TO authenticated USING (public.has_role(auth.uid(),'admin'));
 
--- has_role grants are left as the main app set them.
+-- Who joined, and as what. Kept apart from user_roles, which decides who is a site admin.
+CREATE TABLE public.partnership_members (
+  user_id uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
+  role text NOT NULL CHECK (role IN ('individual','cbt','company')),
+  joined_at timestamptz NOT NULL DEFAULT now());
+REVOKE ALL ON public.partnership_members FROM anon, authenticated;
+GRANT SELECT ON public.partnership_members TO authenticated; GRANT ALL ON public.partnership_members TO service_role;
+ALTER TABLE public.partnership_members ENABLE ROW LEVEL SECURITY;
+CREATE POLICY partnership_members_read ON public.partnership_members FOR SELECT TO authenticated
+  USING (user_id = auth.uid() OR public.has_role(auth.uid(),'admin'));
 
-CREATE TABLE public.newsletter_preferences (user_id uuid PRIMARY KEY, frequency text NOT NULL DEFAULT 'never' CHECK (frequency IN ('never','monthly','weekly')), topics text[] NOT NULL DEFAULT '{}', updated_at timestamptz NOT NULL DEFAULT now());
+-- The signed-in member's own membership, or null.
+CREATE FUNCTION public.my_partnership_role() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT role FROM public.partnership_members WHERE user_id = auth.uid()
+$$;
+REVOKE ALL ON FUNCTION public.my_partnership_role() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.my_partnership_role() TO authenticated, service_role;
+
+CREATE TABLE public.newsletter_preferences (user_id uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE, frequency text NOT NULL DEFAULT 'never' CHECK (frequency IN ('never','monthly','weekly')), topics text[] NOT NULL DEFAULT '{}', updated_at timestamptz NOT NULL DEFAULT now());
+REVOKE ALL ON public.newsletter_preferences FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.newsletter_preferences TO authenticated; GRANT ALL ON public.newsletter_preferences TO service_role;
 ALTER TABLE public.newsletter_preferences ENABLE ROW LEVEL SECURITY;
 CREATE POLICY newsletter_own ON public.newsletter_preferences FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
 CREATE POLICY newsletter_admin ON public.newsletter_preferences FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
-
--- No sign-up trigger: members join the partnerships network from /partnerships/join
--- (public.join_partnerships below), so existing TravelogueX members are not enrolled automatically.
-
-CREATE FUNCTION public.choose_membership(member_type text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sign in required'; END IF; IF member_type NOT IN ('individual','cbt','company') THEN RAISE EXCEPTION 'Invalid membership'; END IF; UPDATE public.user_roles SET role=member_type::public.app_role WHERE user_id=auth.uid() AND role='individual'; END $$;
-REVOKE ALL ON FUNCTION public.choose_membership(text) FROM PUBLIC, anon; GRANT EXECUTE ON FUNCTION public.choose_membership(text) TO authenticated, service_role;
 
 CREATE TABLE public.organisations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -368,11 +60,12 @@ CREATE TABLE public.organisations (
   decision_authority text NOT NULL DEFAULT '', benefit_sharing text NOT NULL DEFAULT '', consent_process text NOT NULL DEFAULT '',
   cultural_safeguards text NOT NULL DEFAULT '', environmental_practices text NOT NULL DEFAULT '', evidence_links text[] NOT NULL DEFAULT '{}',
   partner_commitment text NOT NULL DEFAULT '', local_procurement text NOT NULL DEFAULT '', fair_employment text NOT NULL DEFAULT '',
-  premium_until date,
+  premium_until date, admin_hidden boolean NOT NULL DEFAULT false,
   CONSTRAINT cbt_partnership_majority CHECK (gcbtas_tier <> 'B' OR community_ownership_percent >= 51));
+REVOKE ALL ON public.organisations FROM anon, authenticated;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.organisations TO authenticated; GRANT ALL ON public.organisations TO service_role;
 ALTER TABLE public.organisations ENABLE ROW LEVEL SECURITY;
-CREATE POLICY organisations_owner ON public.organisations FOR ALL TO authenticated USING(owner_id=auth.uid()) WITH CHECK(owner_id=auth.uid() AND public.has_role(auth.uid(),kind::public.app_role));
+CREATE POLICY organisations_owner ON public.organisations FOR ALL TO authenticated USING(owner_id=auth.uid()) WITH CHECK(owner_id=auth.uid() AND public.my_partnership_role() = kind);
 CREATE POLICY organisations_admin ON public.organisations FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
 
 CREATE OR REPLACE FUNCTION public.protect_organisation_review_fields()
@@ -383,9 +76,9 @@ BEGIN
     RETURN NEW;
   END IF;
   IF TG_OP = 'INSERT' THEN
-    NEW.verification_status := 'registered'; NEW.verified_at := NULL; NEW.verification_notes := ''; NEW.premium_until := NULL;
+    NEW.verification_status := 'registered'; NEW.verified_at := NULL; NEW.verification_notes := ''; NEW.premium_until := NULL; NEW.admin_hidden := false;
   ELSE
-    NEW.verification_status := OLD.verification_status; NEW.verified_at := OLD.verified_at; NEW.verification_notes := OLD.verification_notes; NEW.premium_until := OLD.premium_until;
+    NEW.verification_status := OLD.verification_status; NEW.verified_at := OLD.verified_at; NEW.verification_notes := OLD.verification_notes; NEW.premium_until := OLD.premium_until; NEW.admin_hidden := OLD.admin_hidden; NEW.owner_id := OLD.owner_id;
   END IF;
   RETURN NEW;
 END $function$;
@@ -393,25 +86,38 @@ REVOKE ALL ON FUNCTION public.protect_organisation_review_fields() FROM PUBLIC, 
 CREATE TRIGGER protect_organisation_review_fields BEFORE INSERT OR UPDATE ON public.organisations FOR EACH ROW EXECUTE FUNCTION public.protect_organisation_review_fields();
 
 CREATE TABLE public.saved_organisations (user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, organisation_id uuid NOT NULL REFERENCES public.organisations(id) ON DELETE CASCADE, PRIMARY KEY(user_id,organisation_id));
+REVOKE ALL ON public.saved_organisations FROM anon, authenticated;
 GRANT SELECT,INSERT,DELETE ON public.saved_organisations TO authenticated; GRANT ALL ON public.saved_organisations TO service_role;
 ALTER TABLE public.saved_organisations ENABLE ROW LEVEL SECURITY;
 CREATE POLICY saves_own ON public.saved_organisations FOR ALL TO authenticated USING(user_id=auth.uid()) WITH CHECK(user_id=auth.uid());
 
 CREATE TABLE public.opportunities (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, title text NOT NULL, mechanism text NOT NULL, country text NOT NULL, description text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
-  location text NOT NULL DEFAULT '', custom_mechanisms jsonb NOT NULL DEFAULT '[]'::jsonb, featured_until date,
+  location text NOT NULL DEFAULT '', custom_mechanisms jsonb NOT NULL DEFAULT '[]'::jsonb, featured_until date, admin_hidden boolean NOT NULL DEFAULT false,
   CONSTRAINT opportunities_custom_mechanisms_shape CHECK (jsonb_typeof(custom_mechanisms) = 'array' AND jsonb_array_length(custom_mechanisms) <= 10));
-GRANT SELECT ON public.opportunities TO anon; GRANT SELECT,INSERT,UPDATE,DELETE ON public.opportunities TO authenticated; GRANT ALL ON public.opportunities TO service_role;
+REVOKE ALL ON public.opportunities FROM anon, authenticated;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.opportunities TO authenticated; GRANT ALL ON public.opportunities TO service_role;
 ALTER TABLE public.opportunities ENABLE ROW LEVEL SECURITY;
-CREATE POLICY opportunities_public ON public.opportunities FOR SELECT TO anon,authenticated USING(true);
-CREATE POLICY opportunities_owner ON public.opportunities FOR ALL TO authenticated USING(owner_id=auth.uid()) WITH CHECK(owner_id=auth.uid() AND (public.has_role(auth.uid(),'cbt') OR public.has_role(auth.uid(),'company')));
+-- An offer shows once its publisher's organisation is public, and never while our team has hidden either.
+CREATE FUNCTION public.owner_has_published_org(_owner uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.organisations WHERE owner_id = _owner AND published AND NOT admin_hidden)
+$$;
+REVOKE ALL ON FUNCTION public.owner_has_published_org(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.owner_has_published_org(uuid) TO authenticated, service_role;
+CREATE POLICY opportunities_public ON public.opportunities FOR SELECT TO authenticated
+  USING (NOT admin_hidden AND public.owner_has_published_org(owner_id));
+CREATE POLICY opportunities_owner ON public.opportunities FOR ALL TO authenticated USING(owner_id=auth.uid()) WITH CHECK(owner_id=auth.uid() AND public.my_partnership_role() IN ('cbt','company'));
 CREATE POLICY opportunities_admin ON public.opportunities FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
 
 CREATE TABLE public.expressions_of_interest (opportunity_id uuid NOT NULL REFERENCES public.opportunities(id) ON DELETE CASCADE, user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, note text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','declined')), responded_at timestamptz, PRIMARY KEY(opportunity_id,user_id));
+REVOKE ALL ON public.expressions_of_interest FROM anon, authenticated;
 GRANT SELECT,INSERT ON public.expressions_of_interest TO authenticated; GRANT ALL ON public.expressions_of_interest TO service_role;
 ALTER TABLE public.expressions_of_interest ENABLE ROW LEVEL SECURITY;
 CREATE POLICY interest_read ON public.expressions_of_interest FOR SELECT TO authenticated USING(user_id=auth.uid() OR EXISTS(SELECT 1 FROM public.opportunities o WHERE o.id=opportunity_id AND o.owner_id=auth.uid()));
-CREATE POLICY interest_create ON public.expressions_of_interest FOR INSERT TO authenticated WITH CHECK(user_id=auth.uid());
+CREATE POLICY interest_create ON public.expressions_of_interest FOR INSERT TO authenticated WITH CHECK(
+  user_id=auth.uid() AND status='pending' AND responded_at IS NULL AND char_length(note) BETWEEN 10 AND 2000
+  AND EXISTS(SELECT 1 FROM public.opportunities o WHERE o.id=opportunity_id AND o.owner_id<>auth.uid()));
 CREATE POLICY interests_admin_read ON public.expressions_of_interest FOR SELECT TO authenticated USING (public.has_role(auth.uid(),'admin'));
 
 CREATE OR REPLACE FUNCTION public.get_public_individual_directory()
@@ -419,19 +125,20 @@ RETURNS TABLE (id uuid, display_name text, country text, location text, bio text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT p.id, p.display_name, p.country, p.location, p.bio, p.interests, p.languages, p.travel_style, p.website
   FROM public.profiles p
-  WHERE p.directory_published = true AND EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id = p.id AND ur.role = 'individual')
+  WHERE p.directory_published = true AND EXISTS (SELECT 1 FROM public.partnership_members pm WHERE pm.user_id = p.id AND pm.role = 'individual')
   ORDER BY p.display_name LIMIT 200;
 $$;
 REVOKE ALL ON FUNCTION public.get_public_individual_directory() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_public_individual_directory() TO anon, authenticated;
 
 CREATE TABLE public.posts (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), author_id uuid NOT NULL, author_name text NOT NULL,
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), author_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, author_name text NOT NULL,
   organisation_id uuid REFERENCES public.organisations(id) ON DELETE SET NULL,
   kind text NOT NULL CONSTRAINT posts_kind_check CHECK (kind IN ('story','discussion','question','best_practice','lesson_learned','case_study','partnership_update','news','resource','research','policy','opinion')),
   title text NOT NULL, body text NOT NULL, country text NOT NULL DEFAULT '', location text NOT NULL DEFAULT '',
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
-  moderated_by uuid, moderated_at timestamptz, created_at timestamptz NOT NULL DEFAULT now());
+  moderated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL, moderated_at timestamptz, created_at timestamptz NOT NULL DEFAULT now());
+REVOKE ALL ON public.posts FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.posts TO authenticated; GRANT SELECT ON public.posts TO anon; GRANT ALL ON public.posts TO service_role;
 ALTER TABLE public.posts ENABLE ROW LEVEL SECURITY;
 CREATE POLICY posts_public_read ON public.posts FOR SELECT TO anon,authenticated USING (status = 'approved');
@@ -439,8 +146,9 @@ CREATE POLICY posts_author_read ON public.posts FOR SELECT TO authenticated USIN
 CREATE POLICY posts_author_create ON public.posts FOR INSERT TO authenticated WITH CHECK (author_id = auth.uid() AND status = 'pending' AND moderated_by IS NULL AND moderated_at IS NULL);
 CREATE POLICY posts_admin ON public.posts FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
 
-CREATE TABLE public.post_comments (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), post_id uuid NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE, author_id uuid NOT NULL, author_name text NOT NULL, body text NOT NULL,
+CREATE TABLE public.post_comments (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), post_id uuid NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE, author_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, author_name text NOT NULL, body text NOT NULL,
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')), created_at timestamptz NOT NULL DEFAULT now());
+REVOKE ALL ON public.post_comments FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.post_comments TO authenticated; GRANT SELECT ON public.post_comments TO anon; GRANT ALL ON public.post_comments TO service_role;
 ALTER TABLE public.post_comments ENABLE ROW LEVEL SECURITY;
 CREATE POLICY comments_public_read ON public.post_comments FOR SELECT TO anon,authenticated USING (status = 'approved');
@@ -448,7 +156,8 @@ CREATE POLICY comments_author_read ON public.post_comments FOR SELECT TO authent
 CREATE POLICY comments_author_create ON public.post_comments FOR INSERT TO authenticated WITH CHECK (author_id = auth.uid() AND status = 'pending' AND EXISTS (SELECT 1 FROM public.posts p WHERE p.id = post_id AND p.status = 'approved'));
 CREATE POLICY comments_admin ON public.post_comments FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
 
-CREATE TABLE public.post_reactions (post_id uuid NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE, user_id uuid NOT NULL, reaction text NOT NULL DEFAULT 'appreciate' CHECK (reaction IN ('appreciate','inspired','useful')), created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (post_id, user_id));
+CREATE TABLE public.post_reactions (post_id uuid NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE, user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, reaction text NOT NULL DEFAULT 'appreciate' CHECK (reaction IN ('appreciate','inspired','useful')), created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (post_id, user_id));
+REVOKE ALL ON public.post_reactions FROM anon, authenticated;
 GRANT SELECT, INSERT, DELETE ON public.post_reactions TO authenticated; GRANT ALL ON public.post_reactions TO service_role;
 ALTER TABLE public.post_reactions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY reactions_read ON public.post_reactions FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.posts p WHERE p.id = post_id AND p.status = 'approved') OR public.has_role(auth.uid(),'admin'));
@@ -456,10 +165,11 @@ CREATE POLICY reactions_create ON public.post_reactions FOR INSERT TO authentica
 CREATE POLICY reactions_delete ON public.post_reactions FOR DELETE TO authenticated USING (user_id = auth.uid());
 CREATE POLICY reactions_admin ON public.post_reactions FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
 
-CREATE TABLE public.events (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), creator_id uuid NOT NULL, creator_name text NOT NULL, organisation_id uuid REFERENCES public.organisations(id) ON DELETE SET NULL,
+CREATE TABLE public.events (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), creator_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, creator_name text NOT NULL, organisation_id uuid REFERENCES public.organisations(id) ON DELETE SET NULL,
   title text NOT NULL, description text NOT NULL, event_type text NOT NULL, country text NOT NULL DEFAULT '', location text NOT NULL DEFAULT '', venue text NOT NULL DEFAULT '',
   online boolean NOT NULL DEFAULT false, starts_at timestamptz NOT NULL, ends_at timestamptz, external_url text NOT NULL DEFAULT '',
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')), featured_until date, created_at timestamptz NOT NULL DEFAULT now());
+REVOKE ALL ON public.events FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.events TO authenticated; GRANT SELECT ON public.events TO anon; GRANT ALL ON public.events TO service_role;
 ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
 CREATE POLICY events_public_read ON public.events FOR SELECT TO anon,authenticated USING (status = 'approved');
@@ -475,62 +185,61 @@ BEGIN
   RETURN NEW;
 END $function$;
 REVOKE ALL ON FUNCTION public.protect_paid_placement() FROM PUBLIC, anon, authenticated;
-CREATE TRIGGER protect_opportunity_placement BEFORE INSERT OR UPDATE ON public.opportunities FOR EACH ROW EXECUTE FUNCTION public.protect_paid_placement();
+CREATE FUNCTION public.protect_opportunity_admin_fields()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF auth.uid() IS NULL OR public.has_role(auth.uid(), 'admin') THEN RETURN NEW; END IF;
+  IF TG_OP = 'INSERT' THEN NEW.featured_until := NULL; NEW.admin_hidden := false;
+  ELSE NEW.featured_until := OLD.featured_until; NEW.admin_hidden := OLD.admin_hidden; END IF;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.protect_opportunity_admin_fields() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER protect_opportunity_placement BEFORE INSERT OR UPDATE ON public.opportunities FOR EACH ROW EXECUTE FUNCTION public.protect_opportunity_admin_fields();
 CREATE TRIGGER protect_event_placement BEFORE INSERT OR UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.protect_paid_placement();
 
-CREATE TABLE public.event_interests (event_id uuid NOT NULL REFERENCES public.events(id) ON DELETE CASCADE, user_id uuid NOT NULL, status text NOT NULL DEFAULT 'interested' CHECK (status IN ('interested','attended')), created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (event_id, user_id));
+CREATE TABLE public.event_interests (event_id uuid NOT NULL REFERENCES public.events(id) ON DELETE CASCADE, user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, status text NOT NULL DEFAULT 'interested' CHECK (status IN ('interested','attended')), created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (event_id, user_id));
+REVOKE ALL ON public.event_interests FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.event_interests TO authenticated; GRANT ALL ON public.event_interests TO service_role;
 ALTER TABLE public.event_interests ENABLE ROW LEVEL SECURITY;
 CREATE POLICY event_interests_own ON public.event_interests FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid() AND EXISTS (SELECT 1 FROM public.events e WHERE e.id = event_id AND e.status = 'approved'));
 CREATE POLICY event_interests_admin ON public.event_interests FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
 
-CREATE TABLE public.organisation_follows (organisation_id uuid NOT NULL REFERENCES public.organisations(id) ON DELETE CASCADE, user_id uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (organisation_id, user_id));
+CREATE TABLE public.organisation_follows (organisation_id uuid NOT NULL REFERENCES public.organisations(id) ON DELETE CASCADE, user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (organisation_id, user_id));
+REVOKE ALL ON public.organisation_follows FROM anon, authenticated;
 GRANT SELECT, INSERT, DELETE ON public.organisation_follows TO authenticated; GRANT ALL ON public.organisation_follows TO service_role;
 ALTER TABLE public.organisation_follows ENABLE ROW LEVEL SECURITY;
 CREATE POLICY follows_own ON public.organisation_follows FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid() AND EXISTS (SELECT 1 FROM public.organisations o WHERE o.id = organisation_id AND o.published));
 CREATE POLICY follows_admin ON public.organisation_follows FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
 
-CREATE TABLE public.learning_completions (user_id uuid NOT NULL, module_slug text NOT NULL, completed_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (user_id, module_slug));
+CREATE TABLE public.learning_completions (user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE, module_slug text NOT NULL, completed_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (user_id, module_slug));
+REVOKE ALL ON public.learning_completions FROM anon, authenticated;
 GRANT SELECT, INSERT, DELETE ON public.learning_completions TO authenticated; GRANT ALL ON public.learning_completions TO service_role;
 ALTER TABLE public.learning_completions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY learning_own ON public.learning_completions FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
 CREATE POLICY learning_admin ON public.learning_completions FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
 
 CREATE TABLE public.partnership_agreements (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), opportunity_id uuid NOT NULL REFERENCES public.opportunities(id) ON DELETE CASCADE,
-  owner_id uuid NOT NULL, counterpart_id uuid NOT NULL, title text NOT NULL, responsibilities text NOT NULL DEFAULT '', financial_arrangements text NOT NULL DEFAULT '',
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), opportunity_id uuid REFERENCES public.opportunities(id) ON DELETE SET NULL,
+  owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, counterpart_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, title text NOT NULL, responsibilities text NOT NULL DEFAULT '', financial_arrangements text NOT NULL DEFAULT '',
   nonexclusive boolean NOT NULL DEFAULT true, voluntary boolean NOT NULL DEFAULT true, community_autonomy boolean NOT NULL DEFAULT true,
   starts_on date, ends_on date, owner_confirmed boolean NOT NULL DEFAULT false, counterpart_confirmed boolean NOT NULL DEFAULT false,
   status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','active','terminated')), activated_at timestamptz, terminated_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), UNIQUE (opportunity_id, counterpart_id));
+REVOKE ALL ON public.partnership_agreements FROM anon, authenticated;
 GRANT SELECT ON public.partnership_agreements TO authenticated; GRANT ALL ON public.partnership_agreements TO service_role;
 ALTER TABLE public.partnership_agreements ENABLE ROW LEVEL SECURITY;
 CREATE POLICY agreements_participant_read ON public.partnership_agreements FOR SELECT TO authenticated USING (auth.uid() IN (owner_id,counterpart_id));
 CREATE POLICY agreements_admin ON public.partnership_agreements FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
 
-CREATE TABLE public.partnership_disputes (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), agreement_id uuid NOT NULL REFERENCES public.partnership_agreements(id) ON DELETE CASCADE, reporter_id uuid NOT NULL,
+CREATE TABLE public.partnership_disputes (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), agreement_id uuid NOT NULL REFERENCES public.partnership_agreements(id) ON DELETE CASCADE, reporter_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   subject text NOT NULL, description text NOT NULL, status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','reviewing','resolved','closed')), admin_notes text NOT NULL DEFAULT '',
   created_at timestamptz NOT NULL DEFAULT now(), resolved_at timestamptz);
+REVOKE ALL ON public.partnership_disputes FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.partnership_disputes TO authenticated; GRANT ALL ON public.partnership_disputes TO service_role;
 ALTER TABLE public.partnership_disputes ENABLE ROW LEVEL SECURITY;
 CREATE POLICY disputes_participant_read ON public.partnership_disputes FOR SELECT TO authenticated USING (reporter_id = auth.uid() OR EXISTS (SELECT 1 FROM public.partnership_agreements a WHERE a.id = agreement_id AND auth.uid() IN (a.owner_id,a.counterpart_id)));
 CREATE POLICY disputes_participant_create ON public.partnership_disputes FOR INSERT TO authenticated WITH CHECK (reporter_id = auth.uid() AND status = 'open' AND EXISTS (SELECT 1 FROM public.partnership_agreements a WHERE a.id = agreement_id AND auth.uid() IN (a.owner_id,a.counterpart_id)));
 CREATE POLICY disputes_admin ON public.partnership_disputes FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
-
-CREATE TABLE public.membership_plans (code text PRIMARY KEY, name text NOT NULL, audience text NOT NULL CHECK (audience IN ('individual','cbt','company')), price_cents integer NOT NULL CHECK (price_cents >= 0),
-  currency text NOT NULL DEFAULT 'EUR' CHECK (currency = 'EUR'), interval text NOT NULL DEFAULT 'year' CHECK (interval = 'year'), features text[] NOT NULL DEFAULT '{}', active boolean NOT NULL DEFAULT true, updated_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT membership_plans_cbt_always_free CHECK (audience <> 'cbt' OR price_cents = 0));
-GRANT SELECT ON public.membership_plans TO anon, authenticated; GRANT INSERT, UPDATE, DELETE ON public.membership_plans TO authenticated; GRANT ALL ON public.membership_plans TO service_role;
-ALTER TABLE public.membership_plans ENABLE ROW LEVEL SECURITY;
-CREATE POLICY plans_public_read ON public.membership_plans FOR SELECT TO anon,authenticated USING (active = true);
-CREATE POLICY plans_admin ON public.membership_plans FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
-
-CREATE TABLE public.subscriptions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, plan_code text NOT NULL REFERENCES public.membership_plans(code),
-  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','cancelled','expired','complimentary')), provider text NOT NULL DEFAULT '', current_period_end timestamptz, created_at timestamptz NOT NULL DEFAULT now());
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.subscriptions TO authenticated; GRANT ALL ON public.subscriptions TO service_role;
-ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
-CREATE POLICY subscriptions_own_read ON public.subscriptions FOR SELECT TO authenticated USING (user_id = auth.uid());
-CREATE POLICY subscriptions_admin ON public.subscriptions FOR ALL TO authenticated USING (public.has_role(auth.uid(),'admin')) WITH CHECK (public.has_role(auth.uid(),'admin'));
 
 CREATE INDEX posts_public_created ON public.posts(status,created_at DESC);
 CREATE INDEX comments_post_created ON public.post_comments(post_id,created_at);
@@ -554,8 +263,8 @@ BEGIN
   IF _status NOT IN ('accepted','declined') THEN RAISE EXCEPTION 'Invalid response'; END IF;
   SELECT o.title INTO _title FROM public.opportunities o WHERE o.id = _opportunity_id AND o.owner_id = auth.uid();
   IF _title IS NULL THEN RAISE EXCEPTION 'Only the opportunity owner can respond'; END IF;
-  UPDATE public.expressions_of_interest e SET status = _status, responded_at = now() WHERE e.opportunity_id = _opportunity_id AND e.user_id = _counterpart_id;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Expression of interest not found'; END IF;
+  UPDATE public.expressions_of_interest e SET status = _status, responded_at = now() WHERE e.opportunity_id = _opportunity_id AND e.user_id = _counterpart_id AND e.status = 'pending';
+  IF NOT FOUND THEN RAISE EXCEPTION 'This interest has already been answered or was withdrawn'; END IF;
   IF _status = 'accepted' THEN
     INSERT INTO public.partnership_agreements (opportunity_id,owner_id,counterpart_id,title) VALUES (_opportunity_id,auth.uid(),_counterpart_id,_title)
     ON CONFLICT (opportunity_id,counterpart_id) DO UPDATE SET updated_at = now() RETURNING id INTO _agreement_id;
@@ -602,7 +311,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sign in required'; END IF;
   IF _follow THEN
-    IF NOT EXISTS (SELECT 1 FROM public.organisations o WHERE o.id = _organisation_id AND o.published) THEN RAISE EXCEPTION 'Published organisation not found'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.organisations o WHERE o.id = _organisation_id AND o.published AND NOT o.admin_hidden) THEN RAISE EXCEPTION 'Published organisation not found'; END IF;
     INSERT INTO public.organisation_follows (organisation_id,user_id) VALUES (_organisation_id,auth.uid()) ON CONFLICT DO NOTHING;
   ELSE
     DELETE FROM public.organisation_follows WHERE organisation_id = _organisation_id AND user_id = auth.uid();
@@ -610,21 +319,23 @@ BEGIN
 END; $$;
 
 CREATE TABLE public.commercial_enquiries (
- id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
- kind text NOT NULL CONSTRAINT commercial_enquiries_kind_check CHECK (kind IN ('membership','premium_listing','featured_opportunity','event_promotion','sponsorship','training')),
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+ kind text NOT NULL CONSTRAINT commercial_enquiries_kind_check CHECK (kind IN ('premium_listing','featured_opportunity','event_promotion','sponsorship','training')),
  contact_name text NOT NULL CHECK (char_length(contact_name) BETWEEN 2 AND 120), contact_email text NOT NULL CHECK (char_length(contact_email) BETWEEN 3 AND 254),
  organisation text NOT NULL DEFAULT '' CHECK (char_length(organisation) <= 200), details text NOT NULL CHECK (char_length(details) BETWEEN 20 AND 3000),
  status text NOT NULL DEFAULT 'new' CHECK (status IN ('new','contacted','closed')), created_at timestamptz NOT NULL DEFAULT now());
+REVOKE ALL ON public.commercial_enquiries FROM anon, authenticated;
 GRANT SELECT, INSERT ON public.commercial_enquiries TO authenticated; GRANT UPDATE (status) ON public.commercial_enquiries TO authenticated; GRANT ALL ON public.commercial_enquiries TO service_role;
 ALTER TABLE public.commercial_enquiries ENABLE ROW LEVEL SECURITY;
 CREATE POLICY enquiry_private_read ON public.commercial_enquiries FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR public.has_role(auth.uid(), 'admin'));
-CREATE POLICY enquiry_owner_insert ON public.commercial_enquiries FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT auth.uid()) AND status = 'new' AND NOT public.has_role((SELECT auth.uid()), 'cbt'));
+CREATE POLICY enquiry_owner_insert ON public.commercial_enquiries FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT auth.uid()) AND status = 'new' AND public.my_partnership_role() IS DISTINCT FROM 'cbt');
 CREATE POLICY enquiry_admin_update ON public.commercial_enquiries FOR UPDATE TO authenticated USING (public.has_role(auth.uid(), 'admin')) WITH CHECK (public.has_role(auth.uid(), 'admin'));
 CREATE INDEX commercial_enquiries_user_idx ON public.commercial_enquiries(user_id);
 CREATE INDEX commercial_enquiries_created_idx ON public.commercial_enquiries(created_at DESC);
 
 CREATE TABLE public.partnership_assessments (agreement_id uuid NOT NULL REFERENCES public.partnership_agreements(id) ON DELETE CASCADE, assessor_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   scores jsonb NOT NULL, reason text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (agreement_id, assessor_id));
+REVOKE ALL ON public.partnership_assessments FROM anon, authenticated;
 GRANT SELECT ON public.partnership_assessments TO authenticated; GRANT ALL ON public.partnership_assessments TO service_role;
 ALTER TABLE public.partnership_assessments ENABLE ROW LEVEL SECURITY;
 CREATE POLICY partnership_assessments_participant_read ON public.partnership_assessments FOR SELECT TO authenticated
@@ -638,8 +349,9 @@ CREATE TABLE public.certification_applications (
   partner_mechanisms jsonb NOT NULL DEFAULT '[]'::jsonb, evidence_notes text NOT NULL,
   classification_percent numeric(5,2) NOT NULL DEFAULT 0, rating_percent numeric(5,2) NOT NULL DEFAULT 0, overall_percent numeric(5,2) NOT NULL DEFAULT 0,
   certification_level text NOT NULL DEFAULT '', eligible boolean NOT NULL DEFAULT false, review_notes text NOT NULL DEFAULT '',
-  reviewed_by uuid REFERENCES public.profiles(id), validity_years integer CHECK (validity_years BETWEEN 1 AND 3),
+  reviewed_by uuid REFERENCES auth.users(id) ON DELETE SET NULL, validity_years integer CHECK (validity_years BETWEEN 1 AND 3),
   submitted_at timestamptz NOT NULL DEFAULT now(), reviewed_at timestamptz, valid_until date, created_at timestamptz NOT NULL DEFAULT now());
+REVOKE ALL ON public.certification_applications FROM anon, authenticated;
 GRANT SELECT ON public.certification_applications TO authenticated; GRANT ALL ON public.certification_applications TO service_role;
 ALTER TABLE public.certification_applications ENABLE ROW LEVEL SECURITY;
 CREATE POLICY certification_applications_owner_read ON public.certification_applications FOR SELECT TO authenticated USING (applicant_id = auth.uid() OR public.has_role(auth.uid(),'admin'));
@@ -774,7 +486,7 @@ CREATE FUNCTION public.get_public_organisation_directory_v2()
   FROM public.organisations o
   LEFT JOIN LATERAL (SELECT a.track,a.certification_level,a.overall_percent,a.valid_until FROM public.certification_applications a
     WHERE a.organisation_id = o.id AND a.status = 'certified' AND a.valid_until >= current_date ORDER BY a.reviewed_at DESC LIMIT 1) c ON true
-  WHERE o.published = true ORDER BY o.name LIMIT 500;
+  WHERE o.published AND NOT o.admin_hidden ORDER BY o.name LIMIT 500;
 $function$;
 
 CREATE TABLE public.privacy_requests (
@@ -782,116 +494,34 @@ CREATE TABLE public.privacy_requests (
   kind text NOT NULL CHECK (kind IN ('access','correction','deletion','objection','withdraw_consent','marketing_opt_out','complaint','other')),
   details text NOT NULL CHECK (char_length(details) BETWEEN 10 AND 3000), status text NOT NULL DEFAULT 'new' CHECK (status IN ('new','in_progress','completed','declined')),
   response text NOT NULL DEFAULT '' CHECK (char_length(response) <= 3000), created_at timestamptz NOT NULL DEFAULT now(), responded_at timestamptz);
+REVOKE ALL ON public.privacy_requests FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.privacy_requests TO authenticated; GRANT ALL ON public.privacy_requests TO service_role;
 ALTER TABLE public.privacy_requests ENABLE ROW LEVEL SECURITY;
 CREATE POLICY privacy_requests_own_read ON public.privacy_requests FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR public.has_role((SELECT auth.uid()), 'admin'));
 CREATE POLICY privacy_requests_own_insert ON public.privacy_requests FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT auth.uid()) AND status = 'new' AND response = '' AND responded_at IS NULL);
 CREATE POLICY privacy_requests_admin_update ON public.privacy_requests FOR UPDATE TO authenticated USING (public.has_role((SELECT auth.uid()), 'admin')) WITH CHECK (public.has_role((SELECT auth.uid()), 'admin'));
 
-CREATE OR REPLACE FUNCTION public.delete_my_account_data()
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
+-- Leave the network: removes the member's partnership records. Their TravelogueX account stays.
+-- Active agreements are ended, not erased, so the other party keeps their copy.
+CREATE FUNCTION public.leave_partnerships()
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE uid uuid := auth.uid();
 BEGIN
   IF uid IS NULL THEN RAISE EXCEPTION 'Sign in required'; END IF;
-  UPDATE public.partnership_agreements SET status = 'terminated', terminated_at = coalesce(terminated_at, now()), updated_at = now() WHERE counterpart_id = uid AND status <> 'terminated';
-  DELETE FROM public.partnership_disputes WHERE reporter_id = uid;
-  DELETE FROM public.post_reactions WHERE user_id = uid;
-  DELETE FROM public.post_comments WHERE author_id = uid;
-  DELETE FROM public.posts WHERE author_id = uid;
-  DELETE FROM public.event_interests WHERE user_id = uid;
-  DELETE FROM public.events WHERE creator_id = uid;
-  DELETE FROM public.organisation_follows WHERE user_id = uid;
-  DELETE FROM public.learning_completions WHERE user_id = uid;
-  DELETE FROM public.newsletter_preferences WHERE user_id = uid;
-  DELETE FROM public.subscriptions WHERE user_id = uid;
-  UPDATE public.certification_applications SET reviewed_by = NULL WHERE reviewed_by = uid;
+  DELETE FROM public.partnership_agreements WHERE uid IN (owner_id, counterpart_id) AND status = 'draft';
+  UPDATE public.partnership_agreements SET status = 'terminated', terminated_at = now(), updated_at = now()
+    WHERE uid IN (owner_id, counterpart_id) AND status = 'active';
+  DELETE FROM public.commercial_enquiries WHERE user_id = uid;
+  -- Everything else (profile, organisations, offers, posts, events, learning...) goes with the profile.
   DELETE FROM public.profiles WHERE id = uid;
-  -- Leaving the network also removes the partnership membership role (admin and other roles stay).
-  DELETE FROM public.user_roles WHERE user_id = uid AND role::text IN ('individual','cbt','company');
-END $function$;
+END $$;
 
-REVOKE ALL ON FUNCTION public.respond_to_partnership_interest(uuid,uuid,text), public.save_partnership_agreement(uuid,text,text,date,date), public.confirm_partnership_agreement(uuid), public.terminate_partnership_agreement(uuid), public.set_organisation_follow(uuid,boolean), public.assess_partnership(uuid,jsonb,text), public.submit_certification_application(uuid,text,jsonb,jsonb,jsonb,jsonb,text), public.review_certification_application(uuid,text,text,integer), public.submit_partner_mechanism_certification(uuid,jsonb,text), public.delete_my_account_data() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.respond_to_partnership_interest(uuid,uuid,text), public.save_partnership_agreement(uuid,text,text,date,date), public.confirm_partnership_agreement(uuid), public.terminate_partnership_agreement(uuid), public.set_organisation_follow(uuid,boolean), public.assess_partnership(uuid,jsonb,text), public.submit_certification_application(uuid,text,jsonb,jsonb,jsonb,jsonb,text), public.review_certification_application(uuid,text,text,integer), public.submit_partner_mechanism_certification(uuid,jsonb,text), public.delete_my_account_data() TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.respond_to_partnership_interest(uuid,uuid,text), public.save_partnership_agreement(uuid,text,text,date,date), public.confirm_partnership_agreement(uuid), public.terminate_partnership_agreement(uuid), public.set_organisation_follow(uuid,boolean), public.assess_partnership(uuid,jsonb,text), public.submit_certification_application(uuid,text,jsonb,jsonb,jsonb,jsonb,text), public.review_certification_application(uuid,text,text,integer), public.submit_partner_mechanism_certification(uuid,jsonb,text), public.leave_partnerships() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.respond_to_partnership_interest(uuid,uuid,text), public.save_partnership_agreement(uuid,text,text,date,date), public.confirm_partnership_agreement(uuid), public.terminate_partnership_agreement(uuid), public.set_organisation_follow(uuid,boolean), public.assess_partnership(uuid,jsonb,text), public.submit_certification_application(uuid,text,jsonb,jsonb,jsonb,jsonb,text), public.review_certification_application(uuid,text,text,integer), public.submit_partner_mechanism_certification(uuid,jsonb,text), public.leave_partnerships() TO authenticated, service_role;
 REVOKE EXECUTE ON FUNCTION public.valid_gcbtas_score_map(jsonb,text[]), public.calculate_cbt_certification(jsonb,jsonb,jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.valid_gcbtas_score_map(jsonb,text[]), public.calculate_cbt_certification(jsonb,jsonb,jsonb) TO service_role;
 REVOKE ALL ON FUNCTION public.get_public_organisation_directory_v2() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_public_organisation_directory_v2() TO anon, authenticated, service_role;DROP POLICY IF EXISTS "settings readable" ON public.ad_settings;
-REVOKE SELECT ON public.ad_settings FROM anon;
-CREATE POLICY "admin reads settings" ON public.ad_settings FOR SELECT TO authenticated USING (public.has_role(auth.uid(),'admin'));
-
-DROP POLICY IF EXISTS opportunities_public ON public.opportunities;
-CREATE POLICY opportunities_public ON public.opportunities FOR SELECT TO anon, authenticated
-  USING (EXISTS (SELECT 1 FROM public.organisations o WHERE o.owner_id = opportunities.owner_id AND o.published));
-GRANT SELECT ON public.organisations TO anon;
-CREATE POLICY organisations_published_owner_check ON public.organisations FOR SELECT TO anon, authenticated USING (published);
-
-
-
-
-DROP POLICY IF EXISTS organisations_published_owner_check ON public.organisations;
-REVOKE SELECT ON public.organisations FROM anon;
-CREATE OR REPLACE FUNCTION public.owner_has_published_org(_owner uuid) RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT EXISTS (SELECT 1 FROM public.organisations WHERE owner_id = _owner AND published)
-$$;
-DROP POLICY IF EXISTS opportunities_public ON public.opportunities;
-CREATE POLICY opportunities_public ON public.opportunities FOR SELECT TO anon, authenticated
-  USING (public.owner_has_published_org(owner_id));UPDATE public.ad_packages SET monthly_cents=1500, annual_cents=15000, weekly_cents=600, cpc_cents=15 WHERE slug='stamp';
-UPDATE public.ad_packages SET monthly_cents=3500, annual_cents=35000, weekly_cents=1200, cpc_cents=25 WHERE slug='postcard';
-UPDATE public.ad_packages SET monthly_cents=7500, annual_cents=75000, weekly_cents=2500, cpc_cents=40 WHERE slug='spotlight';
-UPDATE public.ad_packages SET monthly_cents=19000, annual_cents=190000, weekly_cents=6000, cpc_cents=75 WHERE slug='takeover';
-CREATE OR REPLACE FUNCTION public.ad_price_cents(p_package uuid, p_model billing_model, p_weeks integer DEFAULT 4, p_clicks integer DEFAULT 0)
-RETURNS integer LANGUAGE sql STABLE SET search_path = public AS $$
-  SELECT greatest(1500, CASE p_model
-    WHEN 'monthly' THEN monthly_cents
-    WHEN 'annual' THEN annual_cents
-    WHEN 'campaign' THEN weekly_cents * greatest(1, least(52, p_weeks))
-    WHEN 'cpc' THEN cpc_cents * greatest(0, p_clicks)
-  END) FROM public.ad_packages WHERE id = p_package
-$$;-- Stop free ad activation: test payments are now off by default, and even when an
--- admin switches them on, only admins can use them (for trying the flow end to end).
--- Real advertisers will pay through a payment provider once one is connected.
-ALTER TABLE public.ad_settings ALTER COLUMN test_payments_enabled SET DEFAULT false;
-UPDATE public.ad_settings SET test_payments_enabled = false WHERE id = 1;
-CREATE OR REPLACE FUNCTION public.checkout_campaign(p_campaign uuid, p_kind text DEFAULT 'initial', p_clicks int DEFAULT 0)
-RETURNS public.ad_payments LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE c public.campaigns; pl public.ad_placements; s public.ad_settings; amt int; live_count int;
-  base timestamptz; new_end timestamptz; pay public.ad_payments;
-BEGIN
-  SELECT * INTO c FROM public.campaigns WHERE id = p_campaign FOR UPDATE;
-  IF c.id IS NULL OR c.user_id <> auth.uid() THEN RAISE EXCEPTION 'Campaign not found'; END IF;
-  IF c.status IN ('suspended','cancelled') THEN RAISE EXCEPTION 'This campaign cannot be paid for'; END IF;
-  SELECT * INTO s FROM public.ad_settings WHERE id = 1;
-  IF NOT s.test_payments_enabled THEN RAISE EXCEPTION 'Online payment is not available yet. Please contact TravelogueX to book this ad.'; END IF;
-  IF NOT public.has_role(auth.uid(), 'admin') THEN RAISE EXCEPTION 'Test payments are for administrators only'; END IF;
-  IF p_kind NOT IN ('initial','renewal','topup') THEN RAISE EXCEPTION 'Unknown payment type'; END IF;
-  IF c.billing_model = 'cpc' AND p_clicks < 100 THEN RAISE EXCEPTION 'Pay-per-click needs at least 100 clicks'; END IF;
-  SELECT * INTO pl FROM public.ad_placements WHERE key = c.placement_key;
-  IF NOT (c.status = 'active' AND c.ends_at > now()) THEN
-    SELECT count(*) INTO live_count FROM public.campaigns
-      WHERE placement_key = c.placement_key AND status = 'active' AND ends_at > now() AND id <> c.id;
-    IF live_count >= pl.max_slots THEN RAISE EXCEPTION 'This placement is fully booked right now; choose another placement'; END IF;
-  END IF;
-  amt := public.ad_price_cents(c.package_id, c.billing_model, c.weeks, p_clicks);
-  base := CASE WHEN c.ends_at IS NOT NULL AND c.ends_at > now() THEN c.ends_at ELSE now() END;
-  new_end := CASE c.billing_model
-    WHEN 'monthly' THEN base + interval '1 month'
-    WHEN 'annual' THEN base + interval '1 year'
-    WHEN 'campaign' THEN base + make_interval(weeks => c.weeks)
-    WHEN 'cpc' THEN greatest(base, now() + interval '1 year') END;
-  PERFORM set_config('ads.trusted','on', true);
-  UPDATE public.campaigns SET status = 'active',
-    starts_at = coalesce(CASE WHEN c.ends_at > now() THEN c.starts_at END, now()),
-    ends_at = new_end,
-    click_budget = CASE WHEN c.billing_model = 'cpc' THEN click_budget + p_clicks ELSE click_budget END
-    WHERE id = c.id;
-  INSERT INTO public.ad_payments(user_id, campaign_id, amount_cents, currency, billing_model, kind, description, status, provider, period_start, period_end)
-    VALUES (c.user_id, c.id, amt, s.currency, c.billing_model, p_kind,
-      c.title || ' · ' || c.billing_model || CASE WHEN c.billing_model='cpc' THEN ' · ' || p_clicks || ' clicks' ELSE '' END,
-      'succeeded', 'test', base, new_end)
-    RETURNING * INTO pay;
-  RETURN pay;
-END $$;
+GRANT EXECUTE ON FUNCTION public.get_public_organisation_directory_v2() TO anon, authenticated, service_role;
 
 -- Join the partnerships network as the signed-in TravelogueX member.
 CREATE OR REPLACE FUNCTION public.join_partnerships(member_type text, consent jsonb, display_name text DEFAULT '')
@@ -903,7 +533,7 @@ BEGIN
   IF coalesce(consent->>'adult','') <> 'true' OR coalesce(consent->>'privacy','') <> 'true' THEN
     RAISE EXCEPTION 'Please confirm you are 18 or older and have read the privacy notice';
   END IF;
-  IF EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = uid AND role::text IN ('individual','cbt','company')) THEN
+  IF EXISTS (SELECT 1 FROM public.partnership_members WHERE user_id = uid) THEN
     RAISE EXCEPTION 'You are already a member of the partnerships network';
   END IF;
   INSERT INTO public.profiles(id, display_name, privacy_version, privacy_accepted_at, adult_confirmed, marketing_consent_at)
@@ -912,10 +542,208 @@ BEGIN
   ON CONFLICT (id) DO UPDATE SET privacy_version = excluded.privacy_version, privacy_accepted_at = now(),
     adult_confirmed = true, marketing_consent_at = excluded.marketing_consent_at,
     display_name = CASE WHEN public.profiles.display_name = '' THEN excluded.display_name ELSE public.profiles.display_name END;
-  INSERT INTO public.user_roles(user_id, role) VALUES (uid, member_type::public.app_role);
+  INSERT INTO public.partnership_members(user_id, role) VALUES (uid, member_type);
   IF consent->>'marketing' = 'true' THEN
     INSERT INTO public.newsletter_preferences(user_id, frequency) VALUES (uid, 'monthly') ON CONFLICT DO NOTHING;
   END IF;
 END $$;
 REVOKE ALL ON FUNCTION public.join_partnerships(text, jsonb, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.join_partnerships(text, jsonb, text) TO authenticated, service_role;
+
+-- ---------------------------------------------------------------- partnership exchange
+
+-- Public offers with the organisation behind each one. The publisher's account id is never sent.
+CREATE FUNCTION public.get_public_opportunities()
+RETURNS TABLE (id uuid, title text, mechanism text, country text, location text, description text,
+  custom_mechanisms jsonb, featured_until date, created_at timestamptz, organisation_name text, organisation_kind text, mine boolean)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT o.id, o.title, o.mechanism, o.country, o.location, o.description, o.custom_mechanisms, o.featured_until, o.created_at,
+    org.name, org.kind, coalesce(o.owner_id = auth.uid(), false)
+  FROM public.opportunities o
+  JOIN LATERAL (SELECT g.name, g.kind FROM public.organisations g
+    WHERE g.owner_id = o.owner_id AND g.published AND NOT g.admin_hidden ORDER BY g.created_at LIMIT 1) org ON true
+  WHERE NOT o.admin_hidden
+  ORDER BY o.created_at DESC LIMIT 200
+$$;
+REVOKE ALL ON FUNCTION public.get_public_opportunities() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_opportunities() TO anon, authenticated, service_role;
+
+-- Who is on the other side of my interests and agreements: name, organisation and TravelogueX profile,
+-- so people can look each other up and send a message. Emails and phone numbers stay private.
+CREATE FUNCTION public.my_partnership_contacts()
+RETURNS TABLE (user_id uuid, display_name text, role text, organisation_name text, member_id uuid)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  WITH people AS (
+    SELECT e.user_id AS id FROM public.expressions_of_interest e
+      JOIN public.opportunities o ON o.id = e.opportunity_id WHERE o.owner_id = auth.uid()
+    UNION SELECT o.owner_id FROM public.expressions_of_interest e
+      JOIN public.opportunities o ON o.id = e.opportunity_id WHERE e.user_id = auth.uid()
+    UNION SELECT CASE WHEN a.owner_id = auth.uid() THEN a.counterpart_id ELSE a.owner_id END
+      FROM public.partnership_agreements a WHERE auth.uid() IN (a.owner_id, a.counterpart_id)
+  )
+  SELECT p.id, coalesce(nullif(pr.display_name, ''), nullif(btrim(m.full_name), ''), 'Former member'), pm.role,
+    (SELECT g.name FROM public.organisations g WHERE g.owner_id = p.id ORDER BY g.created_at LIMIT 1), m.id
+  FROM people p
+  LEFT JOIN public.profiles pr ON pr.id = p.id
+  LEFT JOIN public.partnership_members pm ON pm.user_id = p.id
+  LEFT JOIN public.members m ON m.user_id = p.id
+  WHERE auth.uid() IS NOT NULL
+$$;
+REVOKE ALL ON FUNCTION public.my_partnership_contacts() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.my_partnership_contacts() TO authenticated, service_role;
+
+-- ---------------------------------------------------------------- names on contributions
+
+-- The name on a post, comment or event is always the member's own, and an organisation can only be one they own.
+CREATE FUNCTION public.partnership_set_author()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _name text; _author uuid := (to_jsonb(NEW) ->> CASE WHEN TG_TABLE_NAME = 'events' THEN 'creator_id' ELSE 'author_id' END)::uuid;
+BEGIN
+  SELECT coalesce(nullif(btrim(display_name), ''), 'Member') INTO _name FROM public.profiles WHERE id = _author;
+  IF TG_TABLE_NAME = 'events' THEN NEW.creator_name := coalesce(_name, 'Member');
+  ELSE NEW.author_name := coalesce(_name, 'Member'); END IF;
+  IF TG_TABLE_NAME IN ('events', 'posts') THEN
+    IF NEW.organisation_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM public.organisations o WHERE o.id = NEW.organisation_id AND o.owner_id = _author) THEN
+      RAISE EXCEPTION 'Select an organisation you own';
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.partnership_set_author() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER posts_set_author BEFORE INSERT ON public.posts FOR EACH ROW EXECUTE FUNCTION public.partnership_set_author();
+CREATE TRIGGER comments_set_author BEFORE INSERT ON public.post_comments FOR EACH ROW EXECUTE FUNCTION public.partnership_set_author();
+CREATE TRIGGER events_set_author BEFORE INSERT ON public.events FOR EACH ROW EXECUTE FUNCTION public.partnership_set_author();
+
+-- ---------------------------------------------------------------- notifications
+
+ALTER TABLE public.member_notifications DROP CONSTRAINT IF EXISTS member_notifications_kind_check;
+ALTER TABLE public.member_notifications ADD CONSTRAINT member_notifications_kind_check CHECK (kind IN (
+  'message', 'connection_request', 'connection_accepted', 'group_join_request', 'group_invite', 'group_approved',
+  'creator_commission', 'creator_verified', 'trial_ending', 'plan_ended', 'plan_ending', 'agent_quote',
+  'reaction', 'comment', 'article_update', 'ad_update', 'partnership_update'));
+
+CREATE FUNCTION public.notify_partner(_user uuid, _title text, _body text, _link text)
+RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  SELECT public.notify_member(m.id, NULL, 'partnership_update', _title, _body, _link)
+  FROM public.members m WHERE m.user_id = _user
+$$;
+REVOKE ALL ON FUNCTION public.notify_partner(uuid, text, text, text) FROM PUBLIC, anon, authenticated;
+
+CREATE FUNCTION public.partnership_person(_user uuid)
+RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT coalesce(
+    (SELECT g.name FROM public.organisations g WHERE g.owner_id = _user ORDER BY g.created_at LIMIT 1),
+    (SELECT nullif(btrim(display_name), '') FROM public.profiles WHERE id = _user), 'A member')
+$$;
+REVOKE ALL ON FUNCTION public.partnership_person(uuid) FROM PUBLIC, anon, authenticated;
+
+CREATE FUNCTION public.tg_notify_partnership_interest()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _o public.opportunities;
+BEGIN
+  SELECT * INTO _o FROM public.opportunities WHERE id = NEW.opportunity_id;
+  IF TG_OP = 'INSERT' THEN
+    PERFORM public.notify_partner(_o.owner_id, public.partnership_person(NEW.user_id) || ' is interested in your offer',
+      _o.title || ': ' || NEW.note, '/partnerships/agreements');
+  ELSIF NEW.status IS DISTINCT FROM OLD.status AND NEW.status IN ('accepted', 'declined') THEN
+    PERFORM public.notify_partner(NEW.user_id,
+      public.partnership_person(_o.owner_id) || CASE NEW.status WHEN 'accepted' THEN ' accepted your interest' ELSE ' declined your interest' END,
+      _o.title || CASE NEW.status WHEN 'accepted' THEN '. A draft agreement is ready for you both to fill in.' ELSE '' END, '/partnerships/agreements');
+  END IF;
+  RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION public.tg_notify_partnership_interest() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER notify_partnership_interest AFTER INSERT OR UPDATE OF status ON public.expressions_of_interest
+  FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_interest();
+
+CREATE FUNCTION public.tg_notify_partnership_agreement()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _me uuid := auth.uid(); _other uuid; _what text;
+BEGIN
+  _what := CASE
+    WHEN NEW.status = 'active' AND OLD.status <> 'active' THEN 'Your agreement is active'
+    WHEN NEW.status = 'terminated' AND OLD.status <> 'terminated' THEN 'Your agreement was ended'
+    WHEN NEW.responsibilities IS DISTINCT FROM OLD.responsibilities OR NEW.financial_arrangements IS DISTINCT FROM OLD.financial_arrangements
+      OR NEW.starts_on IS DISTINCT FROM OLD.starts_on OR NEW.ends_on IS DISTINCT FROM OLD.ends_on THEN 'Agreement terms were changed, please check them'
+    WHEN NEW.status = 'draft' AND ((NEW.owner_confirmed AND NOT OLD.owner_confirmed AND NOT NEW.counterpart_confirmed)
+      OR (NEW.counterpart_confirmed AND NOT OLD.counterpart_confirmed AND NOT NEW.owner_confirmed)) THEN 'Your partner confirmed the agreement, now it is your turn'
+  END;
+  IF _what IS NULL THEN RETURN NULL; END IF;
+  FOREACH _other IN ARRAY ARRAY[NEW.owner_id, NEW.counterpart_id] LOOP
+    IF _other IS DISTINCT FROM _me THEN PERFORM public.notify_partner(_other, _what, NEW.title, '/partnerships/agreements'); END IF;
+  END LOOP;
+  RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION public.tg_notify_partnership_agreement() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER notify_partnership_agreement AFTER UPDATE ON public.partnership_agreements
+  FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_agreement();
+
+-- Things our team has to look at.
+CREATE FUNCTION public.tg_notify_partnership_admins()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _r jsonb := to_jsonb(NEW); _title text; _tab text; _body text;
+BEGIN
+  SELECT t.title, t.tab INTO _title, _tab FROM (VALUES
+    ('posts', 'New partnership story to check', 'moderation'),
+    ('post_comments', 'New partnership comment to check', 'moderation'),
+    ('events', 'New partnership event to check', 'moderation'),
+    ('partnership_disputes', 'A partnership dispute was reported', 'disputes'),
+    ('certification_applications', 'New certification application', 'certification'),
+    ('commercial_enquiries', 'New partnership enquiry', 'income'),
+    ('privacy_requests', 'New privacy request', 'privacy')) AS t(tbl, title, tab) WHERE t.tbl = TG_TABLE_NAME;
+  -- Privacy and dispute details are read in the admin page only.
+  _body := CASE TG_TABLE_NAME WHEN 'post_comments' THEN _r ->> 'body' WHEN 'commercial_enquiries' THEN _r ->> 'contact_name'
+    WHEN 'posts' THEN _r ->> 'title' WHEN 'events' THEN _r ->> 'title' ELSE '' END;
+  PERFORM public.notify_admins('partnership_update', _title, _body, '/partnerships/admin?tab=' || _tab);
+  RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION public.tg_notify_partnership_admins() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER notify_admins_posts AFTER INSERT ON public.posts FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_admins();
+CREATE TRIGGER notify_admins_comments AFTER INSERT ON public.post_comments FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_admins();
+CREATE TRIGGER notify_admins_events AFTER INSERT ON public.events FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_admins();
+CREATE TRIGGER notify_admins_disputes AFTER INSERT ON public.partnership_disputes FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_admins();
+CREATE TRIGGER notify_admins_certification AFTER INSERT ON public.certification_applications FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_admins();
+CREATE TRIGGER notify_admins_enquiries AFTER INSERT ON public.commercial_enquiries FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_admins();
+CREATE TRIGGER notify_admins_privacy AFTER INSERT ON public.privacy_requests FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_admins();
+
+-- Our team's answers back to the member.
+CREATE FUNCTION public.tg_notify_partnership_review()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _n jsonb := to_jsonb(NEW); _s text := to_jsonb(NEW) ->> 'status';
+BEGIN
+  IF TG_TABLE_NAME = 'organisations' THEN
+    IF NEW.verification_status IS DISTINCT FROM OLD.verification_status AND NEW.verification_status IN ('verified', 'rejected') THEN
+      PERFORM public.notify_partner(NEW.owner_id, CASE NEW.verification_status WHEN 'verified' THEN 'Your organisation is verified' ELSE 'Your organisation was not verified' END,
+        NEW.name, '/partnerships/dashboard?tab=organisation');
+    END IF;
+    RETURN NULL;
+  END IF;
+  IF _s IS NOT DISTINCT FROM (to_jsonb(OLD) ->> 'status') THEN RETURN NULL; END IF;
+  IF TG_TABLE_NAME = 'posts' AND _s IN ('approved', 'rejected') THEN
+    PERFORM public.notify_partner(NEW.author_id, CASE _s WHEN 'approved' THEN 'Your contribution is live' ELSE 'Your contribution was not published' END, _n ->> 'title', '/partnerships/community');
+  ELSIF TG_TABLE_NAME = 'post_comments' AND _s = 'approved' THEN
+    PERFORM public.notify_partner(NEW.author_id, 'Your comment is live', _n ->> 'body', '/partnerships/community');
+    PERFORM public.notify_partner(p.author_id, (_n ->> 'author_name') || ' commented on your contribution', _n ->> 'body', '/partnerships/community')
+      FROM public.posts p WHERE p.id = (_n ->> 'post_id')::uuid AND p.author_id::text <> (_n ->> 'author_id');
+  ELSIF TG_TABLE_NAME = 'events' AND _s IN ('approved', 'rejected') THEN
+    PERFORM public.notify_partner((_n ->> 'creator_id')::uuid, CASE _s WHEN 'approved' THEN 'Your event is live' ELSE 'Your event was not published' END, _n ->> 'title', '/partnerships/events');
+  ELSIF TG_TABLE_NAME = 'certification_applications' AND _s IN ('certified', 'rejected') THEN
+    PERFORM public.notify_partner((_n ->> 'applicant_id')::uuid, CASE _s WHEN 'certified' THEN 'You are certified: ' || (_n ->> 'certification_level') ELSE 'Your certification application was not approved' END,
+      _n ->> 'review_notes', '/partnerships/certification-application');
+  ELSIF TG_TABLE_NAME = 'partnership_disputes' THEN
+    PERFORM public.notify_partner(x.id, 'Update on your partnership dispute', '', '/partnerships/agreements')
+      FROM public.partnership_agreements a, LATERAL (VALUES (a.owner_id), (a.counterpart_id)) AS x(id) WHERE a.id = (_n ->> 'agreement_id')::uuid;
+  ELSIF TG_TABLE_NAME = 'privacy_requests' AND _s <> 'new' THEN
+    PERFORM public.notify_partner((_n ->> 'user_id')::uuid, 'Update on your privacy request', '', '/partnerships/dashboard?tab=privacy');
+  END IF;
+  RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION public.tg_notify_partnership_review() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER notify_review_posts AFTER UPDATE OF status ON public.posts FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_review();
+CREATE TRIGGER notify_review_comments AFTER UPDATE OF status ON public.post_comments FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_review();
+CREATE TRIGGER notify_review_events AFTER UPDATE OF status ON public.events FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_review();
+CREATE TRIGGER notify_review_certification AFTER UPDATE OF status ON public.certification_applications FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_review();
+CREATE TRIGGER notify_review_disputes AFTER UPDATE OF status ON public.partnership_disputes FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_review();
+CREATE TRIGGER notify_review_privacy AFTER UPDATE OF status ON public.privacy_requests FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_review();
+CREATE TRIGGER notify_review_organisations AFTER UPDATE OF verification_status ON public.organisations FOR EACH ROW EXECUTE FUNCTION public.tg_notify_partnership_review();

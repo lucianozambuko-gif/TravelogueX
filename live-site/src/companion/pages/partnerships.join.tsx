@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { z } from "zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@/companion/router";
@@ -6,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { RegistrationFields } from "@/companion/components/partnerships/registration-fields";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useMyMember } from "@/hooks/useConnections";
 import {
   isMembershipType,
   pageHead,
@@ -16,11 +18,13 @@ import {
   saveIndividualProfile,
   saveOrganisationProfile,
 } from "@/companion/lib/partnerships/platform.functions";
+import { safeNext } from "@/companion/lib/partnerships/member-gate";
 import { ConsentFields } from "@/companion/components/partnerships/privacy-centre";
 import { PRIVACY_VERSION, consentFromForm } from "@/companion/lib/partnerships/privacy";
 
 export const Route = createFileRoute("/partnerships/join")({
-  validateSearch: (s: Record<string, unknown>): { type?: string | undefined } => ({
+  validateSearch: (s: Record<string, unknown>): { type?: string; next?: string } => ({
+    next: safeNext(s["next"]),
     type: typeof s["type"] === "string" ? s["type"] : undefined,
   }),
   head: () =>
@@ -43,6 +47,7 @@ function Join() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, loading } = useAuth();
+  const { data: member, isLoading: memberLoading } = useMyMember();
   const [type, setType] = useState<MembershipType>(
     search.type && isMembershipType(search.type) ? search.type : "individual",
   );
@@ -50,9 +55,11 @@ function Join() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // Start on the type that fits the address, or a tourism company's own portal.
   useEffect(() => {
     if (search.type && isMembershipType(search.type)) setType(search.type);
-  }, [search.type]);
+    else if (member?.profile_category === "tourism_company") setType("company");
+  }, [search.type, member?.profile_category]);
 
   useEffect(() => {
     if (!user) {
@@ -60,23 +67,19 @@ function Join() {
       return;
     }
     let active = true;
-    void supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .in("role", ["individual", "cbt", "company"])
-      .maybeSingle()
-      .then(({ data }) => {
+    void supabase.rpc("my_partnership_role").then(({ data }) => {
         if (!active) return;
-        if (data) void navigate({ to: "/partnerships/dashboard", replace: true });
+        if (data) void navigate({ to: search.next ?? "/partnerships/dashboard", replace: true });
         else setChecking(false);
       });
     return () => {
       active = false;
     };
-  }, [user, navigate]);
+    // navigate is a new function on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, search.next]);
 
-  if (loading || checking) {
+  if (loading || checking || memberLoading) {
     return (
       <main className="container section">
         <p>Loading…</p>
@@ -89,10 +92,10 @@ function Join() {
       <main className="container">
         <section className="form-panel">
           <div className="eyebrow">TRAVELOGUEX PARTNERSHIPS</div>
-          <h1>Find your common ground.</h1>
+          <h1>Join the partnerships network</h1>
           <p>
             The partnerships network uses your TravelogueX account. Sign in, or create a free
-            account, then come back here to choose your membership.
+            account, and you come straight back here to choose your membership. It is free to join.
           </p>
           <div className="form-switch">
             <Button asChild>
@@ -123,15 +126,28 @@ function Join() {
         display_name: displayName,
       });
       if (joined.error) throw joined.error;
-      if (details.kind === "individual") await saveIndividualProfile({ data: details });
-      else await saveOrganisationProfile({ data: details });
+      try {
+        if (details.kind === "individual") await saveIndividualProfile({ data: details });
+        else await saveOrganisationProfile({ data: details });
+      } catch (cause) {
+        // They are a member now, so the dashboard is where the details can be finished.
+        console.error("Registration details need attention", cause);
+        toast.error("You have joined, but your details were not saved. Please check them here.");
+        await queryClient.invalidateQueries();
+        await navigate({
+          to: "/partnerships/dashboard",
+          search: { tab: details.kind === "individual" ? "profile" : "organisation" },
+        });
+        return;
+      }
+      toast.success("Welcome to the partnerships network.");
       await queryClient.invalidateQueries();
-      await navigate({ to: "/partnerships/dashboard" });
+      await navigate({ to: search.next ?? "/partnerships/dashboard" });
     } catch (cause) {
       if (cause instanceof z.ZodError)
         setError(cause.issues[0]?.message ?? "Check the required registration details.");
       else
-        setError(cause instanceof Error ? cause.message : "Unable to continue. Please try again.");
+        setError((cause as { message?: string })?.message ?? "Unable to continue. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -140,8 +156,8 @@ function Join() {
   return (
     <main className="container">
       <section className="form-panel registration-panel">
-        <div className="eyebrow">WELCOME TO COMMONGROUND</div>
-        <h1>Find your common ground.</h1>
+        <div className="eyebrow">TRAVELOGUEX PARTNERSHIPS</div>
+        <h1>Join the partnerships network</h1>
         <p>
           Choose your membership and complete its tailored registration. You stay signed in with
           your TravelogueX account. Fields marked * are required.
@@ -169,7 +185,11 @@ function Join() {
           </p>
         )}
         <form onSubmit={submit} className="form-stack">
-          <RegistrationFields key={type} type={type} values={{ contact_email: user.email ?? "" }} />
+          <RegistrationFields key={type} type={type} values={{
+              contact_email: user.email ?? "",
+              contact_name: member?.full_name ?? "",
+              display_name: member?.full_name ?? "",
+            }} />
           <ConsentFields />
           {error && (
             <div className="form-error" role="alert">

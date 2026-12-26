@@ -22,7 +22,6 @@ import { RegistrationFields } from "@/companion/components/partnerships/registra
 import {
   pageHead,
   registrationDetailsFromForm,
-  registrationDetailsSchema,
 } from "@/companion/lib/partnerships/platform";
 import {
   saveIndividualProfile,
@@ -47,55 +46,47 @@ const options = queryOptions({
       error,
     } = await supabase.auth.getUser();
     if (error || !user) throw new Error("Please sign in.");
-    const requested = user.user_metadata["requested_membership"];
-    if (["cbt", "company"].includes(requested)) {
-      const membership = await supabase.rpc("choose_membership", { member_type: requested });
-      if (membership.error) throw new Error(membership.error.message);
-    }
-    const draft = registrationDetailsSchema.safeParse(user.user_metadata["registration_details"]);
-    if (draft.success) {
-      try {
-        if (draft.data.kind === "individual") await saveIndividualProfile({ data: draft.data });
-        else await saveOrganisationProfile({ data: draft.data });
-        const cleared = await supabase.auth.updateUser({ data: { registration_details: null } });
-        if (cleared.error) throw cleared.error;
-        toast.success("Your registration is complete.");
-      } catch (cause) {
-        console.error("Registration completion needs attention", cause);
-        toast.error("Review and save your registration details below.");
-      }
-    }
-    const [profile, role, orgs, saves, opps, interests] = await Promise.all([
+    const [profile, role, orgs, saves, opps, interests, contacts, directory, admin] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).single(),
-      supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        .in("role", ["individual", "cbt", "company"])
-        .single(),
+      supabase.rpc("my_partnership_role"),
       supabase.from("organisations").select("*").eq("owner_id", user.id),
       supabase
         .from("saved_organisations")
-        .select("organisation_id,organisations(name,country)")
+        .select("organisation_id")
         .eq("user_id", user.id),
       supabase.from("opportunities").select("*").eq("owner_id", user.id),
-      supabase.from("expressions_of_interest").select("opportunity_id,note,status,created_at"),
+      supabase
+        .from("expressions_of_interest")
+        .select("opportunity_id,user_id,note,status,created_at"),
+      supabase.rpc("my_partnership_contacts"),
+      supabase.rpc("get_public_organisation_directory_v2"),
+      supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
     ]);
     if (profile.error) throw new Error(profile.error.message);
     return {
       user,
       profile: profile.data,
-      role: role.data?.role ?? "individual",
+      role: role.data ?? "individual",
+      isAdmin: admin.data === true,
       orgs: orgs.data ?? [],
-      saves: saves.data ?? [],
+      // Names come from the public directory: other members' records are private.
+      saves: (saves.data ?? []).map((save) => ({
+        ...save,
+        organisation: directory.data?.find((row) => row.id === save.organisation_id),
+      })),
+      contacts: contacts.data ?? [],
       opps: opps.data ?? [],
       incoming: interests.data ?? [],
-      draft: draft.success ? draft.data : null,
     };
   },
 });
 
+const TABS = ["overview", "organisation", "profile", "saved", "opportunities", "privacy"];
+
 export const Route = createFileRoute("/partnerships/_member/dashboard")({
+  validateSearch: (search: Record<string, unknown>): { tab: string } => ({
+    tab: TABS.includes(String(search["tab"])) ? String(search["tab"]) : "overview",
+  }),
   head: () =>
     pageHead(
       "Member dashboard",
@@ -111,13 +102,29 @@ function Dashboard() {
   const navigate = useNavigate();
   const business = data.role === "cbt" || data.role === "company";
   const organisationType = data.role === "company" ? "company" : "cbt";
-  const [tab, setTab] = useState("overview");
+  // The open tab is in the address, so notifications and menus can link straight to it.
+  const { tab: wanted } = Route.useSearch();
+  const tab =
+    business && wanted === "profile"
+      ? "organisation"
+      : !business && (wanted === "organisation" || wanted === "opportunities")
+        ? "profile"
+        : wanted;
+  const setTab = (next: string) =>
+    void navigate({
+      to: "/partnerships/dashboard",
+      search: next === "overview" ? undefined : { tab: next },
+    });
   const [busy, setBusy] = useState(false);
   const [opportunityFormKey, setOpportunityFormKey] = useState(0);
   const org = data.orgs[0];
   const needsConsent =
     !data.profile.privacy_accepted_at || data.profile.privacy_version !== PRIVACY_VERSION;
 
+  function contactName(id: string) {
+    const contact = data.contacts.find((row) => row.user_id === id);
+    return contact?.organisation_name || contact?.display_name || "A member";
+  }
   async function refresh() {
     await qc.invalidateQueries({ queryKey: ["workspace"] });
     await qc.invalidateQueries({ queryKey: ["public-directory"] });
@@ -240,7 +247,7 @@ function Dashboard() {
         <Button variant="ghost" asChild>
           <Link to="/partnerships/agreements">
             <FileCheck />
-            My agreements & fairness scores
+            My agreements
           </Link>
         </Button>
         {business && (
@@ -251,7 +258,7 @@ function Dashboard() {
             </Link>
           </Button>
         )}
-        {data.role === "admin" && (
+        {data.isAdmin && (
           <Button variant="ghost" asChild>
             <Link to="/partnerships/admin">
               <ShieldCheck />
@@ -268,7 +275,7 @@ function Dashboard() {
               await clearSessionAndSignOut(
                 qc,
                 () => supabase.auth.signOut(),
-                () => navigate({ to: "/partnerships/auth", replace: true }),
+                () => navigate({ to: "/partnerships", replace: true }),
               );
             } catch (cause) {
               toast.error(validationMessage(cause));
@@ -384,7 +391,7 @@ function Dashboard() {
             <form className="form-stack registration-form" onSubmit={saveProfile}>
               <RegistrationFields
                 type="individual"
-                values={data.draft?.kind === "individual" ? data.draft : data.profile}
+                values={data.profile}
               />
               <Button type="submit" disabled={busy}>
                 {busy ? "Saving…" : "Save individual registration"}
@@ -400,8 +407,8 @@ function Dashboard() {
               <div className="grid gap-4">
                 {data.saves.map((save) => (
                   <div key={save.organisation_id} className="opportunity-card">
-                    <h3>{save.organisations?.name}</h3>
-                    <p>{save.organisations?.country}</p>
+                    <h3>{save.organisation?.name ?? "No longer in the directory"}</h3>
+                    <p>{save.organisation?.country}</p>
                     <Button
                       variant="outline"
                       onClick={async () => {
@@ -449,7 +456,7 @@ function Dashboard() {
               <RegistrationFields
                 key={org?.id ?? organisationType}
                 type={organisationType}
-                values={(data.draft?.kind === organisationType ? data.draft : org) ?? {}}
+                values={org ?? { contact_email: data.user.email ?? "" }}
               />
               <Button type="submit" disabled={busy}>
                 {busy ? "Saving…" : "Save organisation registration"}
@@ -461,6 +468,27 @@ function Dashboard() {
         {!needsConsent && tab === "opportunities" && business && (
           <>
             <h2>Publish a partnership opportunity</h2>
+            {!org?.published && (
+              <div className="notice-panel">
+                <Building2 />
+                <div>
+                  <p>
+                    <strong>Your offers are not public yet.</strong> They show in the exchange once
+                    your organisation is in the public directory. Open your registration, tick the
+                    box to publish it and save.
+                  </p>
+                  <Button className="mt-3" onClick={() => setTab("organisation")}>
+                    Open my registration
+                  </Button>
+                </div>
+              </div>
+            )}
+            {org?.admin_hidden && (
+              <p className="form-error" role="status">
+                Our team has taken your organisation out of the public pages. Contact support from
+                your TravelogueX dashboard to sort it out.
+              </p>
+            )}
             <form className="form-stack max-w-xl" onSubmit={publish} key={opportunityFormKey}>
               <label>
                 Opportunity title
@@ -497,18 +525,33 @@ function Dashboard() {
                   .map((interest) => (
                     <div key={interest.created_at} className="mb-4 border-t border-border pt-4">
                       <span className="pill">Expression of interest · {interest.status}</span>
+                      <p className="mt-3">
+                        <strong>{contactName(interest.user_id)}</strong>
+                      </p>
                       <p className="mt-3">{interest.note}</p>
                     </div>
                   ))}
-                <Button
-                  variant="outline"
-                  onClick={async () => {
-                    await supabase.from("opportunities").delete().eq("id", opportunity.id);
-                    await refresh();
-                  }}
-                >
-                  Remove opportunity
-                </Button>
+                <div className="card-actions">
+                  {data.incoming.some((interest) => interest.opportunity_id === opportunity.id) && (
+                    <Button asChild>
+                      <Link to="/partnerships/agreements">Answer interest</Link>
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    onClick={async () => {
+                      if (!window.confirm("Remove this offer? Interest in it is removed too.")) return;
+                      const { error } = await supabase
+                        .from("opportunities")
+                        .delete()
+                        .eq("id", opportunity.id);
+                      if (error) toast.error(error.message);
+                      await refresh();
+                    }}
+                  >
+                    Remove opportunity
+                  </Button>
+                </div>
               </div>
             ))}
           </>

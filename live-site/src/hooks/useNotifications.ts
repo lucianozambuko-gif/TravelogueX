@@ -19,7 +19,8 @@ export type NotificationKind =
   | "reaction"
   | "comment"
   | "article_update"
-  | "ad_update";
+  | "ad_update"
+  | "partnership_update";
 
 export interface MemberNotification {
   id: string;

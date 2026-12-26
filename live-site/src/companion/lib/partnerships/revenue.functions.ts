@@ -12,13 +12,8 @@ export const submitCommercialEnquiry = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(commercialEnquirySchema)
   .handler(async ({ data, context }) => {
-    const { data: role } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId)
-      .in("role", ["individual", "cbt", "company"])
-      .maybeSingle();
-    if (!canRequestPaidService(role?.role))
+    const { data: role } = await context.supabase.rpc("my_partnership_role");
+    if (!canRequestPaidService(role))
       throw new Error(
         "TravelogueX Partnerships never charges CBT enterprises, so paid-service enquiries are not available for CBT accounts.",
       );
@@ -107,10 +102,9 @@ export const setFeaturedPlacement = createServerFn({ method: "POST" })
     if (!owner) throw new Error("Item not found");
     if (data.featured_until) {
       const { data: role } = await context.supabase
-        .from("user_roles")
+        .from("partnership_members")
         .select("role")
         .eq("user_id", owner)
-        .in("role", ["individual", "cbt", "company"])
         .maybeSingle();
       if (role?.role !== "company")
         throw new Error("Paid placement is only for private tourism companies");

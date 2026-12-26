@@ -57,7 +57,7 @@ export function useBusinessMembers() {
     staleTime: 5 * 60_000,
     queryFn: async () => {
       const rows = await rpc<{ member_id: string; verified: boolean }[]>("business_members").catch(() => []);
-      return new Map((rows ?? []).map((r) => [r.member_id, r.verified]));
+      return new Map((rows ?? []).map((r) => [r.member_id, r.verified] as const));
     },
   });
 }

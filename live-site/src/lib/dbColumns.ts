@@ -18,7 +18,7 @@ export const MEMBER_COLUMNS =
 export const LISTING_PUBLIC_COLUMNS =
   "id, owner_id, name, country, city, description, address, image, tier, status, created_at, updated_at, " +
   "category, website, submitted_at, reviewed_at, price_from, price_currency, price_unit, max_guests, min_nights, " +
-  "duration_label, inclusions, cancellation_policy, photos, offer_text, offer_ends, accepts_enquiries";
+  "duration_label, inclusions, cancellation_policy, photos, offer_text, offer_ends, accepts_enquiries, cuisine, dietary";
 
 /** What a listing query selects: contact details too when someone is signed in. */
 export const listingColumns = (signedIn: boolean) => (signedIn ? "*" : LISTING_PUBLIC_COLUMNS);

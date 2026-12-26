@@ -10,11 +10,7 @@ export const getPublicDirectory = createServerFn({ method: "GET" }).handler(asyn
   const client = supabase;
   const [organisations, opportunities, individuals] = await Promise.all([
     client.rpc("get_public_organisation_directory_v2"),
-    client
-      .from("opportunities")
-      .select("id,title,mechanism,country,location,description,custom_mechanisms,featured_until")
-      .order("created_at", { ascending: false })
-      .limit(100),
+    client.rpc("get_public_opportunities"),
     client.rpc("get_public_individual_directory"),
   ]);
   if (organisations.error) throw new Error(organisations.error.message);
@@ -31,13 +27,8 @@ export const saveIndividualProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => individualRegistrationSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const { data: role, error: roleError } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId)
-      .in("role", ["individual", "cbt", "company"])
-      .single();
-    if (roleError || role?.role !== "individual")
+    const { data: role, error: roleError } = await context.supabase.rpc("my_partnership_role");
+    if (roleError || role !== "individual")
       throw new Error("This form is for individual members.");
     const { kind: _kind, ...profile } = data;
     const { data: saved, error } = await context.supabase
@@ -54,13 +45,8 @@ export const saveOrganisationProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => validateOrganisationRegistration(input))
   .handler(async ({ data, context }) => {
-    const { data: role, error: roleError } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId)
-      .in("role", ["individual", "cbt", "company"])
-      .single();
-    if (roleError || role?.role !== data.kind)
+    const { data: role, error: roleError } = await context.supabase.rpc("my_partnership_role");
+    if (roleError || role !== data.kind)
       throw new Error("Your membership type does not match this form.");
     if (data.id) {
       const { id, ...profile } = data;

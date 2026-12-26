@@ -68,8 +68,8 @@ export function hiddenSectionsFor(category: string, planRank: number): string[] 
 export const PORTAL_FEATURED_SECTIONS: Record<string, string[]> = {
   traveler: ["trips", "articles", "bookings", "consultancy"],
   travel_blogger: ["creator", "payouts", "articles", "groups"],
-  travel_agent: ["inquiries", "quotes", "links", "listings", "advertising", "consultancy"],
-  tourism_company: ["listings", "business", "advertising", "groups"],
+  travel_agent: ["inquiries", "quotes", "links", "listings", "partnerships", "advertising", "consultancy"],
+  tourism_company: ["listings", "business", "partnerships", "advertising", "groups"],
 };
 
 export type PortalAction = { section?: string; to?: string; icon: string; title: string; text: string; highlight?: boolean };
@@ -82,6 +82,7 @@ export const PORTAL_ACTIONS: Record<string, PortalAction[]> = {
     { to: "/directory", icon: "search", title: "Find travellers", text: "Meet people who've been where you're going." },
     { section: "articles", icon: "pen", title: "Write an article", text: "Tell others about a place you know." },
     { section: "consultancy", icon: "dollar", title: "Offer advice", text: "Travellers ask you, and pay you directly." },
+    { to: "/food-tourism", icon: "utensils", title: "Food tourism", text: "Restaurants, markets and cooking classes to try." },
     { section: "bookings", icon: "ticket", title: "My bookings", text: "Keep your tickets and confirmations together." },
     { section: "groups", icon: "users", title: "Messages & groups", text: "Chat with connections and join travel groups." },
   ],
@@ -92,6 +93,7 @@ export const PORTAL_ACTIONS: Record<string, PortalAction[]> = {
     { to: "/messages#groups", icon: "users", title: "Host a group chat", text: "Start a group for your followers." },
     { to: "/trip/new", icon: "plus", title: "Share a trip", text: "Post a trip your audience can follow." },
     { section: "creator", icon: "user", title: "Your platforms", text: "Add your social accounts and follower counts in Creator Studio." },
+    { section: "partnerships", icon: "handshake", title: "Partnerships", text: "Meet community enterprises whose story you could tell." },
     { section: "groups", icon: "message", title: "Messages", text: "Answer followers who write to you." },
   ],
   travel_agent: [
@@ -101,16 +103,18 @@ export const PORTAL_ACTIONS: Record<string, PortalAction[]> = {
     { to: "/trip/new", icon: "plus", title: "Share an organised trip", text: "Show a trip you run to travellers searching." },
     { section: "advertising", icon: "ad", title: "Advertise", text: "Show your agency on the home page, trips and articles." },
     { section: "articles", icon: "pen", title: "Write an article", text: "Show clients how well you know a place." },
+    { section: "partnerships", icon: "handshake", title: "Partnerships", text: "Find community enterprises to add to your trips." },
     { section: "subscription", icon: "crown", title: "Your monthly plan", text: "Renew each month and add priority listing." },
     { section: "groups", icon: "users", title: "Messages", text: "Every enquiry and answer in one place." },
   ],
   tourism_company: [
-    { section: "listings", icon: "store", title: "Stays, tours and offers", text: "Your listings, prices, dates and enquiries.", highlight: true },
+    { section: "listings", icon: "store", title: "Stays, tours and food", text: "Your listings, prices, dates and enquiries.", highlight: true },
     { section: "listings", icon: "building", title: "Your company page", text: "A public page with your listings and photos." },
     { section: "business", icon: "badge", title: "Business tools", text: "Verified badge and marketing." },
     { section: "advertising", icon: "ad", title: "Advertise", text: "Put your company on the home page and Community-Based Tourism." },
     { section: "articles", icon: "pen", title: "Write an article", text: "Tell travellers about your region." },
     { section: "groups", icon: "message", title: "Messages", text: "Answer guests who enquire." },
+    { section: "partnerships", icon: "handshake", title: "Partnerships", text: "Find community enterprises to work with and record fair agreements." },
     { section: "subscription", icon: "crown", title: "Priority listing", text: "Appear first in your countries." },
     { to: "/trip/new", icon: "plus", title: "Share a trip you run", text: "Show travellers what a trip with you is like." },
   ],

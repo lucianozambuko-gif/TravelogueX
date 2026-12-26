@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getPublicDirectory } from "@/companion/lib/partnerships/platform.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { useMemberGate } from "@/companion/lib/partnerships/member-gate";
 import {
   cbtCategories,
   cbtServiceOptions,
@@ -70,6 +71,7 @@ export function DirectoryBrowser({ kind }: { kind: MembershipType }) {
   const [recognition, setRecognition] = useState("");
   const [size, setSize] = useState("");
   const [detail, setDetail] = useState<string | null>(null);
+  const memberGate = useMemberGate();
   const copy = content[kind];
   const organisations = data.organisations.filter((organisation) => organisation.kind === kind);
   // Filters always offer the complete registration lists, plus any member-added "Other" answers found in published profiles.
@@ -190,27 +192,19 @@ export function DirectoryBrowser({ kind }: { kind: MembershipType }) {
   const count = kind === "individual" ? filteredIndividuals.length : filteredOrganisations.length;
 
   async function save(id: string, name: string) {
+    if (!(await memberGate("save this profile"))) return;
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) {
-      toast("Sign in to save this profile.");
-      return;
-    }
+    if (!user) return;
     const { error } = await supabase
       .from("saved_organisations")
-      .upsert({ user_id: user.id, organisation_id: id });
+      .upsert({ user_id: user.id, organisation_id: id }, { ignoreDuplicates: true });
     if (error) toast.error(error.message);
     else toast.success(`${name} saved to your dashboard`);
   }
   async function follow(id: string, name: string) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      toast("Sign in to follow this profile.");
-      return;
-    }
+    if (!(await memberGate("follow this profile"))) return;
     try {
       await followOrganisation({ data: { organisation_id: id, follow: true } });
       toast.success(`${name} followed — your passport is updated`);

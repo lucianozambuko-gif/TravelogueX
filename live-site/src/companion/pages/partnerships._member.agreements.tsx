@@ -1,4 +1,4 @@
-import { createFileRoute } from "@/companion/router";
+import { createFileRoute, Link } from "@/companion/router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FileCheck, Handshake, ShieldAlert, Scale } from "lucide-react";
@@ -23,6 +23,7 @@ import {
 } from "@/companion/lib/partnerships/ecosystem.functions";
 
 const options = queryOptions({ queryKey: ["my-partnerships"], queryFn: () => getMyPartnerships() });
+type Contact = Awaited<ReturnType<typeof getMyPartnerships>>["contacts"][number];
 type Agreement = Awaited<ReturnType<typeof getMyPartnerships>>["agreements"][number];
 
 export const Route = createFileRoute("/partnerships/_member/agreements")({
@@ -35,8 +36,30 @@ export const Route = createFileRoute("/partnerships/_member/agreements")({
   component: Agreements,
 });
 
+/** The person on the other side: their name and organisation, with a link to their TravelogueX profile. */
+function OtherParty({ contact }: { contact: Contact | undefined }) {
+  if (!contact) return null;
+  const name = contact.organisation_name
+    ? `${contact.organisation_name} (${contact.display_name})`
+    : contact.display_name;
+  return (
+    <p>
+      <strong>{name}</strong>
+      {contact.member_id && (
+        <>
+          {" · "}
+          <Link to={`/member/${contact.member_id}`} className="text-primary">
+            View profile and message
+          </Link>
+        </>
+      )}
+    </p>
+  );
+}
+
 function Agreements() {
   const { data } = useSuspenseQuery(options);
+  const contactFor = (id: string | undefined) => data.contacts.find((row) => row.user_id === id);
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   async function refresh() {
@@ -103,6 +126,9 @@ function Agreements() {
                     </span>
                     <span>{interest.opportunities?.title}</span>
                   </div>
+                  <OtherParty
+                    contact={contactFor(incoming ? interest.user_id : interest.opportunities?.owner_id)}
+                  />
                   <p>{interest.note}</p>
                   {incoming && interest.status === "pending" && (
                     <div className="card-actions">
@@ -150,6 +176,9 @@ function Agreements() {
               <AgreementCard
                 key={agreement.id}
                 agreement={agreement}
+                contact={contactFor(
+                  agreement.owner_id === data.userId ? agreement.counterpart_id : agreement.owner_id,
+                )}
                 userId={data.userId}
                 disputes={data.disputes.filter((dispute) => dispute.agreement_id === agreement.id)}
                 assessments={data.assessments.filter(
@@ -173,12 +202,14 @@ function Agreements() {
 
 function AgreementCard({
   agreement,
+  contact,
   userId,
   disputes,
   assessments,
   onChanged,
 }: {
   agreement: Agreement;
+  contact: Contact | undefined;
   userId: string;
   disputes: Awaited<ReturnType<typeof getMyPartnerships>>["disputes"];
   assessments: Awaited<ReturnType<typeof getMyPartnerships>>["assessments"];
@@ -293,13 +324,14 @@ function AgreementCard({
         </span>
       </div>
       <h3>{agreement.title}</h3>
+      <OtherParty contact={contact} />
       <div className="fairness-terms">
         <span>✓ Voluntary agreement</span>
         <span>✓ Nonexclusive by default</span>
         <span>✓ Community autonomy protected</span>
         <span>✓ Termination available</span>
       </div>
-      <form className="form-stack" onSubmit={save}>
+      <form className="form-stack" key={agreement.updated_at} onSubmit={save}>
         <label>
           Responsibilities and documented contributions
           <textarea
@@ -358,11 +390,16 @@ function AgreementCard({
             <Button
               type="button"
               variant="outline"
-              disabled={busy || confirmed}
+              disabled={busy || confirmed || !agreement.responsibilities || !agreement.financial_arrangements}
               onClick={() => action("confirm")}
             >
               {confirmed ? "You have confirmed" : "Confirm these terms"}
             </Button>
+            <span className="privacy-note">
+              {agreement.responsibilities
+                ? "The agreement starts once both of you have confirmed."
+                : "Save the terms first. Then both of you confirm them."}
+            </span>
           </div>
         )}
       </form>
@@ -417,7 +454,10 @@ function AgreementCard({
             <Button variant="outline" onClick={() => setShowAssessment(!showAssessment)}>
               {ownAssessment ? "Update my assessment" : "Assess this partnership"}
             </Button>
-            <Button variant="outline" onClick={() => action("terminate")}>
+            <Button variant="outline" onClick={() => {
+                if (window.confirm("End this agreement? This cannot be undone.")) void action("terminate");
+              }}
+            >
               Terminate agreement
             </Button>
             <Button variant="ghost" onClick={() => setShowDispute(!showDispute)}>

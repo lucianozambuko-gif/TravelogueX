@@ -5,7 +5,7 @@ import { useState } from "react";
 import { CalendarDays, Globe2, MapPin, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { useMemberGate } from "@/companion/lib/partnerships/member-gate";
 import { pageHead } from "@/companion/lib/partnerships/platform";
 import { eventSchema, eventTypes } from "@/companion/lib/partnerships/ecosystem";
 import {
@@ -27,12 +27,10 @@ const whenOptions = [
   { value: "month", label: "Next 30 days" },
   { value: "quarter", label: "Next 3 months" },
   { value: "year", label: "Next 12 months" },
-  { value: "past", label: "Past events" },
 ];
 function matchesWhen(startsAt: string, when: string, now = Date.now()) {
   if (!when) return true;
   const start = new Date(startsAt).getTime();
-  if (when === "past") return start < now;
   if (start < now) return false;
   const days = { upcoming: Infinity, week: 7, month: 30, quarter: 92, year: 366 }[when] ?? Infinity;
   return start - now <= days * 86_400_000;
@@ -65,6 +63,7 @@ function Events() {
   const [showForm, setShowForm] = useState(false);
   const [formOnline, setFormOnline] = useState(false);
   const [busy, setBusy] = useState(false);
+  const memberGate = useMemberGate();
   const filtered = events.filter(
     (event) =>
       (!type || event.event_type === type) &&
@@ -74,11 +73,7 @@ function Events() {
   );
 
   async function requireMember() {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) toast("Sign in to submit events or register interest.");
-    return !!user;
+    return memberGate("submit events or register interest");
   }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

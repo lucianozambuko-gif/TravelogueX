@@ -1,16 +1,10 @@
 /*
- * Styles for the pages moved in from the companion app (food tourism, ad stamps
- * and the partnerships platform). Colours come from the main app's theme tokens
+ * Styles for the pages moved in from the companion app (the
+ * partnerships platform). Colours come from the main app's theme tokens
  * (HSL triplets in index.css), so these pages share the TravelogueX look.
  */
 :root {
-  --cream: 40 33% 96%;
-  --cream-foreground: 210 25% 15%;
   --overlay: 210 30% 10%;
-  --food: 152 40% 42%;
-  --food-foreground: 0 0% 100%;
-  --surface-hsl: 210 20% 96%;
-  --surface: hsl(var(--surface-hsl));
   --success: hsl(152 55% 36%);
   --success-foreground: hsl(0 0% 100%);
   --hero-foreground: hsl(40 30% 98%);
@@ -27,86 +21,17 @@
   --font-serif: "Source Serif 4", Georgia, serif;
 }
 
-.food-photo {
-  transition: transform 550ms ease;
-}
-.food-item:hover .food-photo {
-  transform: scale(1.035);
-}
-.food-container {
-  width: min(100% - 2.5rem, 1200px);
-  margin-inline: auto;
-}
-.food-section {
-  padding-block: 3.5rem;
-}
-.food-hero {
-  min-height: 390px;
-}
-@media (min-width: 768px) {
-  .food-container {
-    width: min(100% - 4rem, 1200px);
-  }
-  .food-hero {
-    min-height: 420px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .food-photo {
-    transition: none;
-  }
-}
-
-/* TravelogueX Stamps: perforated stamp edge and postmark for partner ads */
-.tx-stamp {
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    radial-gradient(circle 3.5px, #0000 96%, #000) -5px -5px / 10px 10px round;
-}
-/* One single stamp size for stamp ads: double a real postage stamp, and never bigger. Stamps open on tap. */
-.tx-stamp-size {
-  height: 7rem;
-  width: 5.5rem;
-}
-/* Small decorative stamp mark used inside the spotlight banner and the opened postcard. */
-.tx-stamp-mini {
-  height: 3.5rem;
-  width: 2.75rem;
-}
-.tx-postmark {
-  background: repeating-linear-gradient(
-    180deg,
-    transparent 0 5px,
-    color-mix(in oklab, hsl(var(--primary)) 45%, transparent) 5px 6px
-  );
-}
-@keyframes tx-wiggle {
-  0%,
-  100% {
-    transform: rotate(-4deg);
-  }
-  50% {
-    transform: rotate(3deg);
-  }
-}
-.tx-stamp-btn {
-  transition: transform 300ms ease;
-}
-.tx-stamp-btn:hover,
-.tx-stamp-btn:focus-visible {
-  animation: tx-wiggle 600ms ease;
-}
-@media (prefers-reduced-motion: reduce) {
-  .tx-stamp-btn:hover,
-  .tx-stamp-btn:focus-visible {
-    animation: none;
-  }
-}
-
 /* Partnership section, scoped to .cbt so the rest of the site keeps its look. */
 .cbt {
+  /* The panel colour of the site, in light and dark mode. */
+  --surface: hsl(var(--muted));
   * {
     letter-spacing: 0;
+  }
+  summary svg {
+    display: inline-block;
+    margin-right: 8px;
+    vertical-align: middle;
   }
   & {
     font-family: var(--font-sans);

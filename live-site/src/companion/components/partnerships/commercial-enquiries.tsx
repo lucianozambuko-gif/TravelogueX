@@ -29,14 +29,7 @@ export function CommercialEnquiryForm() {
     queryKey: ["my-role", user?.id],
     enabled: !!user,
     queryFn: async () =>
-      (
-        await supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", user!.id)
-          .in("role", ["individual", "cbt", "company"])
-          .maybeSingle()
-      ).data?.role ?? null,
+      (await supabase.rpc("my_partnership_role")).data ?? null,
   });
   if (!canRequestPaidService(role))
     return (
@@ -50,7 +43,7 @@ export function CommercialEnquiryForm() {
   return (
     <section className="mt-4" id="commercial-enquiry">
       <p className="section-subtitle form-intro">
-        For private tourism companies and sponsors. Enquiries go privately to the platform operator.
+        For private tourism companies and sponsors. Enquiries go privately to our team.
         No payment or commitment is made by submitting this form.
       </p>
       <form
@@ -79,7 +72,7 @@ export function CommercialEnquiryForm() {
             await submitCommercialEnquiry({ data: input });
             form.reset();
             setSubmitted(true);
-            toast.success("Enquiry sent to the platform operator");
+            toast.success("Enquiry sent to our team");
           } catch (cause) {
             toast.error(cause instanceof Error ? cause.message : "Unable to send enquiry");
           } finally {
@@ -167,7 +160,7 @@ export function CommercialEnquiryForm() {
         {signIn && (
           <p role="status">
             Please{" "}
-            <Link to="/partnerships/auth" className="text-primary">
+            <Link to="/login" className="text-primary">
               sign in
             </Link>{" "}
             and return here to send your enquiry.
@@ -175,8 +168,7 @@ export function CommercialEnquiryForm() {
         )}
         {submitted && (
           <p role="status">
-            Enquiry received. The operator can review it in administration; no payment has been
-            taken.
+            Enquiry received. Our team replies to the email you gave. Nothing has been charged.
           </p>
         )}
       </form>
@@ -196,7 +188,7 @@ export function CommercialEnquiryInbox() {
     <section>
       <h2>Commercial enquiries</h2>
       <p className="section-subtitle form-intro">
-        Subscription, premium listing, featured placement and sponsorship requests, plus occasional
+        Premium listing, featured placement and sponsorship requests, plus occasional
         workshop requests. These are leads, not paid orders or confirmed revenue.
       </p>
       {isPending && <p>Loading enquiries…</p>}

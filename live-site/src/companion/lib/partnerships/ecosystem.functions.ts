@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import {
+  adminHiddenSchema,
   agreementIdSchema,
   agreementSchema,
   commentSchema,
@@ -16,7 +17,6 @@ import {
   interestResponseSchema,
   learningModules,
   learningSchema,
-  membershipPlanSchema,
   moderationSchema,
   newsletterSchema,
   passportBadges,
@@ -25,21 +25,13 @@ import {
   verificationSchema,
 } from "@/companion/lib/partnerships/ecosystem";
 
-function publicClient(_url?: string, _key?: string) {
-  // Public reads run under row-level security with the main app's client.
-  return supabase;
-}
-
 async function assertAdmin(supabase: SupabaseClient<Database>, userId: string) {
   const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (data !== true) throw new Error("Administrator access required");
 }
 
 export const getCommunityContent = createServerFn({ method: "GET" }).handler(async () => {
-  const client = publicClient(
-    "",
-    "",
-  );
+  const client = supabase;
   const [posts, comments, reactions] = await Promise.all([
     client
       .from("posts")
@@ -121,16 +113,13 @@ export const reactToPost = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase
       .from("post_reactions")
-      .upsert({ ...data, user_id: context.userId } as TablesInsert<"post_reactions">);
+      .upsert({ ...data, user_id: context.userId } as TablesInsert<"post_reactions">, { ignoreDuplicates: true });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
 
 export const getPublicEvents = createServerFn({ method: "GET" }).handler(async () => {
-  const { data, error } = await publicClient(
-    "",
-    "",
-  )
+  const { data, error } = await supabase
     .from("events")
     .select(
       "id,title,description,event_type,country,location,venue,online,starts_at,ends_at,external_url,creator_name,featured_until",
@@ -196,7 +185,7 @@ export const completeLearningModule = createServerFn({ method: "POST" })
       throw new Error("Unknown learning module");
     const { error } = await context.supabase
       .from("learning_completions")
-      .upsert({ user_id: context.userId, module_slug: data.module_slug });
+      .upsert({ user_id: context.userId, module_slug: data.module_slug }, { ignoreDuplicates: true });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -247,6 +236,7 @@ export const getMyPassport = createServerFn({ method: "GET" })
         context.supabase
           .from("partnership_agreements")
           .select("id", { count: "exact", head: true })
+          .or(`owner_id.eq.${userId},counterpart_id.eq.${userId}`)
           .eq("status", "active"),
         context.supabase
           .from("newsletter_preferences")
@@ -274,7 +264,7 @@ export const getMyPassport = createServerFn({ method: "GET" })
 export const getMyPartnerships = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const [interests, agreements, disputes, assessments] = await Promise.all([
+    const [interests, agreements, disputes, assessments, contacts] = await Promise.all([
       context.supabase
         .from("expressions_of_interest")
         .select("opportunity_id,user_id,note,status,created_at,opportunities(title,owner_id)")
@@ -282,6 +272,7 @@ export const getMyPartnerships = createServerFn({ method: "GET" })
       context.supabase
         .from("partnership_agreements")
         .select("*")
+        .or(`owner_id.eq.${context.userId},counterpart_id.eq.${context.userId}`)
         .order("updated_at", { ascending: false }),
       context.supabase
         .from("partnership_disputes")
@@ -291,13 +282,20 @@ export const getMyPartnerships = createServerFn({ method: "GET" })
         .from("partnership_assessments")
         .select("*")
         .order("updated_at", { ascending: false }),
+      context.supabase.rpc("my_partnership_contacts"),
     ]);
     if (interests.error) throw new Error(interests.error.message);
     if (agreements.error) throw new Error(agreements.error.message);
     if (disputes.error) throw new Error(disputes.error.message);
     if (assessments.error) throw new Error(assessments.error.message);
+    if (contacts.error) throw new Error(contacts.error.message);
     return {
-      interests: interests.data,
+      contacts: contacts.data,
+      // Admins can read every record, so keep this personal page to the member's own.
+      interests: interests.data.filter(
+        (row) =>
+          row.user_id === context.userId || row.opportunities?.owner_id === context.userId,
+      ),
       agreements: agreements.data,
       disputes: disputes.data,
       assessments: assessments.data,
@@ -369,19 +367,6 @@ export const createDispute = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const getPublicPlans = createServerFn({ method: "GET" }).handler(async () => {
-  const { data, error } = await publicClient(
-    "",
-    "",
-  )
-    .from("membership_plans")
-    .select("*")
-    .eq("active", true)
-    .order("price_cents");
-  if (error) throw new Error(error.message);
-  return data ?? [];
-});
-
 export const checkAdminAccess = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -405,8 +390,6 @@ export const getAdminWorkspace = createServerFn({ method: "GET" })
       events,
       disputes,
       agreements,
-      subscriptions,
-      plans,
       accepted,
       opportunities,
     ] = await Promise.all([
@@ -415,17 +398,17 @@ export const getAdminWorkspace = createServerFn({ method: "GET" })
         .select("id,display_name,country,created_at")
         .order("created_at", { ascending: false })
         .limit(200),
-      context.supabase.from("user_roles").select("user_id,role").limit(500),
+      context.supabase.from("partnership_members").select("user_id,role").limit(500),
       context.supabase
         .from("organisations")
         .select(
-          "id,name,kind,country,verification_status,verified_at,verification_notes,published,premium_until",
+          "id,name,kind,country,verification_status,verified_at,verification_notes,published,premium_until,admin_hidden",
         )
         .order("created_at", { ascending: false })
         .limit(200),
       context.supabase
         .from("posts")
-        .select("id,title,kind,author_name,status,created_at")
+        .select("id,title,kind,body,author_name,status,created_at")
         .order("created_at", { ascending: false })
         .limit(200),
       context.supabase
@@ -435,7 +418,7 @@ export const getAdminWorkspace = createServerFn({ method: "GET" })
         .limit(300),
       context.supabase
         .from("events")
-        .select("id,title,creator_name,creator_id,status,starts_at,featured_until")
+        .select("id,title,description,event_type,country,location,online,external_url,creator_name,creator_id,status,starts_at,featured_until")
         .order("created_at", { ascending: false })
         .limit(200),
       context.supabase
@@ -449,19 +432,13 @@ export const getAdminWorkspace = createServerFn({ method: "GET" })
         .order("created_at", { ascending: false })
         .limit(200),
       context.supabase
-        .from("subscriptions")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(200),
-      context.supabase.from("membership_plans").select("*").order("price_cents"),
-      context.supabase
         .from("expressions_of_interest")
         .select("opportunity_id,user_id,responded_at")
         .eq("status", "accepted")
         .limit(500),
       context.supabase
         .from("opportunities")
-        .select("id,title,owner_id,featured_until,created_at")
+        .select("id,title,description,owner_id,featured_until,admin_hidden,created_at")
         .order("created_at", { ascending: false })
         .limit(200),
     ]);
@@ -474,8 +451,6 @@ export const getAdminWorkspace = createServerFn({ method: "GET" })
       events,
       disputes,
       agreements,
-      subscriptions,
-      plans,
       accepted,
       opportunities,
     ])
@@ -489,8 +464,6 @@ export const getAdminWorkspace = createServerFn({ method: "GET" })
       events: events.data ?? [],
       disputes: disputes.data ?? [],
       agreements: agreements.data ?? [],
-      subscriptions: subscriptions.data ?? [],
-      plans: plans.data ?? [],
       accepted: accepted.data ?? [],
       opportunities: opportunities.data ?? [],
     };
@@ -573,19 +546,16 @@ export const resolveDispute = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const saveMembershipPlan = createServerFn({ method: "POST" })
+/** Admins can take an organisation or an offer out of the public pages. The owner cannot undo it. */
+export const setAdminHidden = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(membershipPlanSchema)
+  .inputValidator(adminHiddenSchema)
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { error } = await context.supabase
-      .from("membership_plans")
-      .upsert({
-        ...data,
-        currency: "EUR",
-        interval: "year",
-        updated_at: new Date().toISOString(),
-      } as TablesInsert<"membership_plans">);
+      .from(data.target)
+      .update({ admin_hidden: data.hidden })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

@@ -15,7 +15,7 @@ function About() {
     <main className="container section">
       <div className="page-intro">
         <div className="eyebrow">A DIFFERENT WAY TO CONNECT TOURISM</div>
-        <h1 className="page-title">Common ground. Shared opportunity.</h1>
+        <h1 className="page-title">Fair partnerships. Shared opportunity.</h1>
         <p>
           An independent international network contributing to community-based tourism development,
           helping improve the tourism sector and favouring equitable, just partnerships between CBT
@@ -40,9 +40,8 @@ function About() {
         <p>
           TravelogueX Partnerships connects people and organisations. It does not offer
           accommodation, transport, flight or tour reservations. CBT enterprises never pay: the
-          platform is funded by private tourism companies through subscriptions, premium listings,
-          featured placements and sponsorships, plus optional individual memberships, and the owner
-          does not collect or pass on donations for CBT projects. Support for CBT comes through free
+          platform is funded by private tourism companies through premium listings, featured
+          placements, sponsorships and labelled advertising, and the owner does not collect or pass on donations for CBT projects. Support for CBT comes through free
           website features.
         </p>
         <h2>Partnership possibilities</h2>

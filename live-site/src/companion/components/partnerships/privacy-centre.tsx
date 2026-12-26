@@ -116,7 +116,7 @@ export function MyPrivacyPanel() {
       );
       const link = document.createElement("a");
       link.href = url;
-      link.download = `commonground-my-information-${new Date().toISOString().slice(0, 10)}.json`;
+      link.download = `traveloguex-partnerships-my-information-${new Date().toISOString().slice(0, 10)}.json`;
       link.click();
       URL.revokeObjectURL(url);
       toast.success("Your information has been downloaded");
@@ -150,14 +150,14 @@ export function MyPrivacyPanel() {
             <h3>Consent record</h3>
             <p>
               Privacy notice accepted:{" "}
-              {data.consent.privacy_accepted_at
-                ? `${new Date(data.consent.privacy_accepted_at).toLocaleDateString()} (version ${data.consent.privacy_version})`
+              {data.consent?.privacy_accepted_at
+                ? `${new Date(data.consent?.privacy_accepted_at).toLocaleDateString()} (version ${data.consent?.privacy_version})`
                 : "not yet"}
             </p>
             <p>
               Newsletter consent:{" "}
-              {data.consent.marketing_consent_at
-                ? `given ${new Date(data.consent.marketing_consent_at).toLocaleDateString()}`
+              {data.consent?.marketing_consent_at
+                ? `given ${new Date(data.consent?.marketing_consent_at).toLocaleDateString()}`
                 : "not given"}{" "}
               ·{" "}
               <Link to="/partnerships/passport" className="text-primary">
@@ -259,8 +259,8 @@ export function MyPrivacyPanel() {
             </summary>
             <p>
               This permanently erases your partnerships profile, organisation listings,
-              opportunities, saves, posts, events, applications, enquiries and requests. Agreements
-              you joined as the second party are ended. This cannot be undone. Your TravelogueX
+              opportunities, saves, posts, events, applications, enquiries and requests. Active
+              agreements are ended, and the other party keeps their copy. This cannot be undone. Your TravelogueX
               account, trips and messages stay. To close the whole account, contact TravelogueX.
             </p>
             <label>

@@ -10,6 +10,7 @@ import { pageHead, splitChoice } from "@/companion/lib/partnerships/platform";
 import { mechanisms, parseStoredMechanisms } from "@/companion/lib/partnerships/mechanisms";
 import { MechanismGuide, MechanismSummary } from "@/companion/components/partnerships/mechanisms";
 import { supabase } from "@/integrations/supabase/client";
+import { useMemberGate } from "@/companion/lib/partnerships/member-gate";
 import { LocationFilterFields } from "@/companion/components/partnerships/location-fields";
 import { matchesLocation } from "@/companion/lib/partnerships/locations";
 
@@ -34,13 +35,9 @@ function Opportunities() {
   const [city, setCity] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [note, setNote] = useState("");
-  const [signedIn, setSignedIn] = useState(false);
+  const memberGate = useMemberGate();
   async function express(id: string) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    setSignedIn(!!user);
-    setSelected(id);
+    if (await memberGate("express interest")) setSelected(id);
   }
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -54,7 +51,7 @@ function Opportunities() {
     if (error)
       toast.error(error.code === "23505" ? "You have already expressed interest." : error.message);
     else {
-      toast.success("Your interest has been sent to the publisher.");
+      toast.success("Your interest has been sent. You will get a notification when they answer.");
       setSelected(null);
       setNote("");
     }
@@ -141,7 +138,8 @@ function Opportunities() {
           </Button>
         )}
         <Button asChild>
-          <Link to="/partnerships/dashboard">Publish an opportunity</Link>
+          <Link to="/partnerships/dashboard" search={{ tab: "opportunities" }}>
+            Publish an opportunity</Link>
         </Button>
       </div>
       {rows.length ? (
@@ -158,14 +156,25 @@ function Opportunities() {
                 </span>
               </div>
               <h3>{o.title}</h3>
+              <p className="privacy-note">
+                Offered by {o.organisation_name} ·{" "}
+                {o.organisation_kind === "cbt" ? "CBT enterprise" : "Tourism company"}
+              </p>
               <p>{o.description}</p>
               <MechanismSummary
                 mechanism={o.mechanism}
                 custom={parseStoredMechanisms(o.custom_mechanisms)}
               />
-              <Button onClick={() => express(o.id)}>Express interest</Button>
-              {selected === o.id &&
-                (signedIn ? (
+              {o.mine ? (
+                <Button variant="outline" asChild>
+                  <Link to="/partnerships/dashboard" search={{ tab: "opportunities" }}>
+                    This is your offer. See who is interested
+                  </Link>
+                </Button>
+              ) : (
+                <Button onClick={() => express(o.id)}>Express interest</Button>
+              )}
+              {selected === o.id && (
                   <form className="form-stack mt-5" onSubmit={send}>
                     <label>
                       Your message
@@ -173,19 +182,15 @@ function Opportunities() {
                         className="field"
                         required
                         rows={3}
+                        minLength={10}
+                        maxLength={2000}
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                       />
                     </label>
                     <Button type="submit">Send interest</Button>
                   </form>
-                ) : (
-                  <p className="mt-4">
-                    <Link to="/partnerships/auth" className="text-primary">
-                      Sign in to express interest
-                    </Link>
-                  </p>
-                ))}
+              )}
             </article>
           ))}
         </div>

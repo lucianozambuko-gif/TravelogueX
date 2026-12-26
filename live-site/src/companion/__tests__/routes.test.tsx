@@ -34,6 +34,7 @@ function renderAt(path: string) {
         <MemoryRouter initialEntries={[path]}>
           <Routes>
             {companionRoutes}
+            <Route path="/food-partners" element={<p>Food partners page</p>} />
             <Route path="/login" element={<p>Main sign-in page</p>} />
           </Routes>
         </MemoryRouter>
@@ -53,14 +54,14 @@ describe("companion pages in the main app", () => {
     );
   });
 
-  it("opens the food tourism page", async () => {
-    renderAt("/food-tourism");
-    expect((await screen.findAllByText(/food/i, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
+  it("sends the old companion addresses to their new pages", async () => {
+    renderAt("/visibility");
+    expect(await screen.findByText("Food partners page", {}, { timeout: 5000 })).toBeTruthy();
   });
 
-  it("opens the advertise page", async () => {
-    renderAt("/advertise");
-    expect((await screen.findAllByText(/stamp/i, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
+  it("opens the partnerships home page", async () => {
+    renderAt("/partnerships");
+    expect((await screen.findAllByText(/partnership/i, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
   });
 
   it("asks signed-out visitors to sign in before joining partnerships", async () => {

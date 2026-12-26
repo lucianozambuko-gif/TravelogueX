@@ -14,14 +14,10 @@ export const Route = createFileRoute("/partnerships/_member")({
     // Signed-in TravelogueX members who have not joined the partnerships network yet
     // choose their membership first.
     const { data: membership } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .in("role", ["individual", "cbt", "company"])
-      .maybeSingle();
+      .rpc("my_partnership_role");
     const { data: admin } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
     const adminPage = location.pathname.startsWith("/partnerships/admin");
-    if (!membership && !(admin === true && adminPage)) throw redirect({ to: "/partnerships/join" });
+    if (!membership && !(admin === true && adminPage)) throw redirect({ to: "/partnerships/join", search: { next: location.pathname } });
     return { user };
   },
   component: AuthenticatedLayout,
@@ -33,7 +29,7 @@ function AuthenticatedLayout() {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["my-privacy"], queryFn: () => getMyPrivacy() });
   const needsConsent = Boolean(
-    data &&
+    data?.consent &&
     (!data.consent.privacy_accepted_at || data.consent.privacy_version !== data.currentVersion),
   );
   if (needsConsent && pathname !== "/partnerships/dashboard") {

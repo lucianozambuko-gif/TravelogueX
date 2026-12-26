@@ -112,11 +112,6 @@ const SiteFooter = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/advertise" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
-                  Advertise
-                </Link>
-              </li>
-              <li>
                 <Link to="/subscription" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
                   Subscription Packages
                 </Link>

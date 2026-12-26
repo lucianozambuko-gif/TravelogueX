@@ -182,25 +182,11 @@ export const disputeResolutionSchema = z.object({
   status: z.enum(["open", "reviewing", "resolved", "closed"]),
   notes: z.string().trim().max(3000),
 });
-export const membershipPlanBaseSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers and hyphens")
-    .max(60),
-  name: text("Plan name", 2, 100),
-  audience: z.enum(["individual", "cbt", "company"]),
-  price_cents: z.number().int().min(0).max(1000000),
-  features: z.array(z.string().trim().min(1).max(200)).min(1).max(20),
-  active: z.boolean(),
+export const adminHiddenSchema = z.object({
+  target: z.enum(["organisations", "opportunities"]),
+  id: z.string().uuid(),
+  hidden: z.boolean(),
 });
-export const membershipPlanSchema = membershipPlanBaseSchema.refine(
-  (plan) => plan.audience !== "cbt" || plan.price_cents === 0,
-  {
-    message: "CBT enterprise plans must always be free",
-    path: ["price_cents"],
-  },
-);
 
 export const learningModules = [
   {
@@ -255,101 +241,6 @@ export const learningModules = [
     ],
   },
 ] as const;
-
-export const defaultPlans = [
-  {
-    code: "cbt-free",
-    name: "CBT Enterprise",
-    audience: "cbt" as const,
-    price_cents: 0,
-    currency: "EUR",
-    interval: "year",
-    features: [
-      "Free for CBT enterprises — always",
-      "CBT directory listing",
-      "Partnership exchange and fair agreements",
-      "Direct GCBTAS certification application",
-      "Learning, community and events",
-    ],
-    active: true,
-  },
-  {
-    code: "individual-free",
-    name: "Individual Free",
-    audience: "individual" as const,
-    price_cents: 0,
-    currency: "EUR",
-    interval: "year",
-    features: [
-      "Global CBT discovery",
-      "Saved profiles and follows",
-      "Community, learning and events",
-      "Personal digital passport",
-    ],
-    active: true,
-  },
-  {
-    code: "individual-plus",
-    name: "Individual Plus",
-    audience: "individual" as const,
-    price_cents: 1900,
-    currency: "EUR",
-    interval: "year",
-    features: [
-      "All Free benefits",
-      "Advanced discovery tools",
-      "Selected premium learning",
-      "Selected online events",
-    ],
-    active: true,
-  },
-  {
-    code: "cbt-supporter",
-    name: "Network Supporter",
-    audience: "individual" as const,
-    price_cents: 2900,
-    currency: "EUR",
-    interval: "year",
-    features: [
-      "All Plus benefits",
-      "Supporter recognition",
-      "Digital supporter certificate",
-      "Special member updates",
-      "Supports the platform — not a donation to CBT projects",
-    ],
-    active: true,
-  },
-  {
-    code: "company-partner",
-    name: "Company Partner",
-    audience: "company" as const,
-    price_cents: 14900,
-    currency: "EUR",
-    interval: "year",
-    features: [
-      "Free company registration and directory listing stay free",
-      "Member briefings on CBT partnership practice",
-      "Staff learning on fair CBT partnerships",
-      "Never buys ranking, verification or certification",
-    ],
-    active: true,
-  },
-  {
-    code: "company-premium",
-    name: "Company Premium Listing",
-    audience: "company" as const,
-    price_cents: 29900,
-    currency: "EUR",
-    interval: "year",
-    features: [
-      "Everything in Company Partner",
-      "Clearly labelled premium listing in a separate featured row",
-      "Premium badge on your company profile",
-      "Never changes ordinary search order, verification or certification",
-    ],
-    active: true,
-  },
-];
 
 export type EngagementCounts = {
   saved: number;

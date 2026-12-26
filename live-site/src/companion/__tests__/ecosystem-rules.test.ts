@@ -1,19 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   agreementSchema,
-  defaultPlans,
   eventSchema,
   passportBadges,
 } from "@/companion/lib/partnerships/ecosystem";
 
 describe("Ecosystem rules", () => {
-  it("keeps the proposed global annual Plus and Supporter prices in euros", () => {
-    expect(defaultPlans.find((plan) => plan.code === "individual-plus")?.price_cents).toBe(1900);
-    expect(defaultPlans.find((plan) => plan.code === "cbt-supporter")?.price_cents).toBe(2900);
-    expect(defaultPlans.every((plan) => plan.currency === "EUR" && plan.interval === "year")).toBe(
-      true,
-    );
-  });
   it("awards no digital passport badges before real participation", () => {
     const badges = passportBadges({
       saved: 0,

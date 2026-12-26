@@ -1,10 +1,9 @@
 /**
- * Routes for the ads ("Stamps"), food tourism and partnerships pages that were
- * moved in from the companion app. Pages load on demand so the rest of the
+ * Routes for the partnerships network, moved in from the companion app. Pages load on demand so the rest of the
  * site stays as fast as before.
  */
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
-import { Route } from "react-router-dom";
+import { Navigate, Route } from "react-router-dom";
 import type { CompanionRoute } from "./router";
 
 function page(load: () => Promise<{ Route: CompanionRoute }>): LazyExoticComponent<ComponentType> {
@@ -24,17 +23,6 @@ function el(Component: LazyExoticComponent<ComponentType>) {
     </Suspense>
   );
 }
-
-const Advertise = page(() => import("./pages/advertise"));
-const SignedIn = page(() => import("./pages/_authenticated/route"));
-const PartnerPortal = page(() => import("./pages/_authenticated/partner-portal.index"));
-const PartnerPortalNew = page(() => import("./pages/_authenticated/partner-portal.new"));
-const AdsAdmin = page(() => import("./pages/_authenticated/ads-admin"));
-const FoodTourism = page(() => import("./pages/food-tourism"));
-const FoodExperiences = page(() => import("./pages/food-experiences"));
-const FoodPartners = page(() => import("./pages/food-partners"));
-const Restaurants = page(() => import("./pages/restaurants"));
-const Visibility = page(() => import("./pages/visibility"));
 
 const Partnerships = page(() => import("./pages/partnerships"));
 const PartnershipsIndex = page(() => import("./pages/partnerships.index"));
@@ -63,17 +51,10 @@ const MemberPassport = page(() => import("./pages/partnerships._member.passport"
 
 export const companionRoutes = (
   <>
-    <Route path="/advertise" element={el(Advertise)} />
-    <Route element={el(SignedIn)}>
-      <Route path="/partner-portal" element={el(PartnerPortal)} />
-      <Route path="/partner-portal/new" element={el(PartnerPortalNew)} />
-      <Route path="/ads-admin" element={el(AdsAdmin)} />
-    </Route>
-    <Route path="/food-tourism" element={el(FoodTourism)} />
-    <Route path="/food-experiences" element={el(FoodExperiences)} />
-    <Route path="/food-partners" element={el(FoodPartners)} />
-    <Route path="/restaurants" element={el(Restaurants)} />
-    <Route path="/visibility" element={el(Visibility)} />
+    {/* Addresses from the companion app that now live elsewhere on the site. */}
+    <Route path="/partner-portal/*" element={<Navigate to="/dashboard?section=advertising" replace />} />
+    <Route path="/ads-admin" element={<Navigate to="/admin?section=advertising" replace />} />
+    <Route path="/visibility" element={<Navigate to="/food-partners" replace />} />
     <Route path="/partnerships" element={el(Partnerships)}>
       <Route index element={el(PartnershipsIndex)} />
       <Route path="about" element={el(PartnershipsAbout)} />

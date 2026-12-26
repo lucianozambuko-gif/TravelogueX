@@ -1,11 +1,8 @@
 import { useEffect, useRef } from "react";
-import { createFileRoute, Link } from "@/companion/router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useLocation } from "@/companion/router";
 import { Button } from "@/components/ui/button";
 import { Check, Globe2, HeartHandshake } from "lucide-react";
 import { pageHead } from "@/companion/lib/partnerships/platform";
-import { defaultPlans } from "@/companion/lib/partnerships/ecosystem";
-import { getPublicPlans } from "@/companion/lib/partnerships/ecosystem.functions";
 import {
   freeForCbt,
   mainRevenueChannels,
@@ -14,47 +11,78 @@ import {
 } from "@/companion/lib/partnerships/revenue";
 import { CommercialEnquiryForm } from "@/companion/components/partnerships/commercial-enquiries";
 
-const options = queryOptions({ queryKey: ["public-plans"], queryFn: () => getPublicPlans() });
+/** Joining is free for everyone. TravelogueX plans live on /subscription, so there is one plan system. */
+const memberships = [
+  {
+    type: "cbt",
+    name: "CBT enterprise",
+    audience: "Community-based tourism enterprises",
+    features: [
+      "Free, always",
+      "Your page in the CBT directory",
+      "Partnership exchange and fair agreements",
+      "GCBTAS certification application",
+      "Learning, community and events",
+    ],
+  },
+  {
+    type: "company",
+    name: "Tourism company",
+    audience: "Private tourism companies",
+    features: [
+      "Free to join and be listed",
+      "Find community-led suppliers",
+      "Publish offers and record agreements",
+      "Certification for private tourism companies",
+      "Paid visibility only if you ask for it",
+    ],
+  },
+  {
+    type: "individual",
+    name: "Individual",
+    audience: "Travellers, researchers and professionals",
+    features: [
+      "Free",
+      "Save and follow enterprises",
+      "Community, learning and events",
+      "Your own digital passport",
+    ],
+  },
+] as const;
 
 export const Route = createFileRoute("/partnerships/membership")({
   head: () =>
     pageHead(
       "Membership & company options",
-      "Free for CBT enterprises, always. TravelogueX Partnerships is funded by private tourism companies through subscriptions, premium listings, featured placements and sponsorships, plus optional individual memberships.",
+      "Free for CBT enterprises, always. Joining is free for everyone. Private tourism companies can ask for a premium listing, featured placement or sponsorship.",
     ),
-  loader: ({ context }) => context.queryClient.ensureQueryData(options),
   component: Membership,
 });
 
 function Membership() {
-  const { data: overrides } = useSuspenseQuery(options);
   const enquiryFold = useRef<HTMLDetailsElement>(null);
+  const { hash } = useLocation();
   useEffect(() => {
-    if (window.location.hash === "#commercial-enquiry" && enquiryFold.current) {
+    if (hash === "#commercial-enquiry" && enquiryFold.current) {
       enquiryFold.current.open = true;
       document.getElementById("commercial-enquiry")?.scrollIntoView();
     }
-  }, []);
-  const plans = defaultPlans
-    .map((plan) => ({ ...plan, ...overrides.find((override) => override.code === plan.code) }))
-    .filter((plan) => plan.active);
+  }, [hash]);
   return (
     <main className="container section">
       <div className="page-intro">
         <div className="eyebrow">A GLOBAL PLACE FOR EVERYONE</div>
         <h1 className="page-title">Start with a connection.</h1>
         <p>
-          Membership is open worldwide. CBT enterprises never pay — everything for them is free.
-          TravelogueX Partnerships is funded by private tourism companies through subscriptions,
-          premium listings, featured placements and sponsorships, plus optional individual
-          memberships.
+          Membership is open worldwide and free to join. CBT enterprises never pay for anything here.
+          Private tourism companies can ask for extra visibility.
         </p>
       </div>
       <div className="notice-panel">
         <Globe2 />
         <p>
-          All annual plans are shown in euros for an international audience. Paid checkout is not
-          currently available, and no payment will be taken.
+          Your TravelogueX account is your sign-in here. TravelogueX plans (for messaging, listings
+          and business tools) are separate: see <Link to="/subscription" className="text-primary">Plans and prices</Link>.
         </p>
       </div>
       <div className="notice-panel">
@@ -71,39 +99,24 @@ function Membership() {
         </div>
       </div>
       <div className="member-grid swipe-row">
-        {plans.map((plan) => (
-          <article className="member-card" key={plan.code}>
-            <h3>{plan.name}</h3>
-            <span className="pill">
-              {plan.audience === "cbt"
-                ? "For CBT enterprises"
-                : plan.audience === "company"
-                  ? "For private tourism companies"
-                  : "For individuals"}
-            </span>
-            <div className="pricing-value">
-              €{(plan.price_cents / 100).toFixed(plan.price_cents % 100 ? 2 : 0)}
-              <small> / year</small>
-            </div>
+        {memberships.map((membership) => (
+          <article className="member-card" key={membership.type}>
+            <h3>{membership.name}</h3>
+            <span className="pill">{membership.audience}</span>
+            <div className="pricing-value">Free</div>
             <ul>
-              {plan.features.map((feature) => (
+              {membership.features.map((feature) => (
                 <li key={feature}>
                   <Check />
                   {feature}
                 </li>
               ))}
             </ul>
-            {plan.price_cents === 0 ? (
-              <Button asChild>
-                <Link to="/partnerships/auth" search={{ mode: "register", type: plan.audience }}>
-                  Join for free
-                </Link>
-              </Button>
-            ) : (
-              <Button disabled variant="outline">
-                Checkout unavailable
-              </Button>
-            )}
+            <Button asChild>
+              <Link to="/partnerships/join" search={{ type: membership.type }}>
+                Join for free
+              </Link>
+            </Button>
           </article>
         ))}
       </div>
@@ -111,9 +124,8 @@ function Membership() {
         <div className="eyebrow">SUSTAINING THE NETWORK</div>
         <h2>How TravelogueX Partnerships is funded</h2>
         <p className="section-subtitle form-intro">
-          Mostly private tourism companies fund the platform; a small part comes from optional
-          individual memberships. None of these is paid by CBT enterprises, and fees go to the
-          platform operator, never as donations to CBT projects.
+          Private tourism companies fund the platform by asking for extra visibility. CBT enterprises
+          never pay, and fees go to the platform operator, never as donations to CBT projects.
         </p>
         <div className="member-grid swipe-row">
           {mainRevenueChannels.map((channel) => (
@@ -145,7 +157,7 @@ function Membership() {
         <details className="mechanism-fold mt-3" ref={enquiryFold}>
           <summary>
             <strong>
-              Private companies — ask about a subscription, premium listing, featured placement or
+              Private companies — ask about a premium listing, featured placement or
               sponsorship
             </strong>
           </summary>
@@ -166,8 +178,7 @@ function Membership() {
           <p>
             CBT enterprises and tourism companies can complete tailored registrations, publish in
             their dedicated directories and use the partnership exchange. CBT enterprises are never
-            asked to pay; company registration and listing are free too, with Company Partner as an
-            optional paid extra.
+            asked to pay; company registration and listing are free too.
           </p>
         </details>
         <details className="mechanism-fold legal-fold mt-3">
@@ -175,10 +186,8 @@ function Membership() {
             <strong>Transparent by design</strong>
           </summary>
           <p>
-            Membership fees cannot buy verification or partnership impact recognition. Network
-            Supporter membership supports the platform only; it is not a donation to any CBT project
-            and gives no ownership or control over followed initiatives. Annual prices are editable
-            introductory plans until checkout becomes available.
+            Payment cannot buy verification, certification or partnership impact recognition. Every
+            paid placement is labelled, and its price is agreed with you before anything is charged.
           </p>
           <p>
             <Link to="/partnerships/terms" className="text-primary">

@@ -133,7 +133,9 @@ function Privacy() {
           <p>
             Private: your email, organisation contact details, evidence links, agreements, scores,
             disputes, applications, enquiries and privacy requests. Only you, the other party to an
-            agreement and authorised administrators can see the relevant records.
+            agreement and authorised administrators can see the relevant records. When you express
+            interest in an offer, you and its publisher see each other’s name, organisation and
+            TravelogueX profile.
           </p>
         </Fold>
         <Fold title="5. Newsletters and direct marketing">

@@ -4,6 +4,7 @@ import { BookOpen, Check, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { useMemberGate } from "@/companion/lib/partnerships/member-gate";
 import { pageHead } from "@/companion/lib/partnerships/platform";
 import { learningModules } from "@/companion/lib/partnerships/ecosystem";
 import {
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/partnerships/learning")({
 function Learning() {
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
+  const memberGate = useMemberGate();
 
   useEffect(() => {
     let active = true;
@@ -41,13 +43,7 @@ function Learning() {
   }, []);
 
   async function toggle(slug: string, isComplete: boolean) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      toast("Sign in to record your learning progress.");
-      return;
-    }
+    if (!(await memberGate("record your learning progress"))) return;
     setBusy(slug);
     try {
       if (isComplete) await removeLearningModule({ data: { module_slug: slug } });
@@ -132,8 +128,7 @@ function Learning() {
       <div className="prose-content">
         <h2>Learning without gatekeeping</h2>
         <p>
-          Core learning remains free for every membership type. Any future premium resources will be
-          clearly labelled, and payment will never influence verification or partnership impact.
+          Core learning remains free for every membership type. Payment never influences verification or partnership impact.
         </p>
       </div>
     </main>

@@ -15,8 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { pageHead } from "@/companion/lib/partnerships/platform";
 import { DestinationCards } from "@/companion/components/partnerships/destination-cards";
-import landscapeAsset from "@/companion/assets/partnerships/community-landscape.jpg.asset.json";
-const landscape = landscapeAsset.url;
+const landscape = "/images/halong.jpg";
 export const Route = createFileRoute("/partnerships/")({
   head: () =>
     pageHead(
@@ -75,10 +74,9 @@ function Index() {
         <img
           className="hero-image"
           src={landscape}
-          alt="Terraced fields and village homes in a lush Vietnamese mountain valley"
+          alt="Limestone islands and boats in Ha Long Bay, Vietnam"
           width={1920}
           height={1024}
-          fetchPriority="high"
         />
         <div className="container hero-content">
           <div className="eyebrow">
@@ -114,7 +112,7 @@ function Index() {
         </div>
         <div className="hero-location">
           <MapPin size={12} />
-          Inspired by the landscapes of Vietnam
+          Ha Long Bay, Vietnam
         </div>
       </section>
       <div className="network-band">
@@ -138,7 +136,7 @@ function Index() {
         <div className="section-heading">
           <div>
             <div className="eyebrow">FIND YOUR PLACE IN THE NETWORK</div>
-            <h2>Different journeys. Common ground.</h2>
+            <h2>Different journeys. One network.</h2>
             <p className="section-subtitle">
               A place for the people who make tourism possible — and those who want to discover it.
             </p>
@@ -185,7 +183,7 @@ function Index() {
               <div className="eyebrow">A WORLD WORTH CONNECTING WITH</div>
               <h2>Closer to places. Closer to communities.</h2>
               <p className="section-subtitle">
-                Destination inspiration · Illustrative imagery, not registered businesses.
+                Destination inspiration · photos of places, not of registered businesses.
               </p>
             </div>
             <Button asChild variant="link">
@@ -201,7 +199,7 @@ function Index() {
         <Tabs defaultValue="purpose" className="home-tabs">
           <div className="section-heading">
             <div>
-              <div className="eyebrow">WHY COMMONGROUND EXISTS · GCBTAS-ALIGNED</div>
+              <div className="eyebrow">WHY THE NETWORK EXISTS · GCBTAS-ALIGNED</div>
               <h2>Developing CBT. Sharing value fairly.</h2>
               <p className="section-subtitle">
                 Facilitating community-based tourism development, a more equitable tourism sector

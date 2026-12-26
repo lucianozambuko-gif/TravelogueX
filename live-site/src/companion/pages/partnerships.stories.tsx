@@ -16,8 +16,8 @@ function Stories() {
         <div className="eyebrow">PLACES, PEOPLE & POSSIBILITIES</div>
         <h1 className="page-title">Stories & knowledge</h1>
         <p>
-          Travel inspiration with community ownership at its heart. Illustrative destination
-          inspiration — not profiles or claims about registered enterprises.
+          Travel inspiration with community ownership at its heart. The places
+          shown are inspiration, not registered enterprises.
         </p>
       </div>
       <DestinationCards />

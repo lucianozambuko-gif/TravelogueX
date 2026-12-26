@@ -6,7 +6,6 @@ describe("owner income channels", () => {
     expect(new Set(revenueChannels.map((channel) => channel.kind)).size).toBeGreaterThanOrEqual(3);
   });
   it.each([
-    "membership",
     "premium_listing",
     "featured_opportunity",
     "event_promotion",
@@ -28,43 +27,8 @@ describe("owner income channels", () => {
   });
 });
 import { canRequestPaidService, payingAudiences } from "@/companion/lib/partnerships/revenue";
-import { defaultPlans, membershipPlanSchema } from "@/companion/lib/partnerships/ecosystem";
 
 describe("CBT enterprises never pay", () => {
-  it("rejects any paid plan for CBT enterprises", () => {
-    expect(
-      membershipPlanSchema.safeParse({
-        code: "cbt-paid",
-        name: "CBT Paid",
-        audience: "cbt",
-        price_cents: 100,
-        features: ["x"],
-        active: true,
-      }).success,
-    ).toBe(false);
-    expect(
-      membershipPlanSchema.safeParse({
-        code: "cbt-free",
-        name: "CBT Enterprise",
-        audience: "cbt",
-        price_cents: 0,
-        features: ["x"],
-        active: true,
-      }).success,
-    ).toBe(true);
-  });
-  it("lists every CBT plan at zero", () => {
-    expect(
-      defaultPlans
-        .filter((plan) => plan.audience === "cbt")
-        .every((plan) => plan.price_cents === 0),
-    ).toBe(true);
-  });
-  it("offers a paid plan for private tourism companies", () => {
-    expect(defaultPlans.some((plan) => plan.audience === "company" && plan.price_cents > 0)).toBe(
-      true,
-    );
-  });
   it("blocks paid-service enquiries from CBT accounts only", () => {
     expect(canRequestPaidService("cbt")).toBe(false);
     expect(canRequestPaidService("company")).toBe(true);
@@ -83,14 +47,10 @@ describe("owner earnings come from private companies", () => {
       revenueChannels.filter((channel) => channel.payers.toLowerCase().includes("compan")).length,
     ).toBeGreaterThanOrEqual(4);
   });
-  it("includes company subscriptions and premium company listings", () => {
+  it("offers premium company listings and no second membership plan", () => {
     const kinds = revenueChannels.map((channel) => channel.kind);
-    expect(kinds).toContain("membership");
+    expect(kinds).not.toContain("membership");
     expect(kinds).toContain("premium_listing");
-  });
-  it("offers premium listing plans only to companies", async () => {
-    const { defaultPlans } = await import("@/companion/lib/partnerships/ecosystem");
-    expect(defaultPlans.find((plan) => plan.code === "company-premium")?.audience).toBe("company");
   });
 });
 
@@ -108,14 +68,6 @@ describe("workshops are secondary", () => {
     expect(secondaryEnquiryChannels.map((channel) => channel.kind)).toEqual(["training"]);
     expect(enquiryChannels[enquiryChannels.length - 1]?.kind).toBe("training");
   });
-  it("keeps workshops out of every membership plan feature", async () => {
-    const { defaultPlans } = await import("@/companion/lib/partnerships/ecosystem");
-    expect(
-      defaultPlans.some((plan) =>
-        plan.features.some((feature) => /workshop|advisory/i.test(feature)),
-      ),
-    ).toBe(false);
-  });
   it("shows a paid placement only while its date is current", async () => {
     const { isCurrentPlacement } = await import("@/companion/lib/partnerships/revenue");
     expect(isCurrentPlacement("2026-12-31", "2026-11-14")).toBe(true);
@@ -125,10 +77,8 @@ describe("workshops are secondary", () => {
 });
 
 describe("who pays", () => {
-  it("has some channels paid by individuals and none by CBT enterprises", async () => {
+  it("never asks CBT enterprises to pay", async () => {
     const { revenueChannels } = await import("@/companion/lib/partnerships/revenue");
-    expect(revenueChannels.length).toBe(6);
-    expect(revenueChannels.some((channel) => /individual/i.test(channel.payers))).toBe(true);
     expect(revenueChannels.every((channel) => !/cbt/i.test(channel.payers))).toBe(true);
   });
 });

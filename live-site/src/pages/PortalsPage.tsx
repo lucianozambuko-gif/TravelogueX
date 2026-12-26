@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Check, Coins, Link2, MousePointerClick, Users, BadgeCheck, TrendingUp, Wallet, ArrowRight, Handshake } from "lucide-react";
+import { Check, Coins, Link2, MousePointerClick, Users, BadgeCheck, TrendingUp, Wallet, ArrowRight, Handshake, UtensilsCrossed } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import PageBanner from "@/components/PageBanner";
@@ -134,6 +134,30 @@ const PortalsPage = () => {
                 <p className="mt-1 text-muted-foreground">Organised trips, community-based tourism and local experiences that travellers can book or ask about directly.</p>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Partnerships and food */}
+        <section className="container pt-10">
+          <div className="grid gap-4 md:grid-cols-2 font-body">
+            <article className="rounded-2xl border border-border bg-card p-5">
+              <Handshake className="h-6 w-6 text-accent" />
+              <h2 className="mt-2 font-display text-xl font-bold text-foreground">Partnerships</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Community-based enterprises and private tourism companies find each other, record fair agreements and
+                apply for certification. Free to join from any portal.
+              </p>
+              <Button asChild variant="outline" className="mt-4"><Link to="/partnerships">See Partnerships</Link></Button>
+            </article>
+            <article className="rounded-2xl border border-border bg-card p-5">
+              <UtensilsCrossed className="h-6 w-6 text-accent" />
+              <h2 className="mt-2 font-display text-xl font-bold text-foreground">Food and hospitality</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Restaurants, wineries, markets, cooking classes and food tours list for free from any portal and show
+                under Food tourism.
+              </p>
+              <Button asChild variant="outline" className="mt-4"><Link to="/food-partners">List your food business</Link></Button>
+            </article>
           </div>
         </section>
 

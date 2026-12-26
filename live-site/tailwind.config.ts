@@ -16,7 +16,7 @@ export default {
       fontFamily: {
         display: ["'Source Serif 4'", "Georgia", "serif"],
         body: ["'Inter'", "system-ui", "sans-serif"],
-        // Used by the food tourism and partnerships pages moved in from the companion app.
+        // Used by the partnerships pages moved in from the companion app.
         serif: ["'Source Serif 4'", "Georgia", "serif"],
       },
       colors: {
@@ -61,16 +61,7 @@ export default {
           dark: "hsl(var(--gold-dark))",
         },
         slate_deep: "hsl(var(--slate-deep))",
-        // Companion pages (food tourism, ad stamps, partnerships); values in src/companion/styles/companion.css.
-        cream: {
-          DEFAULT: "hsl(var(--cream))",
-          foreground: "hsl(var(--cream-foreground))",
-        },
         overlay: "hsl(var(--overlay))",
-        food: {
-          DEFAULT: "hsl(var(--food))",
-          foreground: "hsl(var(--food-foreground))",
-        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",

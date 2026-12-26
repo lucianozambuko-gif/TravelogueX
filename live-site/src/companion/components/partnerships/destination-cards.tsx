@@ -1,35 +1,30 @@
-import landscapeAsset from "@/companion/assets/partnerships/community-landscape.jpg.asset.json";
-const landscape = landscapeAsset.url;
-import andesAsset from "@/companion/assets/partnerships/andean-community.jpg.asset.json";
-const andes = andesAsset.url;
-import forestAsset from "@/companion/assets/partnerships/forest-lodge.jpg.asset.json";
-const forest = forestAsset.url;
 import { MapPin, ArrowUpRight } from "lucide-react";
 import { Link } from "@/companion/router";
 import { Button } from "@/components/ui/button";
+
+/** Every photo here shows the place it names. */
 export const inspiration = [
   {
-    name: "Community life in the Andes",
-    country: "Peru · South America",
-    category: "Culture & traditions",
-    image: andes,
-    description:
-      "Discover the places, traditions and community-led hospitality of the Andean highlands.",
-  },
-  {
-    name: "Beyond the rice terraces",
+    name: "Life on the water in Ha Long Bay",
     country: "Vietnam · Southeast Asia",
-    category: "Rural & nature tourism",
-    image: landscape,
+    category: "Culture & traditions",
+    image: "/images/hd/halong-boats-tile.webp",
     description:
-      "A different perspective on rural landscapes, local culture and community tourism.",
+      "Boats, limestone islands and fishing families: a place where local hosts know every inlet.",
   },
   {
-    name: "At home in the cloud forest",
-    country: "Costa Rica · Central America",
+    name: "Street kitchens of Hanoi",
+    country: "Vietnam · Southeast Asia",
+    category: "Food & local markets",
+    image: "/images/hd/streetfood-tile.webp",
+    description: "Small family kitchens turn one good recipe into a living, and a meal into a story.",
+  },
+  {
+    name: "Into the forest with a local guide",
+    country: "Forest walks",
     category: "Nature & community stays",
-    image: forest,
-    description: "Explore the connection between forest landscapes and locally rooted tourism.",
+    image: "/images/hd/forest-path-tile.webp",
+    description: "Walks led by the people who look after the land, with the income staying close to it.",
   },
 ];
 export function DestinationCards() {
@@ -51,7 +46,7 @@ export function DestinationCards() {
             <div className="destination-bottom">
               <span className="pill">{item.category}</span>
               <Button asChild variant="ghost" size="icon" aria-label={`Explore ${item.name}`}>
-                <Link to="/partnerships/stories">
+                <Link to="/partnerships/explore">
                   <ArrowUpRight />
                 </Link>
               </Button>

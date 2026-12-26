@@ -5,7 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { AuthSessionContext } from "@/companion/lib/partnerships/auth-session";
 import SiteHeader from "@/components/SiteHeader";
 import { PlatformFooter, PlatformHeader } from "@/companion/components/partnerships/platform-shell";
-import { SpotlightJourney, StampRail } from "@/companion/components/ads/LiveAds";
+import { SpotlightSlot, StampSlot } from "@/components/ads/AdSlots";
+import SiteFooter from "@/components/SiteFooter";
 
 export const Route = createFileRoute("/partnerships")({
   component: PartnershipsLayout,
@@ -31,12 +32,15 @@ function PartnershipsLayout() {
     <AuthSessionContext.Provider value={user}>
       <SiteHeader />
       <PlatformHeader />
+      <StampSlot section="partnerships" />
+      <div className="container">
+        <SpotlightSlot section="partnerships" />
+      </div>
       <div className="cbt">
         <Outlet />
-        <SpotlightJourney section="home" />
-        <StampRail section="home" title="Travel partners supporting the network" />
         <PlatformFooter />
       </div>
+      <SiteFooter />
     </AuthSessionContext.Provider>
   );
 }

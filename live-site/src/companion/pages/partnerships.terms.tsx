@@ -51,12 +51,12 @@ function Terms() {
             unauthorised access.
           </p>
           <p>
-            CBT enterprises never pay for anything on TravelogueX Partnerships. Individual discovery
-            and company registration are free. Optional annual plans for private tourism companies
-            and individual subscribers may be offered in euros to members worldwide. Prices and
-            benefits must be shown before any purchase. Paid membership never buys verification, a
-            partnership, an impact rating or control over a community enterprise. Network Supporter
-            membership supports the platform only and is not a donation to any CBT enterprise.
+            CBT enterprises never pay for anything on TravelogueX Partnerships. Joining is free for
+            companies and individuals too. A TravelogueX plan is separate and is not needed here.
+            Private tourism companies may ask for a paid premium listing, featured placement or
+            sponsorship; the price and benefits are agreed in writing before any payment. Payment
+            never buys verification, a partnership, an impact rating or control over a community
+            enterprise.
           </p>
         </details>
         <details className="mechanism-fold legal-fold">
@@ -208,10 +208,9 @@ function Terms() {
             <strong>12. How the platform is funded</strong>
           </summary>
           <p>
-            The platform operator earns revenue in up to six ways. Mainly from private tourism
-            companies: optional company subscriptions, clearly labelled premium company listings,
-            featured opportunities and promoted events, and disclosed sponsorships. From
-            individuals: optional Plus and Supporter memberships. As a small secondary service,
+            The platform operator earns revenue from private tourism companies: clearly labelled
+            premium company listings, featured opportunities and promoted events, disclosed
+            sponsorships and labelled advertising. As a small secondary service,
             occasional paid workshops or advisory. CBT enterprises are never charged, and paid
             services are not offered to CBT accounts.
           </p>
@@ -231,7 +230,7 @@ function Terms() {
           <p>
             An enquiry is not a purchase or a confirmed service. Before payment, a written offer
             must identify the supplier, deliverables, price, currency, taxes, dates and cancellation
-            or refund terms. Checkout is currently unavailable.
+            or refund terms.
           </p>
           <p>
             Sponsors cannot purchase verification, favourable directory ranking, editorial approval

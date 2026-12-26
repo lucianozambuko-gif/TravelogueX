@@ -46,7 +46,7 @@ const BY_PORTAL: Record<string, string[]> = {
     "How do I add a stay or tour listing?",
     "How do I turn on my company page?",
     "Where do stay enquiries arrive?",
-    "How do I choose my priority slots?",
+    "How do I list a restaurant or food tour?",
   ],
 };
 

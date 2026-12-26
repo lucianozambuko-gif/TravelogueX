@@ -1,4 +1,4 @@
-import { createFileRoute, Link, type ErrorComponentProps } from "@/companion/router";
+import { createFileRoute, Link, useNavigate, type ErrorComponentProps } from "@/companion/router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CreditCard,
   FileWarning,
+  Handshake,
   LayoutDashboard,
   Lock,
   ShieldCheck,
@@ -15,18 +16,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { pageHead } from "@/companion/lib/partnerships/platform";
 import {
-  defaultPlans,
-  membershipPlanBaseSchema,
-  membershipPlanSchema,
-} from "@/companion/lib/partnerships/ecosystem";
-import {
   checkAdminAccess,
   getAdminWorkspace,
   moderateComment,
   moderateEvent,
   moderatePost,
   resolveDispute,
-  saveMembershipPlan,
+  setAdminHidden,
   verifyOrganisation,
 } from "@/companion/lib/partnerships/ecosystem.functions";
 import { CommercialEnquiryInbox } from "@/companion/components/partnerships/commercial-enquiries";
@@ -39,21 +35,27 @@ const accessOptions = queryOptions({
   queryFn: () => checkAdminAccess(),
 });
 const options = queryOptions({ queryKey: ["admin-workspace"], queryFn: () => getAdminWorkspace() });
-type Plan = {
-  code: string;
-  name: string;
-  audience: string;
-  price_cents: number;
-  features: string[];
-  active: boolean;
-  updated_at?: string;
-};
+const TABS = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "verification", label: "Organisations", icon: BadgeCheck },
+  { id: "offers", label: "Offers", icon: Handshake },
+  { id: "certification", label: "Certification", icon: BadgeCheck },
+  { id: "moderation", label: "Stories & events", icon: ShieldCheck },
+  { id: "disputes", label: "Disputes", icon: FileWarning },
+  { id: "income", label: "Commercial enquiries", icon: CreditCard },
+  { id: "placements", label: "Paid placements", icon: CreditCard },
+  { id: "privacy", label: "Privacy requests", icon: Lock },
+  { id: "members", label: "Members", icon: Users },
+];
 
 export const Route = createFileRoute("/partnerships/_member/admin")({
+  validateSearch: (search: Record<string, unknown>): { tab: string } => ({
+    tab: TABS.some((item) => item.id === search["tab"]) ? String(search["tab"]) : "overview",
+  }),
   head: () =>
     pageHead(
-      "Platform administration",
-      "Manage verification, moderated content, events, disputes, partnerships and global membership plans.",
+      "Partnerships administration",
+      "Manage verification, moderated content, events, disputes, enquiries and paid placements.",
     ),
   loader: async ({ context }) => {
     const allowed = await context.queryClient.ensureQueryData(accessOptions);
@@ -90,7 +92,13 @@ function AdminDenied() {
 function Admin() {
   const { data } = useSuspenseQuery(options);
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState("overview");
+  const navigate = useNavigate();
+  const { tab } = Route.useSearch();
+  const setTab = (next: string) =>
+    void navigate({
+      to: "/partnerships/admin",
+      search: next === "overview" ? undefined : { tab: next },
+    });
   const [busy, setBusy] = useState(false);
   const month = new Date().toISOString().slice(0, 7);
   const acceptedThisMonth = data.accepted.filter((row) =>
@@ -117,19 +125,8 @@ function Admin() {
     <main className="container workspace">
       <aside className="workspace-sidebar">
         <h3>Administration</h3>
-        <p>Trust, partnerships and global memberships</p>
-        {[
-          { id: "overview", label: "Overview", icon: LayoutDashboard },
-          { id: "verification", label: "Verification", icon: BadgeCheck },
-          { id: "certification", label: "Certification", icon: BadgeCheck },
-          { id: "moderation", label: "Stories & events", icon: ShieldCheck },
-          { id: "disputes", label: "Disputes", icon: FileWarning },
-          { id: "plans", label: "Plans & subscriptions", icon: CreditCard },
-          { id: "income", label: "Commercial enquiries", icon: CreditCard },
-          { id: "placements", label: "Paid placements", icon: CreditCard },
-          { id: "privacy", label: "Privacy requests", icon: Lock },
-          { id: "members", label: "Members", icon: Users },
-        ].map((item) => (
+        <p>Trust, partnerships and enquiries</p>
+        {TABS.map((item) => (
           <Button
             key={item.id}
             variant={tab === item.id ? "secondary" : "ghost"}
@@ -139,13 +136,18 @@ function Admin() {
             {item.label}
           </Button>
         ))}
+        <Button variant="ghost" asChild>
+          <Link to="/admin">
+            <ShieldCheck />
+            Back to site admin
+          </Link>
+        </Button>
       </aside>
       <section className="workspace-main">
-        <div className="eyebrow">COMMONGROUND OPERATIONS</div>
-        <h1>Platform administration</h1>
+        <div className="eyebrow">TRAVELOGUEX PARTNERSHIPS</div>
+        <h1>Partnerships administration</h1>
         <p className="section-subtitle form-intro">
-          Review real member records. Verification is independent of payment and never bought
-          through a plan.
+          Review real member records. Verification is independent of payment.
         </p>
         {tab === "overview" && (
           <>
@@ -204,13 +206,12 @@ function Admin() {
                 <CreditCard />
                 <h3>
                   {
-                    data.subscriptions.filter((subscription) => subscription.status === "active")
-                      .length
+                    data.organisations.filter((org) => org.verification_status === "pending").length
                   }
                 </h3>
-                <p>Active paid subscriptions recorded</p>
-                <Button variant="outline" onClick={() => setTab("plans")}>
-                  Manage plans
+                <p>Organisations with a review in progress</p>
+                <Button variant="outline" onClick={() => setTab("verification")}>
+                  Review organisations
                 </Button>
               </article>
             </div>
@@ -255,6 +256,11 @@ function Admin() {
                   <div className="card-meta">
                     <span className="pill">
                       {organisation.kind} · {organisation.verification_status}
+                      {organisation.admin_hidden
+                        ? " · hidden by us"
+                        : organisation.published
+                          ? " · public"
+                          : " · not published"}
                     </span>
                     <span>{organisation.country}</span>
                   </div>
@@ -282,9 +288,31 @@ function Admin() {
                       rows={3}
                     />
                   </label>
-                  <Button type="submit" disabled={busy}>
-                    Save verification review
-                  </Button>
+                  <div className="card-actions">
+                    <Button type="submit" disabled={busy}>
+                      Save verification review
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() =>
+                        run(
+                          () =>
+                            setAdminHidden({
+                              data: {
+                                target: "organisations",
+                                id: organisation.id,
+                                hidden: !organisation.admin_hidden,
+                              },
+                            }),
+                          organisation.admin_hidden ? "Organisation allowed again" : "Organisation hidden",
+                        )
+                      }
+                    >
+                      {organisation.admin_hidden ? "Allow in the directory again" : "Hide from the site"}
+                    </Button>
+                  </div>
                   {organisation.kind === "company" && (
                     <div className="form-stack border-t border-border pt-4">
                       <label>
@@ -346,6 +374,7 @@ function Admin() {
                     <span>{post.author_name}</span>
                   </div>
                   <h3>{post.title}</h3>
+                  <p className="whitespace-pre-line">{post.body}</p>
                   <div className="card-actions">
                     <Button
                       size="sm"
@@ -424,6 +453,14 @@ function Admin() {
                     <span>{event.creator_name}</span>
                   </div>
                   <h3>{event.title}</h3>
+                  <p className="privacy-note">
+                    {event.event_type} · {new Date(event.starts_at).toLocaleString()} ·{" "}
+                    {event.online ? "Online" : [event.location, event.country].filter(Boolean).join(", ")}
+                  </p>
+                  <p className="whitespace-pre-line">{event.description}</p>
+                  {event.external_url && (
+                    <p className="break-words">Organiser link: {event.external_url}</p>
+                  )}
                   <div className="card-actions">
                     <Button
                       size="sm"
@@ -525,48 +562,49 @@ function Admin() {
             )}
           </section>
         )}
-        {tab === "plans" && (
+        {tab === "offers" && (
           <section>
-            <h2>Global membership plans</h2>
+            <h2>Partnership offers</h2>
             <p className="section-subtitle form-intro">
-              Paid plans are for private tourism companies and individual subscribers only; CBT
-              plans are always free. Prices are in euros, billed annually. Price edits never change
-              verification or create a checkout.
+              Offers go live as soon as a member with a public organisation publishes them. Hide one
+              that breaks the rules; the member cannot bring it back themselves.
             </p>
             <div className="content-list">
-              {defaultPlans.map((defaultPlan) => {
-                const override = data.plans.find((plan) => plan.code === defaultPlan.code);
-                return (
-                  <PlanForm
-                    key={`${defaultPlan.code}-${override?.updated_at ?? "default"}`}
-                    plan={{ ...defaultPlan, ...override }}
-                    busy={busy}
-                    onSave={(input) =>
-                      run(() => saveMembershipPlan({ data: input }), "Membership plan saved")
-                    }
-                  />
-                );
-              })}
-            </div>
-            <h2 className="mt-10">Recorded subscriptions</h2>
-            <p className="section-subtitle">
-              Built-in checkout is unavailable for the current seller region and product type. No
-              live payment is claimed or collected here.
-            </p>
-            {data.subscriptions.length ? (
-              <div className="admin-table">
-                {data.subscriptions.map((subscription) => (
-                  <div key={subscription.id}>
-                    <span>{subscription.plan_code}</span>
-                    <span>{subscription.status}</span>
-                    <span>{subscription.provider || "Manual record"}</span>
+              {data.opportunities.map((offer) => (
+                <article className="opportunity-card" key={offer.id}>
+                  <div className="card-meta">
+                    <span className="pill">{offer.admin_hidden ? "Hidden by us" : "Allowed"}</span>
+                    <span>{new Date(offer.created_at).toLocaleDateString()}</span>
                   </div>
-                ))}
-              </div>
-            ) : (
+                  <h3>{offer.title}</h3>
+                  <p className="whitespace-pre-line">{offer.description}</p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      run(
+                        () =>
+                          setAdminHidden({
+                            data: {
+                              target: "opportunities",
+                              id: offer.id,
+                              hidden: !offer.admin_hidden,
+                            },
+                          }),
+                        offer.admin_hidden ? "Offer allowed again" : "Offer hidden",
+                      )
+                    }
+                  >
+                    {offer.admin_hidden ? "Allow again" : "Hide from the site"}
+                  </Button>
+                </article>
+              ))}
+            </div>
+            {!data.opportunities.length && (
               <div className="empty-state">
-                <CreditCard />
-                <h3>No subscriptions recorded</h3>
+                <Handshake />
+                <h3>No offers yet</h3>
               </div>
             )}
           </section>
@@ -593,7 +631,7 @@ function Admin() {
             <p className="section-subtitle form-intro">
               Set a date only after a private tourism company has paid. Placements are labelled
               “Featured · paid” or “Promoted · paid”; CBT enterprises are never charged. Premium
-              company listings are set under Verification.
+              company listings are set under Organisations.
             </p>
             <h3>Partnership opportunities from companies</h3>
             <div className="content-list">
@@ -651,83 +689,6 @@ function Admin() {
         )}
       </section>
     </main>
-  );
-}
-
-function PlanForm({
-  plan,
-  busy,
-  onSave,
-}: {
-  plan: Plan;
-  busy: boolean;
-  onSave: (input: ReturnType<typeof membershipPlanSchema.parse>) => Promise<void>;
-}) {
-  return (
-    <form
-      className="opportunity-card form-stack"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const fields = new FormData(event.currentTarget);
-        try {
-          const input = membershipPlanSchema.parse({
-            code: plan.code,
-            name: String(fields.get("name")),
-            audience: membershipPlanBaseSchema.shape.audience.parse(plan.audience),
-            price_cents: Math.round(Number(fields.get("price")) * 100),
-            features: String(fields.get("features"))
-              .split("\n")
-              .map((feature) => feature.trim())
-              .filter(Boolean),
-            active: fields.get("active") === "on",
-          });
-          void onSave(input);
-        } catch (cause) {
-          toast.error(cause instanceof Error ? cause.message : "Check the plan");
-        }
-      }}
-    >
-      <div className="form-grid">
-        <label>
-          Plan name
-          <input className="field" name="name" defaultValue={plan.name} required />
-        </label>
-        <label>
-          Annual price in euros
-          <input
-            className="field"
-            name="price"
-            type="number"
-            min="0"
-            max={plan.audience === "cbt" ? 0 : undefined}
-            step="0.01"
-            defaultValue={(plan.price_cents / 100).toFixed(2)}
-            readOnly={plan.audience === "cbt"}
-            required
-          />
-          {plan.audience === "cbt" && (
-            <span className="privacy-note">CBT enterprises are never charged.</span>
-          )}
-        </label>
-      </div>
-      <label>
-        Benefits, one per line
-        <textarea
-          className="field"
-          name="features"
-          rows={5}
-          defaultValue={plan.features.join("\n")}
-          required
-        />
-      </label>
-      <label className="consent-row">
-        <input type="checkbox" name="active" defaultChecked={plan.active} />
-        Plan is visible to members
-      </label>
-      <Button type="submit" disabled={busy}>
-        Save plan
-      </Button>
-    </form>
   );
 }
 

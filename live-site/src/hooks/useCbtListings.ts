@@ -1,4 +1,4 @@
-// Live (realtime) community-based tourism listings from Supabase.
+// Published listings (community tourism, stays and food) from Supabase.
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -36,6 +36,9 @@ export type CBTListing = {
   offerText: string;
   offerEnds: string | null;
   acceptsEnquiries: boolean;
+  /** Food listings: what they cook, and the diets they cater for. */
+  cuisine: string;
+  dietary: string[];
 };
 
 const FALLBACK_IMAGE =
@@ -69,6 +72,8 @@ export type ListingRow = {
   offer_text?: string | null;
   offer_ends?: string | null;
   accepts_enquiries?: boolean | null;
+  cuisine?: string | null;
+  dietary?: string[] | null;
 };
 
 export function toListing(r: ListingRow): CBTListing {
@@ -100,6 +105,8 @@ export function toListing(r: ListingRow): CBTListing {
     offerText: r.offer_text ?? "",
     offerEnds: r.offer_ends ?? null,
     acceptsEnquiries: r.accepts_enquiries !== false,
+    cuisine: r.cuisine ?? "",
+    dietary: Array.isArray(r.dietary) ? r.dietary : [],
   };
 }
 
