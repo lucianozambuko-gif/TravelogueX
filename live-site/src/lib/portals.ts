@@ -100,7 +100,7 @@ export const PORTALS: Portal[] = [
       "A company page with your stays, tours and photos",
       "Priced stays, tours and offers, with the dates you're already full",
       "Enquiries with travellers' dates and group size, answered in Messages",
-      "Advertise on the home page, Local Tourism and articles",
+      "Advertise on the home page, Community-Based Tourism and articles",
       "Priority listing in your countries and specialisations",
     ],
     earns: [

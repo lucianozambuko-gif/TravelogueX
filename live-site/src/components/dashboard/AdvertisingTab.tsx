@@ -132,7 +132,7 @@ const AdvertisingTab = ({ memberId }: { memberId: string }) => {
       {shown.length === 0 ? (
         <div className="rounded-lg border border-border bg-card px-4 py-12 text-center">
           <p className="font-display text-lg font-semibold">You have no ads yet</p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">Ads show on the home page, trip pages, articles and Local Tourism, always labelled as sponsored.</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">Ads show on the home page, trip pages, articles and Community-Based Tourism, always labelled as sponsored.</p>
         </div>
       ) : (
         <ul className="space-y-4">

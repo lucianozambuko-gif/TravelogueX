@@ -108,7 +108,7 @@ export const PORTAL_ACTIONS: Record<string, PortalAction[]> = {
     { section: "listings", icon: "store", title: "Stays, tours and offers", text: "Your listings, prices, dates and enquiries.", highlight: true },
     { section: "listings", icon: "building", title: "Your company page", text: "A public page with your listings and photos." },
     { section: "business", icon: "badge", title: "Business tools", text: "Verified badge and marketing." },
-    { section: "advertising", icon: "ad", title: "Advertise", text: "Put your company on the home page and Local Tourism." },
+    { section: "advertising", icon: "ad", title: "Advertise", text: "Put your company on the home page and Community-Based Tourism." },
     { section: "articles", icon: "pen", title: "Write an article", text: "Tell travellers about your region." },
     { section: "groups", icon: "message", title: "Messages", text: "Answer guests who enquire." },
     { section: "subscription", icon: "crown", title: "Priority listing", text: "Appear first in your countries." },

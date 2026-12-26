@@ -69,7 +69,6 @@ const SiteHeader = () => {
     { label: "Search Trips", href: "/search" },
     { label: "AI Trip Builder", href: "/ai-trip-builder" },
     { label: "Members", href: "/directory" },
-    { label: "Local Tourism", href: "/community-tourism" },
     { label: "Articles", href: "/travel-articles" },
     { label: "Portals", href: "/portals" },
     { label: "Leaderboard", href: "/leaderboard" },

@@ -112,7 +112,7 @@ const BusinessTab = ({ goTo }: Props) => {
           />
         </button>
         <button type="button" onClick={() => goTo("advertising")} className="text-left">
-          <Row icon={BadgePercent} title="Advertising" text="Run a labelled ad on the home page, Local Tourism or articles. Paid separately, for as long as you choose." />
+          <Row icon={BadgePercent} title="Advertising" text="Run a labelled ad on the home page, Community-Based Tourism or articles. Paid separately, for as long as you choose." />
         </button>
         <Row icon={LifeBuoy} title="Priority support" text="Your questions go to the top of our queue." done={paidBusiness} />
       </div>

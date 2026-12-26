@@ -123,7 +123,7 @@ const DiscoverPage = () => {
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
                 Homestays, tours and food projects run by local people, where the income stays in the community. Our team checks every listing.
               </p>
-              <Button asChild variant="outline" className="mt-5"><Link to="/community-tourism">See local tourism</Link></Button>
+              <Button asChild variant="outline" className="mt-5"><Link to="/community-tourism">Find a community-based tourism</Link></Button>
             </div>
           </div>
         </section>

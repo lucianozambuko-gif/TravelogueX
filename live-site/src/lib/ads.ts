@@ -77,7 +77,7 @@ export const AD_PICTURE: Record<AdFormat, { width: number; height: number }> = {
 export const SECTION_LABELS: Record<string, string> = {
   home: "Home page",
   search: "Search Trips",
-  "community-tourism": "Local Tourism",
+  "community-tourism": "Community-Based Tourism",
   accommodation: "Accommodation & More",
   articles: "Travel Articles",
   article: "Inside articles",
