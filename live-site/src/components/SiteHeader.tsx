@@ -93,7 +93,9 @@ const SiteHeader = () => {
   ];
 
   const path = location.pathname;
-  const isActive = (href: string) => path === href.split("?")[0] || (href !== "/" && path.startsWith(href.split("?")[0] + "/"));
+  // Dashboard links differ only by their ?section=, so those compare the whole address.
+  const isActive = (href: string) =>
+    href.startsWith("/dashboard") ? path + location.search === href : path === href || path.startsWith(href + "/");
   const groupActive = (items: NavItem[]) => items.some((i) => isActive(i.href));
   const unreadBadge = (cls: string) =>
     unreadCount > 0 ? (
