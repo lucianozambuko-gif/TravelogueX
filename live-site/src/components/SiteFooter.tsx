@@ -43,6 +43,11 @@ const SiteFooter = () => {
             </h4>
             <ul className="space-y-2">
               <li>
+                <Link to="/discover" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Discover TravelogueX
+                </Link>
+              </li>
+              <li>
                 <Link to="/search" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
                   Search Trips
                 </Link>
@@ -58,6 +63,11 @@ const SiteFooter = () => {
               <li>
                 <Link to="/community-tourism" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
                   Community Tourism
+                </Link>
+              </li>
+              <li>
+                <Link to="/travel-articles" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Travel Articles
                 </Link>
               </li>
               <li>
@@ -99,6 +109,11 @@ const SiteFooter = () => {
               <li>
                 <Link to="/subscription?plan=priority" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
                   Priority Listing
+                </Link>
+              </li>
+              <li>
+                <Link to="/advertise" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Advertise
                 </Link>
               </li>
               <li>

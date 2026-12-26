@@ -1,3 +1,15 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/trip/:id([0-9a-fA-F-]{36})",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|Pinterestbot).*" }],
+      "destination": "/api/preview?kind=trip&id=:id"
+    },
+    {
+      "source": "/travel-articles/:slug([a-z0-9-]+)",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|Pinterestbot).*" }],
+      "destination": "/api/preview?kind=article&id=:slug"
+    },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
 }

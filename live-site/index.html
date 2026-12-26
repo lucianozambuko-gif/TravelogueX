@@ -43,7 +43,7 @@
     (function () {
       var p = window.location.pathname;
       var skip = ["/dashboard", "/admin", "/messages", "/login", "/register", "/reset-password",
-        "/complete-profile", "/subscription", "/ai-trip", "/trip/new", "/dev/", "/out/"];
+        "/complete-profile", "/subscription", "/ai-trip", "/trip/new", "/dev/", "/travel-articles/write", "/out/"];
       for (var i = 0; i < skip.length; i++) { if (p.indexOf(skip[i]) === 0) return; }
       var script = document.createElement("script");
       script.async = 1;

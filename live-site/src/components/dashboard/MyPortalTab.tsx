@@ -15,22 +15,26 @@ interface Props {
 const ACTIONS: Record<string, { label: string; section?: DashboardSection; to?: string }[]> = {
   traveler: [
     { label: "Document a trip", to: "/trip/new" },
+    { label: "Write an article", section: "articles" },
     { label: "Offer paid advice", section: "consultancy" },
     { label: "Join a travel group", section: "groups" },
   ],
   travel_blogger: [
     { label: "Open Creator Studio", section: "creator" },
+    { label: "Write an article", section: "articles" },
     { label: "Host a group chat", section: "groups" },
     { label: "Document a trip", to: "/trip/new" },
   ],
   travel_agent: [
     { label: "Share an organised trip", to: "/trip/new" },
     { label: "Get a priority listing", section: "subscription" },
+    { label: "Advertise your agency", section: "advertising" },
     { label: "Set up consultancy", section: "consultancy" },
   ],
   tourism_company: [
     { label: "List a community-based experience", section: "listings" },
     { label: "Share a trip you run", to: "/trip/new" },
+    { label: "Advertise your company", section: "advertising" },
     { label: "Get a priority listing", section: "subscription" },
   ],
 };

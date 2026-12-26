@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, FileText, MessageSquare, Heart, ClipboardList, Image, MapPin, Star, Search,
-  Users, User, DollarSign, Wallet, Crown, Lock, Menu, Moon, Sun, DoorOpen, Megaphone, Building2, LifeBuoy, Ticket, Banknote, Store, Receipt, Link2,
+  Users, User, DollarSign, Wallet, Crown, Lock, Menu, Moon, Sun, DoorOpen, Megaphone, Building2, LifeBuoy, Ticket, Banknote, Store, Receipt, Link2, PenLine, BadgePercent,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -12,7 +12,7 @@ export type DashboardSection =
   | "overview" | "trips" | "bookings" | "quotes" | "links" | "inquiries" | "favorites" | "reviews" | "gallery"
   | "browse" | "community" | "history" | "groups"
   | "profile" | "consultancy" | "wallet" | "subscription" | "security"
-  | "portal" | "creator" | "payouts" | "business" | "listings" | "support";
+  | "portal" | "creator" | "payouts" | "business" | "listings" | "support" | "articles" | "advertising";
 
 type Item = { id: DashboardSection; label: string; icon: LucideIcon; hint: string; to?: string };
 
@@ -26,17 +26,19 @@ export const DASHBOARD_MENU: { title: string; items: Item[] }[] = [
       { id: "payouts", label: "Partner payouts", icon: Banknote, hint: "What you've earned, your bank account and monthly statements" },
       { id: "listings", label: "My listings", icon: Store, hint: "Your projects in the community tourism directory" },
       { id: "business", label: "Business tools", icon: Building2, hint: "Verified badge, marketing and your listings" },
+      { id: "advertising", label: "Advertising", icon: BadgePercent, hint: "Make an ad, pay for it and see how it does" },
     ],
   },
   {
     title: "My travels",
     items: [
       { id: "trips", label: "My trips", icon: FileText, hint: "Trips you've shared or planned with AI" },
+      { id: "articles", label: "My articles", icon: PenLine, hint: "Articles you've written, your drafts and how they do" },
       { id: "bookings", label: "My bookings", icon: Ticket, hint: "Your tickets, stays and tours, kept private" },
       { id: "quotes", label: "Quotes", icon: Receipt, hint: "Quotes you send or receive. Bookings and payments are arranged directly with the agent." },
       { id: "links", label: "Links & WhatsApp", icon: Link2, hint: "Your own affiliate links, and WhatsApp enquiries on the Travel Agent plan" },
       { id: "inquiries", label: "Trip inquiries", icon: MessageSquare, hint: "Questions about your trips" },
-      { id: "favorites", label: "Favourites", icon: Heart, hint: "Trips you've saved" },
+      { id: "favorites", label: "Favourites", icon: Heart, hint: "Trips and articles you've saved" },
       { id: "reviews", label: "Experience reports", icon: ClipboardList, hint: "Report on places you've been" },
       { id: "gallery", label: "Photo gallery", icon: Image, hint: "Your trip photos" },
     ],

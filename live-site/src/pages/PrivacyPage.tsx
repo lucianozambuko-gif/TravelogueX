@@ -41,6 +41,7 @@ const PrivacyPage = () => {
               <li>IP address and approximate location</li>
               <li>Pages visited and time spent on the Platform</li>
               <li>Referring website or source</li>
+              <li>Views and clicks on articles, shared trips and ads. To count each visitor once a day we keep a scrambled code made from your account or IP address, which is deleted within three days.</li>
             </ul>
           </section>
 

@@ -9,6 +9,9 @@ import { TripRouteMap } from "@/components/TravelMap";
 import MapErrorBoundary from "@/components/MapErrorBoundary";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import TripSocialActions from "@/components/TripSocialActions";
+import TripSwitchesCard from "@/components/share/TripSwitchesCard";
+import { SpotlightSlot } from "@/components/ads/AdSlots";
 import TripStarRating from "@/components/TripStarRating";
 import TripInquiryDialog from "@/components/TripInquiryDialog";
 import { useTripById } from "@/hooks/useTrips";
@@ -149,11 +152,21 @@ const TripDetail = () => {
               ))}
             </div>
           )}
+
+          <div className="mt-5">
+            {trip.is_public ? (
+              <TripSocialActions tripId={trip.id} tripTitle={trip.title} size="page" />
+            ) : (
+              <p className="text-sm text-muted-foreground font-body">This trip is private, so only you can see it. Make it public to share it.</p>
+            )}
+          </div>
         </div>
+
+        <SpotlightSlot section="trip" country={trip.countries[0]} />
 
         {/* The owner's own bookings for this trip (private: only the owner sees them) */}
         {isOwnTrip && (
-          <div className="mt-6">
+          <div className="my-6">
             <TripBookingsPanel tripId={trip.id} />
           </div>
         )}
@@ -391,6 +404,14 @@ const TripDetail = () => {
                       {showOrganised ? "Enquire to book" : "Ask About This Trip"}
                     </button>
                   </TripInquiryDialog>
+                </div>
+              )}
+
+              {/* What visitors can do with this trip: the author decides */}
+              {isOwnTrip && trip.is_public && (
+                <div className="bg-card border border-border rounded-lg p-5">
+                  <h3 className="font-display text-sm font-semibold text-foreground mb-4">What visitors can do</h3>
+                  <TripSwitchesCard tripId={trip.id} />
                 </div>
               )}
 

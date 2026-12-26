@@ -3,6 +3,8 @@ import { MapPin, FileText, Calendar, ArrowLeft, MessageSquare, Heart, Languages,
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArticleGrid } from "@/components/articles/ArticleCard";
+import { useArticleSearch } from "@/hooks/useArticles";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import TripCard from "@/components/TripCard";
@@ -289,6 +291,8 @@ const MemberProfile = () => {
               <p className="text-sm text-muted-foreground font-body">No trips documented yet.</p>
             )}
 
+            <MemberArticles memberId={member.id} />
+
             {/* Favorite Trips (only visible to the profile owner) */}
             {isOwnProfile && (
               <div className="mt-8">
@@ -331,6 +335,24 @@ const MemberProfile = () => {
     </div>
   );
 };
+
+/** Published articles by this member. Nothing shows until they have one. */
+function MemberArticles({ memberId }: { memberId: string }) {
+  const { data: articles = [] } = useArticleSearch({ author: memberId, limit: 3 });
+  if (articles.length === 0) return null;
+  const total = Number(articles[0].total);
+  return (
+    <div className="mt-8">
+      <div className="mb-4 flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold text-foreground">Travel articles ({total})</h2>
+        {total > articles.length && (
+          <Link to={`/travel-articles?author=${memberId}`} className="text-sm text-accent hover:underline">See all</Link>
+        )}
+      </div>
+      <ArticleGrid articles={articles} />
+    </div>
+  );
+}
 
 const INITIAL_SHOW = 5;
 

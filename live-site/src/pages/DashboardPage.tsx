@@ -8,7 +8,7 @@ import {
   FileText, User, MessageSquare, Settings, Plus, Star, TrendingUp,
   DollarSign, Users, Shield, Pencil, Package, Sparkles, Trash2,
   Calendar, Search, Image, ClipboardList, Moon, Sun, Globe, Lock, Crown, Award, MapPin, Heart, Wallet,
-  Megaphone, DoorOpen, Ticket, Receipt, Store, Building2, BadgeCheck, Banknote, Link2
+  Megaphone, DoorOpen, Ticket, Receipt, Store, Building2, BadgeCheck, Banknote, Link2, PenLine, BadgePercent, SlidersHorizontal
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,12 @@ import SiteFooter from "@/components/SiteFooter";
 import { addTripStats } from "@/lib/memberStats";
 import type { DbMember } from "@/hooks/useMembers";
 import TripCard from "@/components/TripCard";
+import TripSocialActions from "@/components/TripSocialActions";
+import TripSwitchesCard from "@/components/share/TripSwitchesCard";
+import ConfirmDelete from "@/components/ConfirmDelete";
+import AdvertisingTab from "@/components/dashboard/AdvertisingTab";
+import MyArticlesTab from "@/components/dashboard/MyArticlesTab";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import QuotesTab from "@/components/dashboard/QuotesTab";
 import AgentLinksTab from "@/components/dashboard/AgentLinksTab";
 import PlanStatusCard from "@/components/dashboard/PlanStatusCard";
@@ -84,6 +90,7 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
   const queryClient = useQueryClient();
   const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
   const [aiQuery, setAiQuery] = useState("");
+  const [switchesFor, setSwitchesFor] = useState<{ id: string; title: string } | null>(null);
 
   const visibleAiTrips = useMemo(() => {
     const q = aiQuery.trim().toLowerCase();
@@ -133,6 +140,16 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
 
   return (
     <div className="mt-4 space-y-8">
+      <Dialog open={!!switchesFor} onOpenChange={(o) => !o && setSwitchesFor(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display">What visitors can do</DialogTitle>
+            <DialogDescription>{switchesFor?.title}</DialogDescription>
+          </DialogHeader>
+          {switchesFor && <TripSwitchesCard tripId={switchesFor.id} />}
+        </DialogContent>
+      </Dialog>
+
       {/* User-posted trips */}
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -189,27 +206,27 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
                       <h3 className="font-display text-sm font-semibold text-card-foreground hover:text-accent transition-colors">{trip.title}</h3>
                     </Link>
                     <div className="flex items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 w-7 p-0"
-                        onClick={() => toggleFavorite(trip.id, trip.title)}
-                        aria-label={isFav ? "Remove from favorites" : "Add to favorites"}
-                        title={isFav ? "Remove from favorites" : "Add to favorites"}
-                      >
-                        <Star className={`h-3.5 w-3.5 ${isFav ? "fill-accent text-accent" : "text-muted-foreground"}`} />
-                      </Button>
+                      {/* Public trips have a star in the row below. */}
+                      {!trip.is_public && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          onClick={() => toggleFavorite(trip.id, trip.title)}
+                          aria-label={isFav ? "Remove from favorites" : "Add to favorites"}
+                          title={isFav ? "Remove from favorites" : "Add to favorites"}
+                        >
+                          <Star className={`h-3.5 w-3.5 ${isFav ? "fill-accent text-accent" : "text-muted-foreground"}`} />
+                        </Button>
+                      )}
                       <Badge variant={trip.is_public ? "secondary" : "outline"} className="text-[10px]">
                         {trip.is_public ? "Public" : "Private"}
                       </Badge>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="opacity-0 group-hover:opacity-100 text-destructive h-7 w-7 p-0"
-                        onClick={() => deleteTrip.mutate(trip.id)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      <ConfirmDelete title="Delete this trip?" text={`"${trip.title}" is removed for good, with its likes and comments.`} onConfirm={() => deleteTrip.mutate(trip.id)}>
+                        <Button variant="ghost" size="sm" className="text-destructive h-7 w-7 p-0" aria-label={`Delete ${trip.title}`}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </ConfirmDelete>
                     </div>
                   </div>
                   {trip.countries.length > 0 && (
@@ -224,6 +241,14 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
                     )}
                     <span>{formatDay(trip.created_at)}</span>
                   </div>
+                  {trip.is_public && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                      <TripSocialActions tripId={trip.id} tripTitle={trip.title} />
+                      <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs font-body" onClick={() => setSwitchesFor(trip)}>
+                        <SlidersHorizontal className="h-3.5 w-3.5" /> Likes, comments, sharing
+                      </Button>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -274,9 +299,11 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
                     <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] gap-1 shrink-0"><Sparkles className="h-2.5 w-2.5" /> AI-Built</Badge>
                     <h3 className="font-display text-sm font-semibold text-card-foreground hover:text-accent transition-colors truncate">{trip.title}</h3>
                   </Link>
-                  <Button variant="ghost" size="sm" className="opacity-0 group-hover:opacity-100 text-destructive h-7 w-7 p-0" onClick={() => handleDeleteAiTrip(trip.id)}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  <ConfirmDelete title="Delete this AI plan?" text={`"${trip.title}" is removed for good.`} onConfirm={() => handleDeleteAiTrip(trip.id)}>
+                    <Button variant="ghost" size="sm" className="text-destructive h-7 w-7 p-0" aria-label={`Delete ${trip.title}`}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </ConfirmDelete>
                 </div>
                 {trip.trip_data?.countries && <p className="text-xs text-muted-foreground mb-1">{trip.trip_data.countries.join(", ")}</p>}
                 <div className="flex items-center justify-between gap-2">
@@ -316,7 +343,7 @@ const MyTripsSection = ({ aiTrips, handleDeleteAiTrip, isPaidUser, userId }: { a
 const PORTAL_ACTION_ICONS: Record<string, LucideIcon> = {
   plus: Plus, sparkles: Sparkles, search: Search, dollar: DollarSign, ticket: Ticket, users: Users,
   megaphone: Megaphone, banknote: Banknote, user: User, message: MessageSquare, receipt: Receipt,
-  crown: Crown, store: Store, building: Building2, badge: BadgeCheck, link: Link2,
+  crown: Crown, store: Store, building: Building2, badge: BadgeCheck, link: Link2, pen: PenLine, ad: BadgePercent,
 };
 
 const DashboardPage = () => {
@@ -837,6 +864,8 @@ const DashboardPage = () => {
             )}
             {section === "payouts" && <CreatorPayoutsTab memberId={member.id} />}
             {section === "trips" && <MyTripsSection aiTrips={aiTrips} handleDeleteAiTrip={handleDeleteAiTrip} isPaidUser={isPaidUser} userId={user?.id} />}
+            {section === "articles" && <MyArticlesTab />}
+            {section === "advertising" && <AdvertisingTab memberId={member.id} />}
             {section === "bookings" && <MyBookingsTab />}
             {section === "quotes" && <QuotesTab memberId={member.id} />}
             {section === "links" && <AgentLinksTab memberId={member.id} />}

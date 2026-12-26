@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, Building2, Home, LifeBuoy, Megaphone, Star, Store } from "lucide-react";
+import { BadgeCheck, BadgePercent, Building2, Home, LifeBuoy, Megaphone, Star, Store } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -110,6 +110,9 @@ const BusinessTab = ({ goTo }: Props) => {
             title="Your listings"
             text="Free for every member. Add up to 10 projects; our team checks each one before it goes live."
           />
+        </button>
+        <button type="button" onClick={() => goTo("advertising")} className="text-left">
+          <Row icon={BadgePercent} title="Advertising" text="Run a labelled ad on the home page, Local Tourism or articles. Paid separately, for as long as you choose." />
         </button>
         <Row icon={LifeBuoy} title="Priority support" text="Your questions go to the top of our queue." done={paidBusiness} />
       </div>

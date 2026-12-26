@@ -12,6 +12,9 @@ import {
 } from "../_shared/membershipPricing.ts";
 import { fetchEurRates, sessionZarPrice } from "../_shared/consultancyPayment.ts";
 
+/** Advertising orders, priced and settled by the database (create_ad_order, settle_ad_order). */
+const AD_PAYMENT_TYPE = "ad";
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isUuid = (value: unknown): value is string => typeof value === "string" && UUID_RE.test(value);
 
@@ -73,6 +76,7 @@ Deno.serve(async (req: Request) => {
       consultancySessionId,
       returnUrl,
       cancelUrl,
+      ad,
     } = await req.json();
 
     // Try to read settings from database first, fall back to env vars
@@ -94,6 +98,13 @@ Deno.serve(async (req: Request) => {
     const passphrase = settingsMap.passphrase || Deno.env.get("PAYFAST_PASSPHRASE") || "";
     const mode = settingsMap.mode || "sandbox";
 
+    if (!merchantId || !merchantKey) {
+      return new Response(
+        JSON.stringify({ error: "Card payments aren't switched on yet. Please contact support from your dashboard." }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     const paymentUrl = mode === "production" ? PAYFAST_LIVE_URL : PAYFAST_SANDBOX_URL;
     const notifyUrl = `${supabaseUrl}/functions/v1/payfast-itn`;
     const paymentId = crypto.randomUUID();
@@ -102,9 +113,9 @@ Deno.serve(async (req: Request) => {
     // subscription_packages table, never from the amount the browser sends.
     // The expected amount is saved with the payment so payfast-itn can refuse
     // to activate anything PayFast settled for less.
-    // TravelogueX only takes payment for its own plans and priority slots.
-    // Members never pay each other here, and nothing else is charged (19 Dec 2026).
-    if (paymentType !== AGENT_PAYMENT_TYPE && !isMembershipPaymentType(paymentType) && paymentType !== "consultancy_session") {
+    // TravelogueX only takes payment for its own products: plans, priority slots
+    // and ads. Members never pay each other here (19 Dec 2026).
+    if (paymentType !== AD_PAYMENT_TYPE && paymentType !== AGENT_PAYMENT_TYPE && !isMembershipPaymentType(paymentType) && paymentType !== "consultancy_session") {
       return new Response(
         JSON.stringify({ error: "TravelogueX only takes payment for its own plans. Members arrange any other payment directly." }),
         { status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -113,7 +124,33 @@ Deno.serve(async (req: Request) => {
 
     let chargeAmount = Number(amount);
     let expectedAmount: number | null = null;
-    if (paymentType === AGENT_PAYMENT_TYPE) {
+    // Ads: the database prices the order, checks the ad is approved and has a free
+    // place, and keeps the order in ad_orders. The payer comes from the sign-in
+    // token, not from the request body.
+    let adOrder: { item_name: string; member_id: string; user_id: string } | null = null;
+    if (paymentType === AD_PAYMENT_TYPE) {
+      const jsonError = (message: string, status: number) =>
+        new Response(JSON.stringify({ error: message }), {
+          status,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+      const { data: authData, error: authErr } = await supabase.auth.getUser(token);
+      if (authErr || !authData?.user) return jsonError("Please sign in to pay for the ad.", 401);
+      if (!isUuid(ad?.id)) return jsonError("Missing ad.", 400);
+      const { data: rows, error: orderErr } = await supabase.rpc("create_ad_order", {
+        _payment: paymentId,
+        _ad: ad.id,
+        _user: authData.user.id,
+        _model: String(ad.model ?? ""),
+        _weeks: Math.trunc(Number(ad.weeks)) || 0,
+        _clicks: Math.trunc(Number(ad.clicks)) || 0,
+      });
+      const order = rows?.[0];
+      if (orderErr || !order) return jsonError(orderErr?.message ?? "Could not start the payment. Please try again.", 400);
+      adOrder = { item_name: order.item_name, member_id: order.member_id, user_id: authData.user.id };
+      chargeAmount = Number(order.amount);
+    } else if (paymentType === AGENT_PAYMENT_TYPE) {
       // Monthly Travel Agent plan: only for members with the Travel Agent
       // portal, priced from its own row (ZAR or EUR), one month per payment.
       const jsonError = (message: string, status: number) =>
@@ -173,8 +210,8 @@ Deno.serve(async (req: Request) => {
       chargeAmount = expectedAmount;
     }
 
-    const itemNameOut = itemName || "Subscription";
-    const memberIdOut = memberId;
+    const itemNameOut = adOrder?.item_name ?? (itemName || "Subscription");
+    const memberIdOut = adOrder?.member_id ?? memberId;
     // Consultancy sessions: the signed-in client pays the session's booked
     // rate, converted to ZAR here. The amount from the browser is ignored and
     // the expected amount is saved so payfast-itn can refuse an underpayment.
@@ -222,7 +259,7 @@ Deno.serve(async (req: Request) => {
     let needsIntent = expectedAmount !== null || sessionIntent;
     if (paymentType === "consultancy_session" && consultancySessionId) {
       customStr4 = JSON.stringify({ kind: "consultancy", id: consultancySessionId });
-    } else if (slots) {
+    } else if (slots && !adOrder) {
       // PayFast caps custom_str fields at 255 characters. Small slot lists
       // ride along in custom_str4; larger ones (Business plan: 3 slots) are
       // kept in payment_intents and read back by payfast-itn.
@@ -262,7 +299,7 @@ Deno.serve(async (req: Request) => {
       amount: chargeAmount.toFixed(2),
       item_name: itemNameOut,
       custom_str1: paymentType,
-      custom_str2: userId,
+      custom_str2: adOrder?.user_id ?? userId,
       custom_str3: memberIdOut,
       custom_str4: customStr4,
     };
@@ -283,7 +320,7 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     console.error("PayFast payment error:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: error instanceof Error ? error.message : "Payment could not be started" }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
     );
   }

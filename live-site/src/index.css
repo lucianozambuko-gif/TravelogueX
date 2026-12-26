@@ -159,3 +159,17 @@
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
   background: transparent !important;
 }
+
+/* Partner ads: perforated stamp edge and postmark. */
+.tx-stamp {
+  -webkit-mask: linear-gradient(#000 0 0) content-box, radial-gradient(circle 3.5px, #0000 96%, #000) -5px -5px / 10px 10px round;
+  mask: linear-gradient(#000 0 0) content-box, radial-gradient(circle 3.5px, #0000 96%, #000) -5px -5px / 10px 10px round;
+}
+/* Whole multiples of the 10px hole pattern, so all four edges match. */
+.tx-stamp-size { height: 110px; width: 90px; }
+.tx-stamp-mini { height: 60px; width: 50px; }
+.tx-postmark { background: repeating-linear-gradient(180deg, transparent 0 5px, hsl(var(--gold-dark) / 0.6) 5px 6px); }
+.tx-stamp-btn { transition: transform 300ms ease; }
+@keyframes tx-wiggle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(3deg); } }
+.tx-stamp-btn:hover, .tx-stamp-btn:focus-visible { animation: tx-wiggle 600ms ease; }
+@media (prefers-reduced-motion: reduce) { .tx-stamp-btn:hover, .tx-stamp-btn:focus-visible { animation: none; } }

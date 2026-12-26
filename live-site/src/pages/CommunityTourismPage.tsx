@@ -10,6 +10,7 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
+import { PostcardSlot, StampSlot, TakeoverSlot } from "@/components/ads/AdSlots";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
@@ -108,6 +109,7 @@ const CommunityTourismPage = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
+      <StampSlot section="community-tourism" country={country === "all" ? undefined : country} />
 
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-br from-primary/10 via-muted to-accent/10">
@@ -326,6 +328,7 @@ const CommunityTourismPage = () => {
           </section>
         )}
 
+        <TakeoverSlot section="community-tourism" country={country === "all" ? undefined : country} />
         {premium.length > 0 && (
           <TierBand
             title="Top picks"
@@ -335,6 +338,7 @@ const CommunityTourismPage = () => {
             gold
           />
         )}
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><PostcardSlot section="community-tourism" country={country === "all" ? undefined : country} /></div>
         {featured.length > 0 && (
           <TierBand title="Featured" icon={<Star className="h-4 w-4 text-accent" />} items={featured} companies={companies} />
         )}

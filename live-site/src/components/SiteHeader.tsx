@@ -65,10 +65,12 @@ const SiteHeader = () => {
       .toUpperCase() ?? "";
 
   const navLinks = [
+    { label: "Discover", href: "/discover" },
     { label: "Search Trips", href: "/search" },
     { label: "AI Trip Builder", href: "/ai-trip-builder" },
     { label: "Members", href: "/directory" },
     { label: "Local Tourism", href: "/community-tourism" },
+    { label: "Articles", href: "/travel-articles" },
     { label: "Portals", href: "/portals" },
     { label: "Leaderboard", href: "/leaderboard" },
     { label: "Dashboard", href: "/dashboard" },
@@ -199,6 +201,13 @@ const SiteHeader = () => {
                 >
                   About TravelogueX
                 </Link>
+                <Link
+                  to="/advertise"
+                  onClick={() => setMobileOpen(false)}
+                  className="px-4 py-2 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Advertise with us
+                </Link>
               </nav>
 
               <div className="mt-auto border-t border-border p-4 space-y-2">
@@ -239,7 +248,7 @@ const SiteHeader = () => {
             <Link
               key={link.href}
               to={link.href}
-              className={`px-3 py-2 text-sm font-medium rounded-md transition-colors flex items-center gap-1.5 relative ${
+              className={`whitespace-nowrap px-2 py-2 text-[13px] xl:px-3 xl:text-sm font-medium rounded-md transition-colors flex items-center gap-1.5 relative ${
                 link.href === "/admin"
                   ? location.pathname === link.href
                     ? "text-accent bg-accent/10 border border-accent/30"

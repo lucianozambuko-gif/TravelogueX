@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SpotlightSlot, StampSlot } from "@/components/ads/AdSlots";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import QuickTripModal from "@/components/QuickTripModal";
@@ -681,6 +682,8 @@ const Index = () => {
         </div>
       </section>
 
+      <StampSlot section="home" />
+
       {/* Featured trips */}
       <section className="py-14">
         <div className="container">
@@ -776,6 +779,8 @@ const Index = () => {
           </Link>
         </div>
       </section>
+
+      <div className="container"><SpotlightSlot section="home" /></div>
 
       {/* AI Trip Builder CTA */}
       <section className="hidden md:block py-14 bg-secondary text-secondary-foreground border-y border-border">

@@ -14,6 +14,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { TRIP_CLASSIFICATIONS } from "@/lib/mockData";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { goToPayfast } from "@/lib/payfastCheckout";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
 import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
@@ -351,37 +352,16 @@ const SubscriptionPage = () => {
       // converted to rand at live rates. For plans and priority slots this is
       // only a hint: payfast-payment prices them itself from the database.
       const zarAmount = Number(toZar(amount, amountCurrency).toFixed(2));
-      const { data, error } = await supabase.functions.invoke("payfast-payment", {
-        body: {
-          paymentType,
-          amount: zarAmount,
-          itemName,
-          userId: user.id,
-          memberId: memberData.id,
-          slots: paymentSlots || null,
-          returnUrl: `${currentUrl}/subscription?payment=success&type=${paymentType}`,
-          cancelUrl: `${currentUrl}/subscription?payment=cancelled`,
-        },
+      await goToPayfast({
+        paymentType,
+        amount: zarAmount,
+        itemName,
+        userId: user.id,
+        memberId: memberData.id,
+        slots: paymentSlots || null,
+        returnUrl: `${currentUrl}/subscription?payment=success&type=${paymentType}`,
+        cancelUrl: `${currentUrl}/subscription?payment=cancelled`,
       });
-
-      if (error) throw error;
-
-      // Create a hidden form and submit to PayFast
-      const form = document.createElement("form");
-      form.method = "POST";
-      form.action = data.paymentUrl;
-      form.target = "_self";
-
-      Object.entries(data.paymentData).forEach(([key, value]) => {
-        const input = document.createElement("input");
-        input.type = "hidden";
-        input.name = key;
-        input.value = value as string;
-        form.appendChild(input);
-      });
-
-      document.body.appendChild(form);
-      form.submit();
     } catch (error: any) {
       console.error("Payment error:", error);
       toast({ title: "Payment error", description: error.message || "Failed to initiate payment.", variant: "destructive" });

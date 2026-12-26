@@ -4,7 +4,7 @@ import type { ProfileCategory } from "@/lib/profileCategories";
 
 /**
  * The four TravelogueX portals. A member's portal is their profile category
- * (members.profile_category), chosen at sign-up and changeable in the dashboard.
+ * (members.profile_category), chosen at sign-up and fixed from then on.
  */
 export interface Portal {
   id: ProfileCategory;
@@ -29,6 +29,7 @@ export const PORTALS: Portal[] = [
     gets: [
       "Document every trip: route, costs, photos and places",
       "Plan new trips with the AI Trip Builder",
+      "Write travel articles about places you know",
       "Ask questions and join community travel groups",
       "Find authentic, community-based experiences",
       "List stays, tours and offers in the community tourism directory, free",
@@ -50,6 +51,7 @@ export const PORTALS: Portal[] = [
     gets: [
       "Creator Studio: profile photo, your social platforms and follower counts on your public profile",
       "Your own referral code and ready-made booking links (flights, transfers, tours, tickets, eSIMs)",
+      "Publish travel articles under your own name, linked to your profile",
       "Host community group chats for your followers",
       "Live stats: clicks, members you've brought in, earnings",
       "List stays, tours and offers in the community tourism directory, free",
@@ -74,6 +76,7 @@ export const PORTALS: Portal[] = [
       "Priority listing to appear at the top of search results",
       "Direct enquiries and private messaging with travellers",
       "Send written quotes; you and your client arrange booking and payment directly",
+      "Advertise your agency on the home page, trip pages and articles",
       "Use your own affiliate booking links on your profile and quotes",
       "List stays, tours and offers in the community tourism directory, free",
       "Start free on Starter (3 quotes a month, 3 booking links), or go unlimited on the monthly Travel Agent plan",
@@ -97,6 +100,7 @@ export const PORTALS: Portal[] = [
       "A company page with your stays, tours and photos",
       "Priced stays, tours and offers, with the dates you're already full",
       "Enquiries with travellers' dates and group size, answered in Messages",
+      "Advertise on the home page, Local Tourism and articles",
       "Priority listing in your countries and specialisations",
     ],
     earns: [

@@ -1,0 +1,267 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Bold, Crown, Heading2, Italic, Link2, List, Loader2 } from "lucide-react";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { TouchSelect } from "@/components/TouchPicker";
+import PictureField from "@/components/ads/PictureField";
+import ArticleBody from "@/components/articles/ArticleBody";
+import SwitchRow from "@/components/share/SwitchRow";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
+import { useArticle, useArticleCategories, useArticleText } from "@/hooks/useArticles";
+import { useMyMember } from "@/hooks/useConnections";
+import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
+import { supabase } from "@/integrations/supabase/client";
+import { articlePhotoUrl, countWords, MAX_WORDS, MIN_WORDS } from "@/lib/articles";
+import { COUNTRIES_LIST } from "@/lib/countries";
+import { resizePhoto } from "@/lib/resizePhoto";
+import { errorText, rpc } from "@/lib/rpc";
+
+export interface ArticleDraft {
+  title: string;
+  body: string;
+  destination: string;
+  country: string;
+  category: string;
+  tags: string;
+  cover: string | null;
+  likes: boolean;
+  comments: boolean;
+  sharing: boolean;
+}
+
+const EMPTY: ArticleDraft = {
+  title: "", body: "", destination: "", country: "", category: "", tags: "", cover: null, likes: false, comments: false, sharing: false,
+};
+
+/** What still has to be added before an article can be published. */
+export function missingToPublish(d: ArticleDraft): string[] {
+  const words = countWords(d.body);
+  const missing: string[] = [];
+  if (d.title.trim().length < 5) missing.push("a title");
+  if (!d.destination.trim()) missing.push("the place");
+  if (!d.country) missing.push("the country");
+  if (!d.category) missing.push("a category");
+  if (!d.cover) missing.push("a photo");
+  if (words < MIN_WORDS) missing.push(`at least ${MIN_WORDS} words`);
+  if (words > MAX_WORDS) missing.push(`fewer words (at most ${MAX_WORDS.toLocaleString("en-ZA")})`);
+  return missing;
+}
+
+const TOOLS = [
+  { icon: Bold, label: "Bold", before: "**", after: "**", sample: "bold text" },
+  { icon: Italic, label: "Italic", before: "*", after: "*", sample: "slanted text" },
+  { icon: Heading2, label: "Heading", before: "\n\n## ", after: "\n\n", sample: "Heading" },
+  { icon: List, label: "List", before: "\n\n- ", after: "\n", sample: "First point" },
+  { icon: Link2, label: "Link", before: "[", after: "](https://)", sample: "link text" },
+];
+
+/** /travel-articles/write and /travel-articles/write?id=… */
+const ArticleEditorPage = () => {
+  const [params, setParams] = useSearchParams();
+  const id = params.get("id");
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  const { data: me, isLoading: meLoading } = useMyMember();
+  const { isPaid, loading: planLoading } = useIsViewerPaid();
+  const { data: categories = [] } = useArticleCategories();
+  const { data: article, isLoading: articleLoading } = useArticle("id", id);
+  const text = useArticleText(article?.id, isPaid);
+  const [draft, setDraft] = useState<ArticleDraft>(EMPTY);
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [saving, setSaving] = useState<"draft" | "publish" | null>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+
+  const set = (patch: Partial<ArticleDraft>) => { setDraft((d) => ({ ...d, ...patch })); setDirty(true); };
+
+  // Fill the form once, when an existing article and its text have arrived.
+  useEffect(() => {
+    if (!article || !text.data || loadedId === article.id) return;
+    setDraft({
+      title: article.title, body: text.data.content, destination: article.destination, country: article.country,
+      category: article.category_id ?? "", tags: article.tags.join(", "), cover: article.cover_path,
+      likes: article.allow_likes, comments: article.allow_comments, sharing: article.allow_sharing,
+    });
+    setLoadedId(article.id);
+    setDirty(false);
+  }, [article, text.data, loadedId]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const format = (tool: (typeof TOOLS)[number]) => {
+    const el = area.current!;
+    const { selectionStart: a, selectionEnd: b, value } = el;
+    const chosen = value.slice(a, b) || tool.sample;
+    set({ body: value.slice(0, a) + tool.before + chosen + tool.after + value.slice(b) });
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(a + tool.before.length, a + tool.before.length + chosen.length);
+    });
+  };
+
+  const upload = async (file: File) => {
+    const blob = await resizePhoto(file, 1600);
+    const path = `${user!.id}/${crypto.randomUUID()}.jpg`;
+    const { error } = await supabase.storage.from("article-photos").upload(path, blob, { contentType: "image/jpeg" });
+    if (error) throw error;
+    set({ cover: path });
+  };
+
+  const save = async (publish: boolean) => {
+    setSaving(publish ? "publish" : "draft");
+    try {
+      const rows = await rpc<{ id: string; slug: string; status: string }[]>("save_article", {
+        _id: id, _title: draft.title, _body: draft.body, _destination: draft.destination, _country: draft.country,
+        _category: draft.category || null, _tags: draft.tags.split(",").map((t) => t.trim()).filter(Boolean), _cover: draft.cover,
+        _likes: draft.likes, _comments: draft.comments, _sharing: draft.sharing, _publish: publish,
+      });
+      setDirty(false);
+      const saved = rows[0];
+      setLoadedId(saved.id);
+      await qc.invalidateQueries({ queryKey: ["articles"] });
+      if (saved.status === "published") {
+        toast({ title: article?.status === "published" ? "Changes published" : "Your article is live" });
+        navigate(`/travel-articles/${saved.slug}`);
+      } else {
+        toast({ title: "Draft saved", description: "Only you can see it. Find it under My articles in your dashboard." });
+        if (!id) setParams({ id: saved.id }, { replace: true });
+      }
+    } catch (e) {
+      toast({ title: "The article wasn't saved", description: errorText(e), variant: "destructive" });
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const page = (content: React.ReactNode) => (
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main className="container max-w-3xl flex-1 py-8">
+        <Link to="/dashboard?section=articles" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-accent">
+          <ArrowLeft className="h-3.5 w-3.5" /> My articles
+        </Link>
+        {content}
+      </main>
+      <SiteFooter />
+    </div>
+  );
+  const notice = (title: string, body: string, to: string, action: string) => page(
+    <div className="rounded-lg border border-border bg-card p-8 text-center">
+      <Crown className="mx-auto h-6 w-6 text-accent" />
+      <h1 className="mt-3 font-display text-2xl font-bold">{title}</h1>
+      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{body}</p>
+      <Button asChild className="mt-5 bg-accent text-accent-foreground hover:bg-gold-dark"><Link to={to}>{action}</Link></Button>
+    </div>,
+  );
+
+  // Once the form is filled, saving a draft must not swap it for a loading screen.
+  const filled = !!id && loadedId === id;
+  if (meLoading || planLoading || (id && !filled && (articleLoading || (article && !text.data && text.isLoading)))) {
+    return page(<div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>);
+  }
+  if (!me) return notice("Finish your profile first", "Your name and photo show next to everything you write.", "/complete-profile", "Complete my profile");
+  if (!isPaid) return notice("Writing comes with every plan", "Choose a plan to write articles and read every article in full. New members can write during their free week.", "/subscription", "See the plans");
+  if (id && !filled && (!article || article.author_id !== me.id || !text.data)) {
+    return notice("This article can't be opened", "It may have been deleted, or it belongs to another member.", "/dashboard?section=articles", "Go to my articles");
+  }
+
+  const words = countWords(draft.body);
+  const missing = missingToPublish(draft);
+  const live = article?.status === "published";
+
+  return page(
+    <div className="space-y-6">
+      <h1 className="font-display text-3xl font-bold">{id ? "Edit your article" : "Write an article"}</h1>
+      <div>
+        <Label htmlFor="article-title">Title</Label>
+        <Input id="article-title" maxLength={140} value={draft.title} onChange={(e) => set({ title: e.target.value })} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="article-place">Place</Label>
+          <Input id="article-place" maxLength={80} placeholder="A city, region or island" value={draft.destination} onChange={(e) => set({ destination: e.target.value })} />
+        </div>
+        <div>
+          <Label>Country</Label>
+          <TouchSelect
+            options={COUNTRIES_LIST.map((c) => ({ value: c, label: c }))} value={draft.country} onChange={(country) => set({ country })}
+            title="Choose a country" placeholder="Choose a country" searchPlaceholder="Search countries…"
+          />
+        </div>
+        <div>
+          <Label htmlFor="article-category">Category</Label>
+          <Select value={draft.category} onValueChange={(category) => set({ category })}>
+            <SelectTrigger id="article-category"><SelectValue placeholder="Choose a category" /></SelectTrigger>
+            <SelectContent>
+              {categories.filter((c) => c.active || c.id === draft.category).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label htmlFor="article-tags">Keywords (optional)</Label>
+          <Input id="article-tags" placeholder="hiking, seafood, family" value={draft.tags} onChange={(e) => set({ tags: e.target.value })} />
+        </div>
+      </div>
+      <PictureField label="Photo" hint="Shown at the top and wherever the article is shared. Use your own photo." url={articlePhotoUrl(draft.cover)} onPick={upload} />
+      <div>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <Label htmlFor="article-body">Text</Label>
+          <div className="flex gap-1">
+            {!preview && TOOLS.map((t) => (
+              <Button key={t.label} type="button" variant="ghost" size="icon" className="h-9 w-9" onClick={() => format(t)} aria-label={t.label} title={t.label}>
+                <t.icon className="h-4 w-4" />
+              </Button>
+            ))}
+            <Button type="button" variant="outline" size="sm" onClick={() => setPreview(!preview)}>{preview ? "Keep writing" : "Preview"}</Button>
+          </div>
+        </div>
+        {preview ? (
+          <div className="min-h-64 rounded-md border border-border p-5">
+            {draft.body.trim() ? <ArticleBody text={draft.body} /> : <p className="text-sm text-muted-foreground">Nothing written yet.</p>}
+          </div>
+        ) : (
+          <Textarea id="article-body" ref={area} rows={18} maxLength={40000} value={draft.body} onChange={(e) => set({ body: e.target.value })} className="text-base leading-7" />
+        )}
+        <p className={`mt-1 text-xs ${words > MAX_WORDS ? "text-red-400" : "text-muted-foreground"}`}>
+          {words.toLocaleString("en-ZA")} of at most {MAX_WORDS.toLocaleString("en-ZA")} words. Leave an empty line between paragraphs.
+        </p>
+      </div>
+      <fieldset className="space-y-4 rounded-lg border border-border bg-card p-5">
+        <legend className="px-1 text-sm font-semibold">What readers can do</legend>
+        <SwitchRow label="Likes" hint="Members can like this article." checked={draft.likes} onChange={(likes) => set({ likes })} />
+        <SwitchRow label="Comments" hint="Members can comment. You can delete any comment." checked={draft.comments} onChange={(comments) => set({ comments })} />
+        <SwitchRow label="Sharing" hint="Shows a Share button for WhatsApp, Facebook and more." checked={draft.sharing} onChange={(sharing) => set({ sharing })} />
+      </fieldset>
+      <div className="border-t border-border pt-5">
+        {missing.length > 0 && <p className="mb-3 text-sm text-muted-foreground">Still needed before you can publish: {missing.join(", ")}.</p>}
+        <div className="flex flex-wrap gap-3">
+          <Button onClick={() => save(true)} disabled={!!saving || missing.length > 0} className="bg-accent text-accent-foreground hover:bg-gold-dark">
+            {saving === "publish" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} {live ? "Publish changes" : "Publish"}
+          </Button>
+          {!live && (
+            <Button variant="outline" onClick={() => save(false)} disabled={!!saving}>
+              {saving === "draft" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Save as draft
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>,
+  );
+};
+
+export default ArticleEditorPage;
