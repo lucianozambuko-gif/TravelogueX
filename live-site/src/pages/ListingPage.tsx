@@ -14,6 +14,7 @@ import {
   Phone,
   Tag,
   Users,
+  UtensilsCrossed,
 } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -25,7 +26,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { useCompanyPageLinks } from "@/hooks/useCompanyPages";
 import { useListing, useListingBusyDates } from "@/hooks/useListing";
-import { categoryLabel, formatListingPriceForVisitor, isStayCategory, offerIsLive } from "@/lib/companyListings";
+import { categoryLabel, dietaryLabel, directoryFor, formatListingPriceForVisitor, isFoodCategory, isStayCategory, offerIsLive } from "@/lib/companyListings";
 import { companyPagePath } from "@/lib/companyPages";
 import { formatBusyRange, formatIsoDay } from "@/lib/listingEnquiries";
 import { countryName } from "@/lib/listingCountry";
@@ -83,6 +84,8 @@ const ListingPage = () => {
   }
 
   const stay = isStayCategory(listing.category);
+  const food = isFoodCategory(listing.category);
+  const directory = directoryFor(listing.category);
   const isLive = listing.status === "published";
   const isOwner = !!user && listing.ownerId === user.id;
   const country = countryName(listing.country);
@@ -99,10 +102,10 @@ const ListingPage = () => {
       <SiteHeader />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 font-body sm:px-6">
         <Link
-          to={stay ? "/accommodation" : "/community-tourism"}
+          to={directory.path}
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" /> {stay ? "All stays" : "Community tourism"}
+          <ArrowLeft className="h-4 w-4" /> {directory.label}
         </Link>
 
         {!isLive && isOwner && (
@@ -166,9 +169,19 @@ const ListingPage = () => {
               {listing.durationLabel && (
                 <Badge variant="outline" className="gap-1"><Clock className="h-3 w-3" /> {listing.durationLabel}</Badge>
               )}
+              {food && listing.cuisine && (
+                <Badge variant="outline" className="gap-1"><UtensilsCrossed className="h-3 w-3" /> {listing.cuisine}</Badge>
+              )}
+              {food && listing.dietary.map((d) => <Badge key={d} variant="secondary">{dietaryLabel(d)}</Badge>)}
             </div>
 
             <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-foreground/90">{listing.description}</p>
+
+            {food && listing.dietary.length > 0 && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                The host told us which diets they cater for. If you have an allergy, check with them before you eat.
+              </p>
+            )}
 
             {listing.inclusions.length > 0 && (
               <section className="mt-6">

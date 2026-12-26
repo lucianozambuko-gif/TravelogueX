@@ -28,12 +28,15 @@ const ACTIONS: Record<string, { label: string; section?: DashboardSection; to?: 
   travel_agent: [
     { label: "Share an organised trip", to: "/trip/new" },
     { label: "Get a priority listing", section: "subscription" },
+    { label: "Find community partners", section: "partnerships" },
     { label: "Advertise your agency", section: "advertising" },
     { label: "Set up consultancy", section: "consultancy" },
   ],
   tourism_company: [
     { label: "List a community-based experience", section: "listings" },
     { label: "Share a trip you run", to: "/trip/new" },
+    { label: "Find community partners", section: "partnerships" },
+    { label: "List your food business", section: "listings" },
     { label: "Advertise your company", section: "advertising" },
     { label: "Get a priority listing", section: "subscription" },
   ],

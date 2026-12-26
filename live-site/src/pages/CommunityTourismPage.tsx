@@ -21,14 +21,16 @@ import { useCbtListings, tierRank, type CBTListing, type Tier } from "@/hooks/us
 import { regionForCountryName } from "@/lib/countryRegions";
 import ListingCard from "@/components/community/ListingCard";
 import { useCompanyPageLinks, type CompanyLink } from "@/hooks/useCompanyPages";
-import { categoryLabel } from "@/lib/companyListings";
+import { categoryLabel, inCommunityDirectory } from "@/lib/companyListings";
 
 type TierFilter = "all" | Tier;
 
 const NO_COMPANIES: Record<string, CompanyLink> = {};
 
 const CommunityTourismPage = () => {
-  const { listings, loading } = useCbtListings();
+  const { listings: all, loading } = useCbtListings();
+  // Restaurants, wineries and other food businesses have their own pages under Food tourism.
+  const listings = useMemo(() => all.filter((l) => inCommunityDirectory(l.category)), [all]);
   const { data: companyLinks } = useCompanyPageLinks();
   const companies = companyLinks ?? NO_COMPANIES;
   const [q, setQ] = useState("");
@@ -316,6 +318,10 @@ const CommunityTourismPage = () => {
               Browse accommodation
             </span>
           </Link>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Looking for restaurants, markets, wineries or cooking classes? See{" "}
+            <Link to="/food-tourism" className="font-semibold text-accent hover:underline">Food tourism</Link>.
+          </p>
         </section>
 
         {loading && (

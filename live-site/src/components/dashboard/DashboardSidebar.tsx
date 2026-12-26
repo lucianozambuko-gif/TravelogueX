@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, FileText, MessageSquare, Heart, ClipboardList, Image, MapPin, Star, Search,
-  Users, User, DollarSign, Wallet, Crown, Lock, Menu, Moon, Sun, DoorOpen, Megaphone, Building2, LifeBuoy, Ticket, Banknote, Store, Receipt, Link2, PenLine, BadgePercent,
+  Users, User, DollarSign, Wallet, Crown, Lock, Menu, Moon, Sun, DoorOpen, Megaphone, Building2, LifeBuoy, Ticket, Banknote, Store, Receipt, Link2, PenLine, BadgePercent, Handshake,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -12,7 +12,7 @@ export type DashboardSection =
   | "overview" | "trips" | "bookings" | "quotes" | "links" | "inquiries" | "favorites" | "reviews" | "gallery"
   | "browse" | "community" | "history" | "groups"
   | "profile" | "consultancy" | "wallet" | "subscription" | "security"
-  | "portal" | "creator" | "payouts" | "business" | "listings" | "support" | "articles" | "advertising";
+  | "portal" | "creator" | "payouts" | "business" | "listings" | "support" | "articles" | "advertising" | "partnerships";
 
 type Item = { id: DashboardSection; label: string; icon: LucideIcon; hint: string; to?: string };
 
@@ -24,9 +24,10 @@ export const DASHBOARD_MENU: { title: string; items: Item[] }[] = [
       { id: "portal", label: "My portal", icon: DoorOpen, hint: "What your portal gives you and how you earn" },
       { id: "creator", label: "Creator Studio", icon: Megaphone, hint: "Your links, followers, tier and earnings" },
       { id: "payouts", label: "Partner payouts", icon: Banknote, hint: "What you've earned, your bank account and monthly statements" },
-      { id: "listings", label: "My listings", icon: Store, hint: "Your projects in the community tourism directory" },
+      { id: "listings", label: "My listings", icon: Store, hint: "Your stays, tours, restaurants and food experiences" },
       { id: "business", label: "Business tools", icon: Building2, hint: "Verified badge, marketing and your listings" },
       { id: "advertising", label: "Advertising", icon: BadgePercent, hint: "Make an ad, pay for it and see how it does" },
+      { id: "partnerships", label: "Partnerships", icon: Handshake, hint: "Offers and agreements between community enterprises and companies" },
     ],
   },
   {

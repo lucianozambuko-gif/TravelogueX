@@ -30,6 +30,10 @@ import PartnerTermsPage from "./pages/PartnerTermsPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import AccommodationPage from "./pages/AccommodationPage";
 import CommunityTourismPage from "./pages/CommunityTourismPage";
+import FoodTourismPage from "./pages/FoodTourismPage";
+import RestaurantsPage from "./pages/RestaurantsPage";
+import FoodExperiencesPage from "./pages/FoodExperiencesPage";
+import FoodPartnersPage from "./pages/FoodPartnersPage";
 import CompanyPage from "./pages/CompanyPage";
 import ListingPage from "./pages/ListingPage";
 import PortalsPage from "./pages/PortalsPage";
@@ -50,6 +54,7 @@ import HelpAssistant from "./components/HelpAssistant";
 import InstallPrompt from "./components/InstallPrompt";
 import AppErrorBoundary from "./components/AppErrorBoundary";
 import ReferralCapture from "./components/ReferralCapture";
+import { companionRoutes } from "./companion/routes";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -96,6 +101,10 @@ const App = () => (
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/accommodation" element={<AccommodationPage />} />
               <Route path="/community-tourism" element={<CommunityTourismPage />} />
+              <Route path="/food-tourism" element={<FoodTourismPage />} />
+              <Route path="/restaurants" element={<RestaurantsPage />} />
+              <Route path="/food-experiences" element={<FoodExperiencesPage />} />
+              <Route path="/food-partners" element={<FoodPartnersPage />} />
               <Route path="/company/:slug" element={<CompanyPage />} />
               <Route path="/listing/:id" element={<ListingPage />} />
               <Route path="/login" element={<LoginPage />} />
@@ -114,6 +123,7 @@ const App = () => (
               <Route path="/ai-trip/:id" element={<ProtectedRoute><AITripDetail /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
               <Route path="/complete-profile" element={<ProtectedRoute><CompleteProfile /></ProtectedRoute>} />
+              {companionRoutes}
               <Route path="*" element={<NotFoundRoute />} />
             </Routes>
             <ReferralCapture />

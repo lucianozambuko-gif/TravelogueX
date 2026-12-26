@@ -1,8 +1,12 @@
-// Company listings in the community tourism directory: shared labels and checks.
-// The database enforces the same rules (migration 20261212100000_company_listings).
+// Company listings in the community tourism directory and the food pages: shared labels and checks.
+// The database enforces the same rules (migrations 20261212100000_company_listings and 20261226131000_food_tourism).
 
 export type ListingStatus = "draft" | "pending" | "changes_requested" | "published" | "archived";
-export type ListingCategory = "homestay" | "guesthouse" | "eco_lodge" | "tour" | "experience" | "cultural" | "other";
+export type FoodCategory =
+  | "restaurant" | "cafe_bakery" | "food_market" | "winery" | "food_producer"
+  | "cooking_class" | "food_tour" | "food_festival" | "community_food";
+export type ListingCategory =
+  | "homestay" | "guesthouse" | "eco_lodge" | "tour" | "experience" | "cultural" | "other" | FoodCategory;
 
 export const LISTING_CATEGORIES: { id: ListingCategory; label: string }[] = [
   { id: "homestay", label: "Homestay" },
@@ -14,8 +18,48 @@ export const LISTING_CATEGORIES: { id: ListingCategory; label: string }[] = [
   { id: "other", label: "Other" },
 ];
 
+/** Food tourism: places to eat and drink show on /restaurants, things to do on /food-experiences. */
+export const FOOD_CATEGORIES: { id: FoodCategory; label: string; group: "eat" | "do" }[] = [
+  { id: "restaurant", label: "Restaurant", group: "eat" },
+  { id: "cafe_bakery", label: "Cafe or bakery", group: "eat" },
+  { id: "food_market", label: "Food market", group: "eat" },
+  { id: "winery", label: "Winery, brewery or distillery", group: "eat" },
+  { id: "food_producer", label: "Farm or food producer", group: "do" },
+  { id: "cooking_class", label: "Cooking class", group: "do" },
+  { id: "food_tour", label: "Food tour or tasting", group: "do" },
+  { id: "food_festival", label: "Food festival or event", group: "do" },
+  { id: "community_food", label: "Community food experience", group: "do" },
+];
+
+export const isFoodCategory = (c?: string | null) => FOOD_CATEGORIES.some((f) => f.id === c);
+export const foodGroup = (c?: string | null) => FOOD_CATEGORIES.find((f) => f.id === c)?.group ?? null;
+/** The community tourism directory leaves food businesses to the food pages, except community food projects. */
+export const inCommunityDirectory = (c?: string | null) => !isFoodCategory(c) || c === "community_food";
+/** The directory a listing shows in. */
+export const directoryFor = (c?: string | null): { path: string; label: string } =>
+  isStayCategory(c)
+    ? { path: "/accommodation", label: "All stays" }
+    : foodGroup(c) === "eat"
+      ? { path: "/restaurants", label: "Restaurants and places to eat" }
+      : foodGroup(c) === "do"
+        ? { path: "/food-experiences", label: "Food experiences" }
+        : { path: "/community-tourism", label: "Community tourism" };
+
+export type DietaryId = "vegetarian" | "vegan" | "halal" | "kosher" | "gluten_free" | "dairy_free" | "nut_free";
+export const DIETARY_OPTIONS: { id: DietaryId; label: string }[] = [
+  { id: "vegetarian", label: "Vegetarian" },
+  { id: "vegan", label: "Vegan" },
+  { id: "halal", label: "Halal" },
+  { id: "kosher", label: "Kosher" },
+  { id: "gluten_free", label: "Gluten free" },
+  { id: "dairy_free", label: "Dairy free" },
+  { id: "nut_free", label: "Nut free" },
+];
+export const dietaryLabel = (id: string) => DIETARY_OPTIONS.find((d) => d.id === id)?.label ?? "";
+export const MAX_CUISINE = 80;
+
 export const categoryLabel = (id?: string | null) =>
-  LISTING_CATEGORIES.find((c) => c.id === id)?.label ?? "Local experience";
+  [...LISTING_CATEGORIES, ...FOOD_CATEGORIES].find((c) => c.id === id)?.label ?? "Local experience";
 
 /** Most listings a member can have that aren't hidden. Matches the database. */
 export const MAX_OPEN_LISTINGS = 10;
@@ -26,8 +70,8 @@ export const STATUS_INFO: Record<ListingStatus, { label: string; text: string; t
   draft: { label: "Draft", text: "Not sent yet.", tone: "off" },
   pending: { label: "Waiting for review", text: "Our team checks new listings and edits, usually within 2 working days.", tone: "wait" },
   changes_requested: { label: "Needs changes", text: "Our team asked for a change before it can go live.", tone: "fix" },
-  published: { label: "Live", text: "Travellers can find it in the community tourism directory.", tone: "live" },
-  archived: { label: "Hidden", text: "Not shown in the directory.", tone: "off" },
+  published: { label: "Live", text: "Travellers can find it on the site.", tone: "live" },
+  archived: { label: "Hidden", text: "Not shown on the site.", tone: "off" },
 };
 
 export const statusInfo = (s?: string | null) => STATUS_INFO[(s as ListingStatus) ?? "pending"] ?? STATUS_INFO.pending;
@@ -60,6 +104,9 @@ export type ListingDraft = {
   /** YYYY-MM-DD or empty. */
   offerEnds: string;
   acceptsEnquiries: boolean;
+  /** Food listings only. */
+  cuisine: string;
+  dietary: string[];
 };
 
 export const EMPTY_DRAFT: ListingDraft = {
@@ -86,6 +133,8 @@ export const EMPTY_DRAFT: ListingDraft = {
   offerText: "",
   offerEnds: "",
   acceptsEnquiries: true,
+  cuisine: "",
+  dietary: [],
 };
 
 /** Stays are booked by the night (check-in and check-out); everything else by the day. */
@@ -199,7 +248,9 @@ export function validateListing(d: ListingDraft): Partial<Record<keyof ListingDr
   const name = d.name.trim();
   if (name.length < 2) e.name = "Add the name travellers will see.";
   else if (name.length > 120) e.name = "Keep the name under 120 characters.";
-  if (!LISTING_CATEGORIES.some((c) => c.id === d.category)) e.category = "Pick a type.";
+  if (![...LISTING_CATEGORIES, ...FOOD_CATEGORIES].some((c) => c.id === d.category)) e.category = "Pick a type.";
+  if (isFoodCategory(d.category) && d.cuisine.trim().length > MAX_CUISINE)
+    e.cuisine = `Keep the cuisine under ${MAX_CUISINE} characters.`;
   if (!d.country.trim()) e.country = "Pick the country.";
   if (d.city.trim().length > 80) e.city = "Keep the town or area under 80 characters.";
   const desc = d.description.trim();
@@ -276,6 +327,8 @@ export function toListingRow(d: ListingDraft) {
     offer_text: d.offerText.trim(),
     offer_ends: d.offerEnds || null,
     accepts_enquiries: d.acceptsEnquiries,
+    cuisine: isFoodCategory(d.category) ? d.cuisine.trim() : "",
+    dietary: isFoodCategory(d.category) ? d.dietary : [],
   };
 }
 
@@ -283,6 +336,7 @@ export function toListingRow(d: ListingDraft) {
 export function listingErrorMessage(message?: string | null): string {
   const m = message ?? "";
   if (/cbt_listings_offer_check/.test(m)) return "One of the price, guest, photo or offer fields isn't valid. Please check and try again.";
+  if (/cbt_listings_food_check/.test(m)) return "The cuisine or dietary choices aren't valid. Please check and try again.";
   if (/cbt_listings_fields_check/.test(m)) return "One of the fields is too long or isn't a web address. Please check and try again.";
   if (/row-level security/i.test(m)) return "You can only change your own listings.";
   return m || "Something went wrong. Please try again.";

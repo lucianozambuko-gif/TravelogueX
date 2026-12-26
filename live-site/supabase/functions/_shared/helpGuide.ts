@@ -59,6 +59,17 @@ export const HELP_LINKS: HelpLink[] = [
   { path: "/travel-articles", label: "Travel articles" },
   { path: "/travel-articles/write", label: "Write an article" },
   { path: "/advertise", label: "Advertise" },
+  { path: "/food-tourism", label: "Food tourism" },
+  { path: "/restaurants", label: "Restaurants" },
+  { path: "/food-experiences", label: "Food experiences" },
+  { path: "/food-partners", label: "List your food business" },
+  { path: "/partnerships", label: "Partnerships" },
+  { path: "/partnerships/join", label: "Join Partnerships" },
+  { path: "/partnerships/explore", label: "Partnerships directory" },
+  { path: "/partnerships/opportunities", label: "Partnership offers" },
+  { path: "/partnerships/agreements", label: "Agreements" },
+  { path: "/partnerships/certification", label: "Certification" },
+  { path: "/partnerships/dashboard", label: "Partnerships dashboard" },
   { path: "/trip/new", label: "Share a trip" },
   { path: "/ai-trip-builder", label: "AI Trip Builder" },
   { path: "/directory", label: "Members" },
@@ -89,6 +100,7 @@ export const HELP_LINKS: HelpLink[] = [
   section("trips", "My trips"),
   section("articles", "My articles"),
   section("advertising", "Advertising"),
+  section("partnerships", "Partnerships"),
   section("bookings", "My bookings"),
   section("quotes", "Quotes"),
   section("links", "Links & WhatsApp"),
@@ -241,6 +253,19 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 - Make an ad in Dashboard > Advertising. The team checks it first. Once it's approved you pay with PayFast for a month, a year, a number of weeks or a number of clicks, and it goes live when the payment is confirmed.
 - Dashboard > Advertising shows views and clicks. You can pause an ad (the end date stays the same), extend it, or edit it; changes to a running ad are checked before they show. Ads stop by themselves and never renew on their own.
 - Ads are always labelled Sponsored and never change ratings or search results. They are separate from priority listing slots and from free listings.
+
+# Food tourism
+- Food tourism (/food-tourism) brings together places to eat (/restaurants: restaurants, cafes, bakeries, markets, wineries) and food experiences (/food-experiences: cooking classes, food tours, farms, festivals, community food). Search by name, dish or town and filter by type, country and diet.
+- Any member lists a food business for free in Dashboard > My listings: pick a type under "Food and drink", then add cuisine, diets, photos and prices. The team checks it before it shows. Travellers send enquiries from the listing. How it works is on /food-partners.
+- Diets are what the business tells us. With an allergy, always check with the business first.
+
+# Partnerships
+- Partnerships (/partnerships) helps community-based tourism enterprises (CBT) and private tourism companies work together. Anyone can look around. Joining is free, uses the same TravelogueX account and is separate from plans.
+- Join at /partnerships/join as a CBT enterprise, a tourism company or an individual. CBT enterprises never pay for anything there.
+- Enterprises and companies register their organisation and tick the box to publish it. Their offers show once the organisation is public.
+- Express interest in an offer with a short message. The publisher gets a notification and answers under Agreements. If they accept, both sides fill in a draft agreement, and it becomes active only when both have confirmed it.
+- There is also certification (free to apply; the team reviews it), community posts, events and learning. Posts and events are checked before they show.
+- Dashboard > Partnerships has all the links. A member can download their data, ask a privacy question or leave the network under the Privacy tab of the partnerships dashboard.
 
 # AI Trip Builder
 - AI Trip Builder (/ai-trip-builder, sign in needed): describe where, how long, budget and style, and get a day-by-day plan with costs, transport, stays and Book buttons. Plans are saved under Dashboard > My trips.

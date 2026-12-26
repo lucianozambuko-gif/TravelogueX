@@ -20,16 +20,20 @@ import CompanyPageCard from "@/components/dashboard/CompanyPageCard";
 import CompanyEnquiriesCard from "@/components/dashboard/CompanyEnquiriesCard";
 import BlockedDatesDialog from "@/components/dashboard/BlockedDatesDialog";
 import {
+  DIETARY_OPTIONS,
   EMPTY_DRAFT,
+  FOOD_CATEGORIES,
   LISTING_CATEGORIES,
   LISTING_CURRENCIES,
   MAX_CANCELLATION,
+  MAX_CUISINE,
   MAX_DESCRIPTION,
   MAX_EXTRA_PHOTOS,
   MAX_OFFER_TEXT,
   PRICE_UNITS,
   defaultPriceUnit,
   formatListingPrice,
+  isFoodCategory,
   isStayCategory,
   isoToday,
   listingPath,
@@ -72,6 +76,8 @@ type ListingRow = {
   offer_text: string | null;
   offer_ends: string | null;
   accepts_enquiries: boolean | null;
+  cuisine?: string | null;
+  dietary?: string[] | null;
 };
 
 const toneClass: Record<string, string> = {
@@ -105,6 +111,8 @@ const rowToDraft = (r: ListingRow): ListingDraft => ({
   offerText: r.offer_text ?? "",
   offerEnds: r.offer_ends ?? "",
   acceptsEnquiries: r.accepts_enquiries !== false,
+  cuisine: r.cuisine ?? "",
+  dietary: r.dietary ?? [],
 });
 
 /** Any member: add, edit and hide their community tourism listings. Admins approve each one. */
@@ -199,9 +207,13 @@ const CompanyListingsTab = () => {
     <div className="space-y-6 font-body">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Your projects in the{" "}
+          Your stays, tours and community projects in the{" "}
           <Link to="/community-tourism" className="font-semibold text-accent hover:underline">
             community tourism directory
+          </Link>
+          , and your restaurants and food experiences under{" "}
+          <Link to="/food-tourism" className="font-semibold text-accent hover:underline">
+            Food tourism
           </Link>
           . Our team checks every new listing and every edit before travellers see it.
         </p>
@@ -234,7 +246,7 @@ const CompanyListingsTab = () => {
             <MapPin className="mx-auto h-6 w-6 text-accent" />
             <p className="mt-2 font-semibold text-foreground">No listings yet</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Add your homestay, tour, lodge or community project so travellers can find and contact you.
+              Add your homestay, tour, restaurant, food experience or community project so travellers can find and contact you.
             </p>
           </CardContent>
         </Card>
@@ -369,6 +381,7 @@ function ListingFormDialog({ userId, listingId, initial, wasLive, onClose, onSav
 
   const extraRef = useRef<HTMLInputElement>(null);
   const stay = isStayCategory(d.category);
+  const food = isFoodCategory(d.category);
 
   const uploadPhoto = async (file: File): Promise<string | null> => {
     if (!file.type.startsWith("image/")) {
@@ -488,9 +501,16 @@ function ListingFormDialog({ userId, listingId, initial, wasLive, onClose, onSav
               }}
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
             >
-              {LISTING_CATEGORIES.map((c) => (
-                <option key={c.id} value={c.id}>{c.label}</option>
-              ))}
+              <optgroup label="Stays, tours and community projects">
+                {LISTING_CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>{c.label}</option>
+                ))}
+              </optgroup>
+              <optgroup label="Food and drink">
+                {FOOD_CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>{c.label}</option>
+                ))}
+              </optgroup>
             </select>
             {err("category")}
           </div>
@@ -533,6 +553,42 @@ function ListingFormDialog({ userId, listingId, initial, wasLive, onClose, onSav
             <Input id="cl-address" value={d.address} maxLength={300} onChange={(e) => set("address")(e.target.value)} />
             {err("address")}
           </div>
+          {food && (
+            <>
+              <div className="sm:col-span-2">
+                <Label htmlFor="cl-cuisine">Cuisine or speciality (optional)</Label>
+                <Input
+                  id="cl-cuisine"
+                  value={d.cuisine}
+                  maxLength={MAX_CUISINE}
+                  placeholder="Cape Malay, street food, wine tasting"
+                  onChange={(e) => set("cuisine")(e.target.value)}
+                />
+                {err("cuisine")}
+              </div>
+              <fieldset className="sm:col-span-2">
+                <legend className="text-sm font-medium">Diets you cater for (optional)</legend>
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                  {DIETARY_OPTIONS.map((o) => (
+                    <label key={o.id} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={d.dietary.includes(o.id)}
+                        onChange={(e) =>
+                          setD((x) => ({
+                            ...x,
+                            dietary: e.target.checked ? [...x.dietary, o.id] : x.dietary.filter((id) => id !== o.id),
+                          }))
+                        }
+                      />
+                      {o.label}
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">Only tick what you can serve every day.</p>
+              </fieldset>
+            </>
+          )}
           <div className="sm:col-span-2">
             <Label htmlFor="cl-desc">What travellers can do with you</Label>
             <Textarea
@@ -641,7 +697,7 @@ function ListingFormDialog({ userId, listingId, initial, wasLive, onClose, onSav
               rows={3}
               value={d.inclusions}
               onChange={(e) => set("inclusions")(e.target.value)}
-              placeholder={stay ? "Breakfast\nWi-Fi\nAirport pick-up" : "Local guide\nLunch\nEntry fees"}
+              placeholder={stay ? "Breakfast\nWi-Fi\nAirport pick-up" : food ? "Welcome drink\nTastings\nRecipe card" : "Local guide\nLunch\nEntry fees"}
             />
             {err("inclusions")}
           </div>

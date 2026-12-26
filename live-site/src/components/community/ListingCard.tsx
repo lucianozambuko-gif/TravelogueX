@@ -4,7 +4,7 @@ import { ArrowUpRight, Building2, MapPin, Sparkles, Star, Tag } from "lucide-rea
 import { Badge } from "@/components/ui/badge";
 import type { CBTListing } from "@/hooks/useCbtListings";
 import type { CompanyLink } from "@/hooks/useCompanyPages";
-import { categoryLabel, formatListingPriceForVisitor, listingPath, offerIsLive } from "@/lib/companyListings";
+import { categoryLabel, dietaryLabel, isFoodCategory, formatListingPriceForVisitor, listingPath, offerIsLive } from "@/lib/companyListings";
 import { companyPagePath } from "@/lib/companyPages";
 import { countryName } from "@/lib/listingCountry";
 
@@ -38,7 +38,7 @@ const ListingCard = ({
       <Link to={listingPath(listing.id)} className="relative block aspect-[4/3] overflow-hidden bg-muted">
         <img
           src={listing.image ?? undefined}
-          alt={`${listing.name}, community tourism project in ${listing.city ? `${listing.city}, ` : ""}${country}`}
+          alt={`${listing.name}, ${isFoodCategory(listing.category) ? categoryLabel(listing.category).toLowerCase() : "community tourism project"} in ${listing.city ? `${listing.city}, ` : ""}${country}`}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
@@ -78,6 +78,11 @@ const ListingCard = ({
             <Building2 className="h-3 w-3" /> By {company.name}
           </Link>
         )}
+        {isFoodCategory(listing.category) && (listing.cuisine || listing.dietary.length > 0) && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {[listing.cuisine, ...listing.dietary.map(dietaryLabel)].filter(Boolean).join(" · ")}
+          </p>
+        )}
         {price && <p className="mt-2 text-sm font-semibold text-foreground">{price}</p>}
         {offer && <p className="mt-1 line-clamp-1 text-xs font-medium text-[#10B981]">{listing.offerText}</p>}
         <p className="mt-3 line-clamp-3 text-sm text-muted-foreground font-body">
@@ -95,7 +100,7 @@ const ListingCard = ({
               href={`mailto:${listing.email}`}
               className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
             >
-              Contact project <ArrowUpRight className="h-4 w-4" />
+              {isFoodCategory(listing.category) ? "Email" : "Contact project"} <ArrowUpRight className="h-4 w-4" />
             </a>
           )}
           {listing.website && (

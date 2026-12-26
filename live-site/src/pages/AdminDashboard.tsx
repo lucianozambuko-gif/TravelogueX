@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import AdminBusinessSection from "@/components/admin/AdminBusinessSection";
 import AdminSupportSection from "@/components/admin/AdminSupportSection";
-import { BadgeCheck, BadgePercent, Banknote, LifeBuoy, PenLine, Receipt, Store } from "lucide-react";
+import { BadgeCheck, BadgePercent, Banknote, Handshake, LifeBuoy, PenLine, Receipt, Store } from "lucide-react";
 import AdminAdsSection from "@/components/admin/AdminAdsSection";
 import AdminArticlesSection from "@/components/admin/AdminArticlesSection";
 import AdminAgentQuotesSection from "@/components/admin/AdminAgentQuotesSection";
@@ -39,6 +39,7 @@ import RouteHostingCheck from "@/components/admin/RouteHostingCheck";
 import HealthWidget from "@/components/admin/HealthWidget";
 import HealthSettingsCard from "@/components/admin/HealthSettingsCard";
 import RecoveryDiagnosticsCard from "@/components/admin/RecoveryDiagnosticsCard";
+import AdminPartnershipsSection from "@/components/admin/AdminPartnershipsSection";
 import AdminWalletsSection from "@/components/admin/AdminWalletsSection";
 import AdminCreatorsSection from "@/components/admin/AdminCreatorsSection";
 import AdminCreatorPayoutsSection from "@/components/admin/AdminCreatorPayoutsSection";
@@ -47,7 +48,7 @@ import { useCurrency } from "@/contexts/CurrencyContext";
 import { addTripStats } from "@/lib/memberStats";
 
 
-type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "creators" | "creatorpayouts" | "business" | "listings" | "advertising" | "articles" | "quotes" | "support" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
+type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "creators" | "creatorpayouts" | "business" | "listings" | "advertising" | "partnerships" | "articles" | "quotes" | "support" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
 
 interface Stats {
   totalMembers: number;
@@ -73,6 +74,7 @@ const NAV_ITEMS: { key: Section | "profile"; label: string; icon: any }[] = [
   { key: "business", label: "Business Members", icon: BadgeCheck },
   { key: "listings", label: "Company Listings", icon: Store },
   { key: "advertising", label: "Advertising", icon: BadgePercent },
+  { key: "partnerships", label: "Partnerships", icon: Handshake },
   { key: "articles", label: "Travel Articles", icon: PenLine },
   { key: "quotes", label: "Agent Quotes", icon: Receipt },
   { key: "support", label: "Support Inbox", icon: LifeBuoy },
@@ -650,6 +652,7 @@ export default function AdminDashboard() {
               {section === "business" && <AdminBusinessSection />}
               {section === "listings" && <AdminListingsSection />}
               {section === "advertising" && <AdminAdsSection />}
+              {section === "partnerships" && <AdminPartnershipsSection />}
               {section === "articles" && <AdminArticlesSection />}
               {section === "quotes" && <AdminAgentQuotesSection />}
               {section === "support" && <AdminSupportSection />}

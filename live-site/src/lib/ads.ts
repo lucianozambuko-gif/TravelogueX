@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 export type AdFormat = "stamp" | "postcard" | "spotlight" | "takeover";
 export type AdModel = "monthly" | "annual" | "campaign" | "clicks";
 export type AdStatus = "draft" | "review" | "changes" | "approved" | "active" | "paused" | "stopped" | "cancelled";
-export type AdSection = "home" | "search" | "community-tourism" | "accommodation" | "articles" | "article" | "trip" | "discover";
+export type AdSection = "home" | "search" | "community-tourism" | "accommodation" | "articles" | "article" | "trip" | "discover" | "food" | "partnerships";
 
 /** What a visitor sees. */
 export interface AdView {
@@ -83,6 +83,8 @@ export const SECTION_LABELS: Record<string, string> = {
   article: "Inside articles",
   trip: "Trip pages",
   discover: "Discover page",
+  food: "Food Tourism",
+  partnerships: "Partnerships",
 };
 
 export const rand = (cents: number) =>

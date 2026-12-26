@@ -3,7 +3,7 @@ import TrialBanner from "@/components/TrialBanner";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Search, User, LogOut, Shield, Menu, MessageSquare, ChevronDown, Compass, HandHeart, Newspaper, Users, Trophy,
-  LayoutDashboard, MapPin, PenLine, BadgePercent, Crown, Sparkles, Building2, type LucideIcon,
+  LayoutDashboard, MapPin, PenLine, BadgePercent, Crown, Sparkles, Building2, Handshake, Store, UtensilsCrossed, type LucideIcon,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -75,12 +75,19 @@ const SiteHeader = () => {
     { label: "Discover", href: "/discover", icon: Compass, desc: "Ideas, trending places and stories" },
     { label: "Search trips", href: "/search", icon: Search, desc: "Real trips shared by members" },
     { label: "Community-based tourism", href: "/community-tourism", icon: HandHeart, desc: "Stays and tours run by local communities" },
+    { label: "Food tourism", href: "/food-tourism", icon: UtensilsCrossed, desc: "Restaurants, markets, wineries and cooking classes" },
     { label: "Articles", href: "/travel-articles", icon: Newspaper, desc: "Travel guides written by members" },
   ];
   const communityItems: NavItem[] = [
     { label: "Members", href: "/directory", icon: Users, desc: "Find travellers, guides and agents" },
     { label: "Messages & groups", href: "/messages", icon: MessageSquare, desc: "Chats and community group chats" },
     { label: "Leaderboard", href: "/leaderboard", icon: Trophy, desc: "Top contributors" },
+  ];
+  const businessItems: NavItem[] = [
+    { label: "Portals", href: "/portals", icon: Building2, desc: "For companies, agents and bloggers" },
+    { label: "Partnerships", href: "/partnerships", icon: Handshake, desc: "Community enterprises and companies working together" },
+    { label: "List your food business", href: "/food-partners", icon: Store, desc: "Restaurants, wineries, markets and classes" },
+    { label: "Advertise with us", href: "/advertise", icon: BadgePercent, desc: "Put your business in front of travellers" },
   ];
   const accountItems: { label: string; href: string; icon: LucideIcon }[] = [
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -94,8 +101,11 @@ const SiteHeader = () => {
 
   const path = location.pathname;
   // Dashboard links differ only by their ?section=, so those compare the whole address.
+  // The food pages sit side by side, so the group's own entry stands for all of them.
+  const foodPage = path === "/restaurants" || path === "/food-experiences";
   const isActive = (href: string) =>
-    href.startsWith("/dashboard") ? path + location.search === href : path === href || path.startsWith(href + "/");
+    (href === "/food-tourism" && foodPage) ||
+    (    href.startsWith("/dashboard") ? path + location.search === href : path === href || path.startsWith(href + "/"));
   const groupActive = (items: NavItem[]) => items.some((i) => isActive(i.href));
   const unreadBadge = (cls: string) =>
     unreadCount > 0 ? (
@@ -268,8 +278,7 @@ const SiteHeader = () => {
                 {mobileHeading("Community")}
                 {communityItems.map((i) => mobileLink(i.href, i.label, i.icon, i.href === "/messages"))}
                 {mobileHeading("For business")}
-                {mobileLink("/portals", "Portals for companies, agents & bloggers", Building2)}
-                {mobileLink("/advertise", "Advertise with us", BadgePercent)}
+                {businessItems.map((i) => mobileLink(i.href, i.label, i.icon))}
                 {user && (
                   <>
                     {mobileHeading("My account")}
@@ -317,9 +326,7 @@ const SiteHeader = () => {
         <nav className="container hidden lg:flex items-center justify-center gap-1 border-t border-border py-2">
           {groupMenu("Explore", exploreItems)}
           {groupMenu("Community", communityItems)}
-          <Link to="/portals" className={topLink(isActive("/portals"))}>
-            For business
-          </Link>
+          {groupMenu("For business", businessItems)}
           <Link
             to="/ai-trip-builder"
             className={`ml-2 whitespace-nowrap px-4 py-2 text-sm font-semibold rounded-md flex items-center gap-1.5 text-white transition-colors ${

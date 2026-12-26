@@ -16,6 +16,8 @@ export default {
       fontFamily: {
         display: ["'Source Serif 4'", "Georgia", "serif"],
         body: ["'Inter'", "system-ui", "sans-serif"],
+        // Used by the partnerships pages moved in from the companion app.
+        serif: ["'Source Serif 4'", "Georgia", "serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -59,6 +61,7 @@ export default {
           dark: "hsl(var(--gold-dark))",
         },
         slate_deep: "hsl(var(--slate-deep))",
+        overlay: "hsl(var(--overlay))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
