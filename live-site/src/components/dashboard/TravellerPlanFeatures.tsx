@@ -17,6 +17,7 @@ export const TRAVELLER_PLAN_FEATURES: PlanFeature[] = [
   { title: "Full trip plans", text: "The day-by-day plan of every shared trip.", to: "/search", action: "Find a trip" },
   { title: "Contact details", text: "Reach trip authors and advisers by email or phone.", to: "/directory", action: "Browse members" },
   { title: "Private messages", text: "Write to any member, not only those who wrote first.", to: "/messages", action: "Open Messages" },
+  { title: "Travel articles", text: "Read every article in full and publish your own.", to: "/dashboard?section=articles", action: "Write an article" },
   { title: "Travel groups", text: "Start a group or post in one.", to: "/messages#groups", action: "See groups" },
   { title: "Unlimited AI plans", text: "Free members get 2 plans in all.", to: "/ai-trip-builder", action: "Plan a trip" },
   { title: "Offer advice", text: "Set your rate; members ask you and pay you directly.", to: "/dashboard?section=consultancy", action: "Set your rate" },

@@ -33,6 +33,11 @@ import CommunityTourismPage from "./pages/CommunityTourismPage";
 import CompanyPage from "./pages/CompanyPage";
 import ListingPage from "./pages/ListingPage";
 import PortalsPage from "./pages/PortalsPage";
+import DiscoverPage from "./pages/DiscoverPage";
+import ArticlesPage from "./pages/ArticlesPage";
+import ArticlePage from "./pages/ArticlePage";
+import ArticleEditorPage from "./pages/ArticleEditorPage";
+import AdvertisePage from "./pages/AdvertisePage";
 import GoPage from "./pages/GoPage";
 import OutLinkPage from "./pages/OutLinkPage";
 import NotFound from "./pages/NotFound";
@@ -78,6 +83,11 @@ const App = () => (
               <Route path="/directory" element={<DirectoryPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/portals" element={<PortalsPage />} />
+              <Route path="/discover" element={<DiscoverPage />} />
+              <Route path="/travel-articles" element={<ArticlesPage />} />
+              <Route path="/travel-articles/write" element={<ProtectedRoute><ArticleEditorPage /></ProtectedRoute>} />
+              <Route path="/travel-articles/:slug" element={<ArticlePage />} />
+              <Route path="/advertise" element={<AdvertisePage />} />
               <Route path="/go/:partner" element={<GoPage />} />
               <Route path="/out/:id" element={<OutLinkPage />} />
               <Route path="/out/flight/:id" element={<OutLinkPage flight />} />

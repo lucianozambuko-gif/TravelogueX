@@ -1,7 +1,13 @@
 import { useState } from "react";
 import TrialBanner from "@/components/TrialBanner";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Search, User, Globe, LogOut, Shield, Menu, X, MessageSquare } from "lucide-react";
+import {
+  Search, User, LogOut, Shield, Menu, MessageSquare, ChevronDown, Compass, HandHeart, Newspaper, Users, Trophy,
+  LayoutDashboard, MapPin, PenLine, BadgePercent, Crown, Sparkles, Building2, type LucideIcon,
+} from "lucide-react";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -64,17 +70,91 @@ const SiteHeader = () => {
       .slice(0, 2)
       .toUpperCase() ?? "";
 
-  const navLinks = [
-    { label: "Search Trips", href: "/search" },
-    { label: "AI Trip Builder", href: "/ai-trip-builder" },
-    { label: "Members", href: "/directory" },
-    { label: "Local Tourism", href: "/community-tourism" },
-    { label: "Portals", href: "/portals" },
-    { label: "Leaderboard", href: "/leaderboard" },
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Messages & Groups", href: "/messages" },
-    ...(isAdmin ? [{ label: "Admin", href: "/admin" }] : []),
+  type NavItem = { label: string; href: string; icon: LucideIcon; desc: string };
+  const exploreItems: NavItem[] = [
+    { label: "Discover", href: "/discover", icon: Compass, desc: "Ideas, trending places and stories" },
+    { label: "Search trips", href: "/search", icon: Search, desc: "Real trips shared by members" },
+    { label: "Community-based tourism", href: "/community-tourism", icon: HandHeart, desc: "Stays and tours run by local communities" },
+    { label: "Articles", href: "/travel-articles", icon: Newspaper, desc: "Travel guides written by members" },
   ];
+  const communityItems: NavItem[] = [
+    { label: "Members", href: "/directory", icon: Users, desc: "Find travellers, guides and agents" },
+    { label: "Messages & groups", href: "/messages", icon: MessageSquare, desc: "Chats and community group chats" },
+    { label: "Leaderboard", href: "/leaderboard", icon: Trophy, desc: "Top contributors" },
+  ];
+  const accountItems: { label: string; href: string; icon: LucideIcon }[] = [
+    { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+    { label: "Profile", href: "/dashboard?section=profile", icon: User },
+    { label: "My trips", href: "/dashboard?section=trips", icon: MapPin },
+    { label: "My articles", href: "/dashboard?section=articles", icon: PenLine },
+    { label: "Advertising", href: "/dashboard?section=advertising", icon: BadgePercent },
+    { label: "Plan & billing", href: "/dashboard?section=subscription", icon: Crown },
+    ...(isAdmin ? [{ label: "Admin", href: "/admin", icon: Shield }] : []),
+  ];
+
+  const path = location.pathname;
+  // Dashboard links differ only by their ?section=, so those compare the whole address.
+  const isActive = (href: string) =>
+    href.startsWith("/dashboard") ? path + location.search === href : path === href || path.startsWith(href + "/");
+  const groupActive = (items: NavItem[]) => items.some((i) => isActive(i.href));
+  const unreadBadge = (cls: string) =>
+    unreadCount > 0 ? (
+      <span className={`min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold px-1 ${cls}`}>
+        {unreadCount > 99 ? "99+" : unreadCount}
+      </span>
+    ) : null;
+
+  const topLink = (active: boolean) =>
+    `whitespace-nowrap px-3 py-2 text-sm font-medium rounded-md transition-colors flex items-center gap-1.5 relative outline-none ${
+      active ? "text-foreground bg-secondary" : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+    }`;
+
+  const groupMenu = (label: string, items: NavItem[]) => (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger className={topLink(groupActive(items))}>
+        {label}
+        {label === "Community" && unreadBadge("absolute -top-1 -right-1")}
+        <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" sideOffset={8} className="w-80 p-2">
+        {items.map((item) => (
+          <DropdownMenuItem key={item.href} asChild className="p-0 focus:bg-secondary">
+            <Link to={item.href} className={`flex items-start gap-3 rounded-md p-2.5 ${isActive(item.href) ? "bg-secondary" : ""}`}>
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-secondary text-accent">
+                <item.icon className="h-4 w-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  {item.label}
+                  {item.href === "/messages" && unreadBadge("")}
+                </span>
+                <span className="block text-xs text-muted-foreground">{item.desc}</span>
+              </span>
+            </Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  const closeMobile = () => setMobileOpen(false);
+  const mobileLink = (href: string, label: string, Icon: LucideIcon, badge = false) => (
+    <Link
+      key={href}
+      to={href}
+      onClick={closeMobile}
+      className={`px-4 py-3 text-sm font-medium transition-colors flex items-center gap-2.5 min-h-[44px] ${
+        isActive(href) ? "text-foreground bg-secondary" : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
+      }`}
+    >
+      <Icon className="h-4 w-4" />
+      {label}
+      {badge && unreadBadge("ml-auto")}
+    </Link>
+  );
+  const mobileHeading = (text: string) => (
+    <p className="px-4 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-accent">{text}</p>
+  );
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 shadow-sm">
@@ -96,26 +176,37 @@ const SiteHeader = () => {
           {user ? (
             <>
               <NotificationBell />
-              <Link to="/dashboard" className="flex items-center gap-2">
-                <Avatar className="h-7 w-7">
-                  <AvatarImage src={member?.avatar_url ?? undefined} alt={member?.full_name ?? "User"} />
-                  <AvatarFallback className="text-[10px] font-medium bg-primary text-primary-foreground">
-                    {initials || <User className="h-3.5 w-3.5" />}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="hidden sm:inline text-sm font-medium text-foreground max-w-[120px] truncate">
-                  {member?.full_name ?? "My Account"}
-                </span>
-              </Link>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleSignOut}
-                className="hidden sm:inline-flex font-body text-sm gap-1.5"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Sign Out
-              </Button>
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger className="flex items-center gap-2 rounded-md px-1.5 py-1 outline-none hover:bg-secondary/50" aria-label="My account">
+                  <Avatar className="h-7 w-7">
+                    <AvatarImage src={member?.avatar_url ?? undefined} alt={member?.full_name ?? "User"} />
+                    <AvatarFallback className="text-[10px] font-medium bg-primary text-primary-foreground">
+                      {initials || <User className="h-3.5 w-3.5" />}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="hidden sm:inline text-sm font-medium text-foreground max-w-[120px] truncate">
+                    {member?.full_name ?? "My account"}
+                  </span>
+                  <ChevronDown className="hidden sm:inline h-3.5 w-3.5 text-muted-foreground" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={8} className="w-56">
+                  <DropdownMenuLabel className="text-xs text-muted-foreground">My account</DropdownMenuLabel>
+                  {accountItems.map((item) => (
+                    <DropdownMenuItem key={item.href} asChild>
+                      <Link to={item.href} className={`flex items-center gap-2.5 ${item.href === "/admin" ? "text-accent" : ""}`}>
+                        <item.icon className="h-4 w-4" />
+                        {item.label}
+                        {item.href === "/dashboard" && unreadBadge("ml-auto")}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={handleSignOut} className="flex items-center gap-2.5">
+                    <LogOut className="h-4 w-4" />
+                    Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           ) : (
             <div className="hidden sm:flex items-center gap-2">
@@ -139,7 +230,7 @@ const SiteHeader = () => {
                 <Menu className="h-5 w-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-72 bg-card border-border p-0">
+            <SheetContent side="right" className="w-72 bg-card border-border p-0 overflow-y-auto">
               <div className="flex items-center justify-between p-4 border-b border-border">
                 <div className="flex flex-col items-center leading-none">
                   <img src="/brand/logo-mark-on-dark.png" alt="" className="h-9 w-auto object-contain" />
@@ -165,38 +256,27 @@ const SiteHeader = () => {
               )}
 
               <nav className="flex flex-col py-2">
-                {navLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    to={link.href}
-                    onClick={() => setMobileOpen(false)}
-                    className={`px-4 py-3 text-sm font-medium transition-colors flex items-center gap-2.5 relative ${
-                      link.href === "/admin"
-                        ? location.pathname === link.href
-                          ? "text-accent bg-accent/10"
-                          : "text-accent hover:bg-accent/10"
-                        : location.pathname === link.href
-                          ? "text-foreground bg-secondary"
-                          : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
-                    }`}
-                  >
-                    {link.href === "/admin" && <Shield className="h-4 w-4" />}
-                    {link.href === "/search" && <Search className="h-4 w-4" />}
-                    {link.href === "/messages" && <MessageSquare className="h-4 w-4" />}
-                    {link.label}
-                    {(link.href === "/messages" || link.href === "/dashboard") && unreadCount > 0 && (
-                      <span className="ml-auto min-w-[20px] h-[20px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold px-1">
-                        {unreadCount > 99 ? "99+" : unreadCount}
-                      </span>
-                    )}
+                <div className="px-4 pt-2 pb-1">
+                  <Link to="/ai-trip-builder" onClick={closeMobile}>
+                    <Button className="w-full gap-2 bg-[#F97316] text-white hover:bg-[#EA580C]">
+                      <Sparkles className="h-4 w-4" /> Plan a trip with AI
+                    </Button>
                   </Link>
-                ))}
-                {/* About lives in the footer on desktop; on phones it's a small link here. */}
-                <Link
-                  to="/about"
-                  onClick={() => setMobileOpen(false)}
-                  className="px-4 py-2 text-xs text-muted-foreground hover:text-foreground"
-                >
+                </div>
+                {mobileHeading("Explore")}
+                {exploreItems.map((i) => mobileLink(i.href, i.label, i.icon))}
+                {mobileHeading("Community")}
+                {communityItems.map((i) => mobileLink(i.href, i.label, i.icon, i.href === "/messages"))}
+                {mobileHeading("For business")}
+                {mobileLink("/portals", "Portals for companies, agents & bloggers", Building2)}
+                {mobileLink("/advertise", "Advertise with us", BadgePercent)}
+                {user && (
+                  <>
+                    {mobileHeading("My account")}
+                    {accountItems.map((i) => mobileLink(i.href, i.label, i.icon, i.href === "/dashboard"))}
+                  </>
+                )}
+                <Link to="/about" onClick={closeMobile} className="px-4 py-3 text-xs text-muted-foreground hover:text-foreground">
                   About TravelogueX
                 </Link>
               </nav>
@@ -233,32 +313,21 @@ const SiteHeader = () => {
           </Sheet>
         </div>
       </div>
-        {/* Desktop nav */}
+        {/* Desktop nav: grouped so the bar stays short */}
         <nav className="container hidden lg:flex items-center justify-center gap-1 border-t border-border py-2">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              to={link.href}
-              className={`px-3 py-2 text-sm font-medium rounded-md transition-colors flex items-center gap-1.5 relative ${
-                link.href === "/admin"
-                  ? location.pathname === link.href
-                    ? "text-accent bg-accent/10 border border-accent/30"
-                    : "text-accent hover:bg-accent/10 border border-accent/20"
-                  : location.pathname === link.href
-                    ? "text-foreground bg-secondary"
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
-              }`}
-            >
-              {link.href === "/admin" && <Shield className="h-3.5 w-3.5" />}
-              {link.href === "/messages" && <MessageSquare className="h-3.5 w-3.5" />}
-              {link.label}
-              {(link.href === "/messages" || link.href === "/dashboard") && unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold px-1">
-                  {unreadCount > 99 ? "99+" : unreadCount}
-                </span>
-              )}
-            </Link>
-          ))}
+          {groupMenu("Explore", exploreItems)}
+          {groupMenu("Community", communityItems)}
+          <Link to="/portals" className={topLink(isActive("/portals"))}>
+            For business
+          </Link>
+          <Link
+            to="/ai-trip-builder"
+            className={`ml-2 whitespace-nowrap px-4 py-2 text-sm font-semibold rounded-md flex items-center gap-1.5 text-white transition-colors ${
+              isActive("/ai-trip-builder") ? "bg-[#EA580C]" : "bg-[#F97316] hover:bg-[#EA580C]"
+            }`}
+          >
+            <Sparkles className="h-4 w-4" /> Plan a trip with AI
+          </Link>
         </nav>
     </header>
   );

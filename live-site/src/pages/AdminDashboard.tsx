@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import AdminBusinessSection from "@/components/admin/AdminBusinessSection";
 import AdminSupportSection from "@/components/admin/AdminSupportSection";
-import { BadgeCheck, Banknote, LifeBuoy, Receipt, Store } from "lucide-react";
+import { BadgeCheck, BadgePercent, Banknote, LifeBuoy, PenLine, Receipt, Store } from "lucide-react";
+import AdminAdsSection from "@/components/admin/AdminAdsSection";
+import AdminArticlesSection from "@/components/admin/AdminArticlesSection";
 import AdminAgentQuotesSection from "@/components/admin/AdminAgentQuotesSection";
 import AdminListingsSection from "@/components/admin/AdminListingsSection";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Users, MapPin, MessageSquare, CreditCard, Shield, Loader2, Trash2, Ban,
   CheckCircle, Plus, Pencil, Package, DollarSign, Send, LayoutDashboard,
@@ -45,7 +47,7 @@ import { useCurrency } from "@/contexts/CurrencyContext";
 import { addTripStats } from "@/lib/memberStats";
 
 
-type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "creators" | "creatorpayouts" | "business" | "listings" | "quotes" | "support" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
+type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "creators" | "creatorpayouts" | "business" | "listings" | "advertising" | "articles" | "quotes" | "support" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
 
 interface Stats {
   totalMembers: number;
@@ -70,6 +72,8 @@ const NAV_ITEMS: { key: Section | "profile"; label: string; icon: any }[] = [
   { key: "creatorpayouts", label: "Creator Payouts", icon: Banknote },
   { key: "business", label: "Business Members", icon: BadgeCheck },
   { key: "listings", label: "Company Listings", icon: Store },
+  { key: "advertising", label: "Advertising", icon: BadgePercent },
+  { key: "articles", label: "Travel Articles", icon: PenLine },
   { key: "quotes", label: "Agent Quotes", icon: Receipt },
   { key: "support", label: "Support Inbox", icon: LifeBuoy },
   { key: "messages", label: "Chat", icon: Mail },
@@ -83,7 +87,11 @@ const NAV_ITEMS: { key: Section | "profile"; label: string; icon: any }[] = [
 export default function AdminDashboard() {
   const { isAdmin, loading: authLoading, userId } = useAdminAuth();
   const navigate = useNavigate();
-  const [section, setSection] = useState<Section>("overview");
+  // Notifications link straight to a section, e.g. /admin?section=advertising.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const wanted = searchParams.get("section");
+  const section: Section = NAV_ITEMS.some((i) => i.key === wanted && i.key !== "profile") ? (wanted as Section) : "overview";
+  const setSection = (key: Section) => setSearchParams(key === "overview" ? {} : { section: key });
   const isMobile = useIsMobile();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -641,6 +649,8 @@ export default function AdminDashboard() {
               {section === "creatorpayouts" && <AdminCreatorPayoutsSection />}
               {section === "business" && <AdminBusinessSection />}
               {section === "listings" && <AdminListingsSection />}
+              {section === "advertising" && <AdminAdsSection />}
+              {section === "articles" && <AdminArticlesSection />}
               {section === "quotes" && <AdminAgentQuotesSection />}
               {section === "support" && <AdminSupportSection />}
               {section === "messages" && (

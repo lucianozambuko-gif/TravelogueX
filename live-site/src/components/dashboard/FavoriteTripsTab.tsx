@@ -2,10 +2,24 @@ import { Heart } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import TripCard from "@/components/TripCard";
+import { ArticleGrid } from "@/components/articles/ArticleCard";
+import { useSavedArticles } from "@/hooks/useArticles";
 import { useMyFavoriteTrips } from "@/hooks/useFavoriteTrips";
 import { dbTripToDisplay } from "@/lib/dataConverters";
 
-const FavoriteTripsTab = () => {
+/** Saved articles, shown under the saved trips when there are any. */
+const SavedArticles = () => {
+  const { data: articles = [] } = useSavedArticles();
+  if (articles.length === 0) return null;
+  return (
+    <section className="mt-10">
+      <h2 className="mb-4 font-display text-lg font-semibold text-foreground">Your saved articles ({articles.length})</h2>
+      <ArticleGrid articles={articles} />
+    </section>
+  );
+};
+
+const FavoriteTrips = () => {
   const { data: trips, isLoading } = useMyFavoriteTrips();
 
   if (isLoading) {
@@ -51,5 +65,12 @@ const FavoriteTripsTab = () => {
     </div>
   );
 };
+
+const FavoriteTripsTab = () => (
+  <>
+    <FavoriteTrips />
+    <SavedArticles />
+  </>
+);
 
 export default FavoriteTripsTab;

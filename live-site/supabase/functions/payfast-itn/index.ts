@@ -98,6 +98,13 @@ export async function handlePayfastItn(
       ?? Deno.env.get("PAYFAST_PASSPHRASE")
       ?? "";
 
+    // Without a passphrase the signature is only a hash of the message itself, so
+    // anyone could send a fake "paid" message and get a plan or an ad for free.
+    if (!passphrase) {
+      console.error("No PayFast passphrase is set; refusing the payment message.");
+      return new Response("Passphrase not configured", { status: 503 });
+    }
+
     // Verify signature
     const sigString = Object.keys(pfData)
       .filter(k => k !== "signature" && pfData[k] !== "")
@@ -124,6 +131,23 @@ export async function handlePayfastItn(
     let slotsJson = pfData.custom_str4;
     const paymentId = pfData.m_payment_id;
     const amountGross = parseFloat(pfData.amount_gross);
+
+    // Ads: the database checks the amount, switches the ad on and ignores repeats.
+    if (paymentType === "ad") {
+      const { data: outcome, error: adErr } = await supabase.rpc!("settle_ad_order", {
+        _payment: paymentId,
+        _amount: amountGross,
+        _reference: pfData.pf_payment_id ?? "",
+      });
+      if (adErr) {
+        console.error("Ad payment error:", adErr);
+        return new Response("Internal error", { status: 500 });
+      }
+      console.log(`Ad payment ${paymentId}: ${outcome}`);
+      if (outcome === "underpaid") return new Response("Amount mismatch", { status: 400 });
+      if (outcome === "unknown") return new Response("Unknown order", { status: 400 });
+      return new Response("OK", { status: 200 });
+    }
 
     // supabase client already created above
 

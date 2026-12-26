@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import SiteHeader from "@/components/SiteHeader";
+import { PostcardSlot, StampSlot } from "@/components/ads/AdSlots";
 import PageBanner from "@/components/PageBanner";
 import SiteFooter from "@/components/SiteFooter";
 import SearchFilters from "@/components/SearchFilters";
@@ -81,6 +82,8 @@ const SearchPage = () => {
       <SiteHeader />
       <PageBanner image="/images/halong.jpg" title="Find your next journey" subtitle="Real trips documented by travellers, with routes, costs and tips you can follow." />
 
+      <StampSlot section="search" country={filters.country || undefined} />
+
       <div className="container py-8 flex-1">
         <div className="mb-6">
           <h2 className="font-display text-2xl font-bold text-foreground">Search Trips</h2>
@@ -124,6 +127,7 @@ const SearchPage = () => {
                 <p className="text-muted-foreground font-body">No trips match your search criteria.</p>
               </div>
             )}
+            {!isLoading && <PostcardSlot section="search" country={filters.country || undefined} />}
           </main>
         </div>
       </div>

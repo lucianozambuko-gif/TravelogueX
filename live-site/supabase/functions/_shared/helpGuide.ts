@@ -54,7 +54,11 @@ const section = (id: string, label: string): HelpLink => ({ path: `/dashboard?se
 /** Every page the assistant may link to. Anything else it suggests is dropped. */
 export const HELP_LINKS: HelpLink[] = [
   { path: "/", label: "Home" },
+  { path: "/discover", label: "Discover" },
   { path: "/search", label: "Search trips" },
+  { path: "/travel-articles", label: "Travel articles" },
+  { path: "/travel-articles/write", label: "Write an article" },
+  { path: "/advertise", label: "Advertise" },
   { path: "/trip/new", label: "Share a trip" },
   { path: "/ai-trip-builder", label: "AI Trip Builder" },
   { path: "/directory", label: "Members" },
@@ -83,6 +87,8 @@ export const HELP_LINKS: HelpLink[] = [
   section("listings", "My listings"),
   section("business", "Business tools"),
   section("trips", "My trips"),
+  section("articles", "My articles"),
+  section("advertising", "Advertising"),
   section("bookings", "My bookings"),
   section("quotes", "Quotes"),
   section("links", "Links & WhatsApp"),
@@ -149,10 +155,10 @@ export function cleanHistory(raw: unknown): HelpTurn[] {
 export function cleanPagePath(raw: unknown): string {
   if (typeof raw !== "string") return "";
   const [path, query = ""] = raw.trim().split("?");
-  if (!/^\/[A-Za-z0-9\-_/]{0,80}$/.test(path)) return "";
+  if (!/^\/[A-Za-z0-9\-_/]{0,120}$/.test(path)) return "";
   const sectionMatch = query.match(/(?:^|&)section=([a-z]{2,20})(?:&|$)/);
   // Ids in paths (trips, members, listings) say nothing useful; keep the kind of page.
-  const generic = path.replace(/^\/(trip|member|company|listing|ai-trip|go)\/[^/]+/, "/$1/…");
+  const generic = path.replace(/^\/(trip|member|company|listing|ai-trip|go|travel-articles)\/(?!write$)[^/]+/, "/$1/…");
   return sectionMatch ? `${generic}?section=${sectionMatch[1]}` : generic;
 }
 
@@ -219,7 +225,22 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 # Sharing your own trips
 - Share a trip at /trip/new: title, countries, places, days, costs, travel types, photos and tips. It appears in search once saved as public. Find and edit your trips in Dashboard > My trips.
 - Members on the Creator, Travel Agent or Business plan can mark a trip as an organised trip they run, with details for people who want to join.
+- Every public trip has Like, Comments, Share and Save buttons, on its card and on its page. Share opens a window with WhatsApp, Facebook, LinkedIn, X, Telegram, email and a copy-link button.
+- The author can switch likes, comments or sharing off for a trip, on the trip's own page or in Dashboard > My trips ("Likes, comments, sharing"), and can delete any comment on it. Private trips can't be liked, commented on or shared.
 - Dashboard > Experience reports: write reports on places you've been. Dashboard > Photo gallery: your trip photos.
+
+# Travel articles
+- Travel articles (/travel-articles): writing by members about places they know. Search by title, place or author and filter by category and country.
+- Visitors see a short introduction, free members read the first 40%, and any plan (or the free week) opens the whole article.
+- Writing comes with every plan and the free week: open /travel-articles/write or Dashboard > My articles. An article needs a title, place, country, category, photo and 50 to 1,500 words. Save it as a draft or publish it straight away.
+- The author chooses for each article whether readers can like, comment or share. All three are off until the author switches them on.
+- The star saves an article to Dashboard > Favourites. "Report this article" sends a private report to the team, who can hide articles that break the rules.
+
+# Advertising
+- Any member can advertise. The Advertise page (/advertise) shows the four kinds of ad (Passport Stamp, Travel Postcard, Spotlight Journey, Destination Takeover), where each one shows and the prices. Don't quote ad prices; point to that page.
+- Make an ad in Dashboard > Advertising. The team checks it first. Once it's approved you pay with PayFast for a month, a year, a number of weeks or a number of clicks, and it goes live when the payment is confirmed.
+- Dashboard > Advertising shows views and clicks. You can pause an ad (the end date stays the same), extend it, or edit it; changes to a running ad are checked before they show. Ads stop by themselves and never renew on their own.
+- Ads are always labelled Sponsored and never change ratings or search results. They are separate from priority listing slots and from free listings.
 
 # AI Trip Builder
 - AI Trip Builder (/ai-trip-builder, sign in needed): describe where, how long, budget and style, and get a day-by-day plan with costs, transport, stays and Book buttons. Plans are saved under Dashboard > My trips.
@@ -265,7 +286,7 @@ A slot puts your trips at the top of search for the countries and travel types y
 Dashboard > Help & support: send a question to the TravelogueX team and see their reply. Paid Business members' questions go to the top of the queue.
 
 # Admins
-Admins have an Admin page (/admin) for members, payments, EFT checks, listings, business members, support and more. On the dashboard, admins can view the dashboard as any portal; only their view changes.
+Admins have an Admin page (/admin) for members, payments, EFT checks, listings, ads, articles, business members, support and more. On the dashboard, admins can view the dashboard as any portal; only their view changes.
 `.trim();
 
 export function buildSystemPrompt(ctx: MemberContext, page: string): string {

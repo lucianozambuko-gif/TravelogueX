@@ -17,6 +17,7 @@ import {
   Loader2,
   ArrowRight,
 } from "lucide-react";
+import { StampSlot } from "@/components/ads/AdSlots";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import HostStaysSection from "@/components/community/HostStaysSection";
@@ -213,6 +214,7 @@ export default function AccommodationPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
+      <StampSlot section="accommodation" />
 
       <section className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">

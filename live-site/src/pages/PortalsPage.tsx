@@ -48,7 +48,7 @@ const PortalsPage = () => {
         <section className="container py-10">
           <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground">The four portals</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground font-body">
-            New here? Read the one that sounds like you. You can switch portal later from your dashboard profile.
+            New here? Read the one that sounds like you. Your account type is fixed once you sign up. If you pick the wrong one, our support team can change it.
           </p>
           <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {PORTALS.map((p) => {
