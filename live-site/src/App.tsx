@@ -50,6 +50,7 @@ import HelpAssistant from "./components/HelpAssistant";
 import InstallPrompt from "./components/InstallPrompt";
 import AppErrorBoundary from "./components/AppErrorBoundary";
 import ReferralCapture from "./components/ReferralCapture";
+import { companionRoutes } from "./companion/routes";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -114,6 +115,7 @@ const App = () => (
               <Route path="/ai-trip/:id" element={<ProtectedRoute><AITripDetail /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
               <Route path="/complete-profile" element={<ProtectedRoute><CompleteProfile /></ProtectedRoute>} />
+              {companionRoutes}
               <Route path="*" element={<NotFoundRoute />} />
             </Routes>
             <ReferralCapture />
