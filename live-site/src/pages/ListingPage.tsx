@@ -19,6 +19,7 @@ import {
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import EnquiryDialog from "@/components/community/EnquiryDialog";
+import CommunityTravel from "@/components/community/CommunityTravel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,6 +29,7 @@ import { useCompanyPageLinks } from "@/hooks/useCompanyPages";
 import { useListing, useListingBusyDates } from "@/hooks/useListing";
 import { categoryLabel, dietaryLabel, directoryFor, formatListingPriceForVisitor, isFoodCategory, isStayCategory, offerIsLive } from "@/lib/companyListings";
 import { companyPagePath } from "@/lib/companyPages";
+import { isRealListingId } from "@/lib/communityTravel";
 import { formatBusyRange, formatIsoDay } from "@/lib/listingEnquiries";
 import { countryName } from "@/lib/listingCountry";
 
@@ -290,6 +292,10 @@ const ListingPage = () => {
             )}
           </aside>
         </div>
+
+        {isRealListingId(listing.id) && (
+          <CommunityTravel key={listing.id} country={listing.country} city={listing.city} className="mt-10" />
+        )}
       </main>
       <SiteFooter />
     </div>

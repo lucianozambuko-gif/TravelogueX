@@ -254,6 +254,9 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 - Dashboard > Advertising shows views and clicks. You can pause an ad (the end date stays the same), extend it, or edit it; changes to a running ad are checked before they show. Ads stop by themselves and never renew on their own.
 - Ads are always labelled Sponsored and never change ratings or search results. They are separate from priority listing slots and from free listings.
 
+# Getting to a community tourism listing
+- Listing pages and the community tourism page (/community-tourism) have "Main Transport to Destination": pick where you fly from and the day to see recent one-way fares with a Book button, plus airport transfers. "Book the highlights" has tours, tickets and mobile data. Bookings happen on the partner's site; the visit itself is still arranged with the host through Enquire.
+
 # Food tourism
 - Food tourism (/food-tourism) brings together places to eat (/restaurants: restaurants, cafes, bakeries, markets, wineries) and food experiences (/food-experiences: cooking classes, food tours, farms, festivals, community food). Search by name, dish or town and filter by type, country and diet.
 - Any member lists a food business for free in Dashboard > My listings: pick a type under "Food and drink", then add cuisine, diets, photos and prices. The team checks it before it shows. Travellers send enquiries from the listing. How it works is on /food-partners.

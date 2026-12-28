@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { countryCode, countryName } from "@/lib/listingCountry";
 import { useCbtListings, tierRank, type CBTListing, type Tier } from "@/hooks/useCbtListings";
 import { regionForCountryName } from "@/lib/countryRegions";
+import CommunityTravel from "@/components/community/CommunityTravel";
 import ListingCard from "@/components/community/ListingCard";
 import { useCompanyPageLinks, type CompanyLink } from "@/hooks/useCompanyPages";
 import { categoryLabel, inCommunityDirectory } from "@/lib/companyListings";
@@ -321,6 +322,8 @@ const CommunityTourismPage = () => {
           <p className="mt-3 text-sm text-muted-foreground">
             Looking for restaurants, markets, wineries or cooking classes? See{" "}
             <Link to="/food-tourism" className="font-semibold text-accent hover:underline">Food tourism</Link>.
+            Need to get there? See{" "}
+            <a href="#getting-there" className="font-semibold text-accent hover:underline">flights and transfers</a>.
           </p>
         </section>
 
@@ -377,6 +380,11 @@ const CommunityTourismPage = () => {
             </Button>
           </section>
         )}
+
+        {/* Flights, transfers and things to book around a visit */}
+        <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
+          <CommunityTravel key={country} country={country === "all" ? "" : country} id="getting-there" />
+        </section>
 
         {/* CTA */}
         <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">

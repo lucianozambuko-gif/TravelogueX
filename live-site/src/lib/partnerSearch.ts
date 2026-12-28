@@ -49,10 +49,10 @@ export function linkFromAnswer(answer: unknown, fields: SearchFields, subId: str
  * it) and pointed at the partner link once TravelogueX has it. Signed-in members' clicks are logged
  * in My bookings with an anonymous code, so Travelpayouts can report the booking back.
  */
-export async function openPartnerSearch(fields: SearchFields, signedIn: boolean): Promise<PartnerLink> {
+export async function openPartnerSearch(fields: SearchFields, signedIn: boolean, page = "/accommodation"): Promise<PartnerLink> {
   const tab = typeof window !== "undefined" ? window.open("about:blank", "_blank") : null;
   let subId: string | null = null;
-  if (signedIn) subId = await logPartnerClick(CLICK_PARTNER[fields.kind], { page: "/accommodation" });
+  if (signedIn) subId = await logPartnerClick(CLICK_PARTNER[fields.kind], { page });
   let answer: unknown = null;
   try {
     const { data } = await supabase.functions.invoke("partner-search", { body: { action: "link", ...fields, subId } });
@@ -141,6 +141,11 @@ export async function searchPlaces(term: string): Promise<PlaceOption[]> {
   } catch {
     return [];
   }
+}
+
+/** "Johannesburg (JNB)" for a picked city or airport. */
+export function placeLabel(p: PlaceOption): string {
+  return `${p.name.split(",")[0]} (${p.code})`;
 }
 
 /** Airline logo from Aviasales' public image service, by the airline's two-letter code. */
