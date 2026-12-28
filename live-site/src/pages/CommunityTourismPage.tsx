@@ -360,6 +360,11 @@ const CommunityTourismPage = () => {
           />
         )}
 
+        {/* Flights, transfers and things to book around a visit */}
+        <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
+          <CommunityTravel key={country} country={country === "all" ? "" : country} id="getting-there" />
+        </section>
+
         {!loading && listings.length === 0 && (
           <section className="mx-auto max-w-3xl px-4 py-16 text-center">
             <p className="font-medium">No community projects are listed yet.</p>
@@ -380,11 +385,6 @@ const CommunityTourismPage = () => {
             </Button>
           </section>
         )}
-
-        {/* Flights, transfers and things to book around a visit */}
-        <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
-          <CommunityTravel key={country} country={country === "all" ? "" : country} id="getting-there" />
-        </section>
 
         {/* CTA */}
         <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
