@@ -54,7 +54,10 @@ export interface CreatorStats {
   tier_name: string;
   base_pct: number;
   cobranding: boolean;
+  /** Tier share of plan and listing payments. */
   share_pct: number;
+  /** Share of booking commission, the same at every tier. */
+  booking_share_pct?: number;
   next_tier_name: string | null;
   next_reach_needed: number | null;
   next_revenue_needed: number | null;
@@ -307,7 +310,7 @@ export const useRecordCommission = () => {
   const invalidate = useAdminInvalidate();
   return useMutation({
     mutationFn: async (c: { creator_id: string; source: Commission["source"]; partner: string; description: string; gross_amount: number; reference: string }) => {
-      // share_pct and creator_amount are filled in by the database from the blogger's tier.
+      // share_pct and creator_amount are filled in by the database (80% on bookings, the tier share otherwise).
       const { error } = await db.from("affiliate_commissions").insert({ ...c, share_pct: 0, creator_amount: 0 });
       if (error) throw error;
     },

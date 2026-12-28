@@ -6,12 +6,12 @@
  * AND in partner_terms_current() (a new migration): everyone is asked to agree again.
  */
 import {
-  COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, CREATOR_TIERS, MAX_SHARE_PCT, REFERRAL_EARNING_MONTHS, REFERRAL_WINDOW_DAYS,
+  BOOKING_SHARE_PCT, COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, CREATOR_TIERS, MAX_SHARE_PCT, REFERRAL_EARNING_MONTHS, REFERRAL_WINDOW_DAYS,
 } from "@/lib/creatorProgram";
 import { formatMoney } from "@/lib/consultancyPricing";
 
-export const PARTNER_TERMS_VERSION = "2026-12-12";
-export const COBRAND_TERMS_VERSION = "2026-12-12";
+export const PARTNER_TERMS_VERSION = "2026-12-28";
+export const COBRAND_TERMS_VERSION = "2026-12-28";
 
 /**
  * Payout rules TravelogueX decided (11 Dec 2026: earnings held one month, paid monthly). If a value is set
@@ -76,8 +76,9 @@ export function partnerTermsSections(payout: PayoutFacts, decide = PARTNER_PAYOU
     {
       title: "How your share works",
       points: [
-        `You get ${low}% to ${high}% of the commission TravelogueX earns from partner bookings through your links, and from TravelogueX plan and priority listing payments by members you bring in for their first ${REFERRAL_EARNING_MONTHS} months.`,
-        `Everyone starts at ${CREATOR_TIERS[0].name} (${low}%). Your tier rises when both your reach (verified followers plus ${COMMUNITY_MEMBER_WEIGHT} for each member you bring) and the income you bring in over 90 days pass the next level, and can drop when they fall.`,
+        `Bookings: you get ${BOOKING_SHARE_PCT}% of the commission TravelogueX earns from partner bookings through your links. TravelogueX keeps ${100 - BOOKING_SHARE_PCT}%. This is the same for every partner.`,
+        `Plans and listings: you get ${low}% to ${high}% of TravelogueX plan and priority listing payments by members you bring in, for their first ${REFERRAL_EARNING_MONTHS} months.`,
+        `Your plan and listing share depends on your tier. Everyone starts at ${CREATOR_TIERS[0].name} (${low}%). Your tier rises when both your reach (verified followers plus ${COMMUNITY_MEMBER_WEIGHT} for each member you bring) and the income you bring in over 90 days pass the next level, and can drop when they fall.`,
         "Your share is fixed for each earning when it is recorded. It is a share of what TravelogueX actually receives, so a cancelled or refunded booking earns nothing.",
       ],
     },
@@ -124,13 +125,13 @@ export function cobrandTermsSections(): TermsSection[] {
       title: "What TravelogueX does",
       points: [
         "Shows a TravelogueX Partner badge on your public profile.",
-        `Adds ${COBRANDING_BONUS_PCT} percentage points to your share (for example ${CREATOR_TIERS[0].basePct}% becomes ${CREATOR_TIERS[0].basePct + COBRANDING_BONUS_PCT}%) on earnings recorded while co-branding is on. Your share is never more than ${MAX_SHARE_PCT}%, so at ${CREATOR_TIERS[CREATOR_TIERS.length - 1].name} it stays at ${MAX_SHARE_PCT}%.`,
+        `Adds ${COBRANDING_BONUS_PCT} percentage points to your plan and listing share (for example ${CREATOR_TIERS[0].basePct}% becomes ${CREATOR_TIERS[0].basePct + COBRANDING_BONUS_PCT}%) on earnings recorded while co-branding is on. That share is never more than ${MAX_SHARE_PCT}%, so at ${CREATOR_TIERS[CREATOR_TIERS.length - 1].name} it stays at ${MAX_SHARE_PCT}%. Your booking share is ${BOOKING_SHARE_PCT}% with or without co-branding.`,
       ],
     },
     {
       title: "Stopping",
       points: [
-        `You can turn co-branding off at any time. The badge goes, and earnings recorded from then on use your normal share. Earnings already recorded keep the extra ${COBRANDING_BONUS_PCT} points.`,
+        `You can turn co-branding off at any time. The badge goes, and plan and listing earnings recorded from then on use your normal share. Earnings already recorded keep the extra ${COBRANDING_BONUS_PCT} points.`,
       ],
     },
   ];

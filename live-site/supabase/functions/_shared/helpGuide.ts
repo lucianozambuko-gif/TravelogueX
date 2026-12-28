@@ -288,7 +288,7 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 - Dashboard > Wallet: money you earn (consultancy, partner earnings) and withdrawals to your bank. Request a withdrawal there; the team pays it out.
 
 # Travel Blogger tools (Creator Studio)
-- Dashboard > Creator Studio (Creator, Travel Agent or Business plan, or the free week): join the partner programme by reading and agreeing to the partner terms (/partner-terms). You then get a referral code and ready-made booking links to put in your bio, posts and videos, live click stats, a tier, and a share of the commissions on bookings and memberships you bring in.
+- Dashboard > Creator Studio (Creator, Travel Agent or Business plan, or the free week): join the partner programme by reading and agreeing to the partner terms (/partner-terms). You then get a referral code and ready-made booking links to put in your bio, posts and videos, live click stats, a tier, 80% of the commission on bookings through your links (TravelogueX keeps 20%, the same for everyone), and 30% to 60% of plans and priority listings bought by members you bring in, depending on your tier.
 - Earnings are added once the partner confirms the booking. Dashboard > Partner payouts: add your bank account, see statements; payouts are monthly after the team checks them.
 - You can leave the programme from Creator Studio at any time.
 
