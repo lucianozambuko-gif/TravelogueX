@@ -22,6 +22,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import HostStaysSection from "@/components/community/HostStaysSection";
 import StaysSearchSteps from "@/components/accommodation/StaysSearchSteps";
+import StayPartnerList from "@/components/accommodation/StayPartnerList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,7 +34,8 @@ import {
   airlineLogoUrl,
   fetchFlightPrices,
   formatDuration,
-  openFare,
+  fetchPartnerLinks,
+  openPicked,
   openPartnerSearch,
   searchPlaces,
   type PlaceOption,
@@ -201,6 +203,25 @@ export default function AccommodationPage() {
     }
   }
 
+  // Stays: list every partner site to choose from. A changed search makes the listed links out of date.
+  const [stayLinks, setStayLinks] = useState<PartnerLink[] | null>(null);
+  const stayRequest = useRef(0);
+  const agesKey = childrenAges.join(",");
+  useEffect(() => {
+    stayRequest.current++;
+    setStayLinks(null);
+    setOpening((o) => (o === "stays" ? null : o));
+  }, [destination, checkin, checkout, adults, children, agesKey, rooms, currency]);
+
+  async function listStays() {
+    const request = ++stayRequest.current;
+    setOpening("stays");
+    const links = await fetchPartnerLinks(fields("stays"));
+    if (request !== stayRequest.current) return;
+    setStayLinks(links);
+    setOpening(null);
+  }
+
   async function showFares() {
     if (!origin.trim() || !destination.trim()) return;
     setFaresLoading(true);
@@ -293,8 +314,17 @@ export default function AccommodationPage() {
                   onRoomsChange={setRooms}
                   currencyField={<CurrencyField value={currency} onChange={setCurrency} />}
                   busy={opening === "stays"}
-                  onSearch={() => search("stays")}
-                  partnerNote={<PartnerNote link={lastLink.stays} />}
+                  onSearch={() => void listStays()}
+                  results={
+                    stayLinks && (
+                      <StayPartnerList
+                        links={stayLinks}
+                        destination={destination}
+                        signedIn={!!user}
+                        onOpen={(url) => void openPicked("stays", url, true)}
+                      />
+                    )
+                  }
                   extras={
                 <div className="mt-5 rounded-xl border border-dashed border-border bg-background/40 p-4">
                   <p className="flex items-center gap-2 text-sm font-semibold">
@@ -368,7 +398,7 @@ export default function AccommodationPage() {
                 <FareList
                   answer={fares}
                   loading={faresLoading}
-                  onOpen={(url) => void openFare(url, !!user)}
+                  onOpen={(url) => void openPicked("flights", url, !!user)}
                   onSearchAll={() => search("flights")}
                   busy={opening === "flights"}
                   origin={origin}

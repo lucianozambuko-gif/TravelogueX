@@ -11,6 +11,8 @@ import {
   cleanSearchInput,
   fallbackLink,
   isSafePartnerUrl,
+  partnerLinks,
+  searchOptions,
   type FlightPrice,
   type PartnerLink,
   type Place as PlaceOption,
@@ -74,6 +76,27 @@ export async function openPartnerSearch(fields: SearchFields, signedIn: boolean)
   return link;
 }
 
+/** Every partner link in an answer from partner-search, or the partners' plain links when it is unusable. */
+export function linksFromAnswer(answer: unknown, fields: SearchFields): PartnerLink[] {
+  const list = (answer as { links?: unknown } | null | undefined)?.links;
+  const usable = (Array.isArray(list) ? (list as PartnerLink[]) : [])
+    .filter((l) => isSafePartnerUrl(l?.url) && typeof l.name === "string")
+    .map((l) => ({ url: l.url, brand: String(l.brand ?? ""), name: l.name.slice(0, 40), tracked: l.tracked === true }));
+  if (usable.length) return usable;
+  const input = cleanSearchInput(fields);
+  return input ? partnerLinks(searchOptions(input), []) : [];
+}
+
+/** Every partner site for a search, so the visitor can choose where to look. Opens nothing. */
+export async function fetchPartnerLinks(fields: SearchFields): Promise<PartnerLink[]> {
+  try {
+    const { data } = await supabase.functions.invoke("partner-search", { body: { action: "link", ...fields } });
+    return linksFromAnswer(data, fields);
+  } catch {
+    return linksFromAnswer(null, fields);
+  }
+}
+
 export interface FlightPricesAnswer {
   prices: (FlightPrice & { tracked: boolean })[];
   /** True when no fare was saved for the exact days, so these are fares from the same months. */
@@ -102,7 +125,7 @@ export async function fetchFlightPrices(fields: SearchFields): Promise<FlightPri
 
 const TRAVELPAYOUTS_LINK_HOSTS = /(^|\.)(tp\.media|tp\.st|tpo\.lu|tpk\.lv)$/i;
 
-/** Puts the member's anonymous code on a fare's partner link, when it is a Travelpayouts link. */
+/** Puts the member's anonymous code on a partner link, when it is a Travelpayouts link. */
 export function fareLinkWithSubId(url: string, subId: string | null): string {
   try {
     return TRAVELPAYOUTS_LINK_HOSTS.test(new URL(url).hostname) ? withSubId(url, subId) : url;
@@ -111,10 +134,10 @@ export function fareLinkWithSubId(url: string, subId: string | null): string {
   }
 }
 
-/** Opens one fare from the flight list, logging the click for signed-in members. */
-export async function openFare(url: string, signedIn: boolean): Promise<void> {
+/** Opens one fare or partner site the visitor picked, logging the click for signed-in members. */
+export async function openPicked(kind: SearchKind, url: string, signedIn: boolean): Promise<void> {
   const tab = window.open("about:blank", "_blank");
-  const subId = signedIn ? await logPartnerClick(CLICK_PARTNER.flights, { page: "/accommodation" }) : null;
+  const subId = signedIn ? await logPartnerClick(CLICK_PARTNER[kind], { page: "/accommodation" }) : null;
   const target = fareLinkWithSubId(url, subId);
   if (tab) {
     try {

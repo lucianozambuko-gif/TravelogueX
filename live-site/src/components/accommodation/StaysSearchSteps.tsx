@@ -62,10 +62,10 @@ export interface StaysSearchStepsProps {
   /** The currency picker, shared with the flights search. */
   currencyField: ReactNode;
   busy: boolean;
-  /** Opens the partner search. Called straight from the button's click so the new tab isn't blocked. */
+  /** Looks up the partner sites for this search. */
   onSearch: () => void;
-  /** Shown under the search button once a partner site was opened. */
-  partnerNote?: ReactNode;
+  /** The partner sites to choose from, shown under the search button after a search. */
+  results?: ReactNode;
   /** Shown on the last step, under the search: e.g. adding flights to the trip. */
   extras?: ReactNode;
 }
@@ -225,7 +225,7 @@ export default function StaysSearchSteps(p: StaysSearchStepsProps) {
         )}
 
         {step === 3 && (
-          <StepBody title="Ready to search" hint="Check your trip, then search our partners for live prices.">
+          <StepBody title="Ready to search" hint="Check your trip, then choose which partner site to see live prices on.">
             <dl className="divide-y divide-border rounded-xl border border-border bg-background/40">
               <SummaryRow label="Where" value={p.destination} onEdit={() => goTo(0)} />
               <SummaryRow
@@ -250,7 +250,7 @@ export default function StaysSearchSteps(p: StaysSearchStepsProps) {
               {p.busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Search className="h-5 w-5" />}
               Search stays{travellers ? ` for ${plural(travellers, "guest")}` : ""}
             </Button>
-            {p.partnerNote}
+            {p.results}
           </StepBody>
         )}
       </div>
