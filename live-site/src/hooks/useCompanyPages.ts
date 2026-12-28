@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { listingColumns } from "@/lib/dbColumns";
 import { toListing, type CBTListing, type ListingRow } from "@/hooks/useCbtListings";
+import { exampleHostPage, exampleListingsByHost, isExampleId } from "@/lib/exampleListings";
 import type { CompanyPageRow } from "@/lib/companyPages";
 
 export type PublicCompanyPage = Omit<CompanyPageRow, "is_public" | "admin_hidden" | "admin_note"> & {
@@ -25,6 +26,8 @@ export function useCompanyPage(slug?: string) {
     queryKey: ["company-page", slug ?? null, user?.id ?? null],
     enabled: !!slug,
     queryFn: async () => {
+      const example = exampleHostPage(slug);
+      if (example) return example;
       const { data, error } = await (supabase.rpc as any)("get_company_page", { _slug: slug });
       if (error) throw error;
       const rows = (data ?? []) as PublicCompanyPage[];
@@ -41,6 +44,7 @@ export function useCompanyListings(ownerId?: string | null) {
     queryKey: ["company-page-listings", ownerId ?? null, signedIn],
     enabled: !!ownerId,
     queryFn: async (): Promise<CBTListing[]> => {
+      if (isExampleId(ownerId)) return exampleListingsByHost(ownerId!);
       const { data, error } = await (supabase.from("cbt_listings") as any)
         .select(listingColumns(signedIn))
         .eq("owner_id", ownerId)

@@ -21,6 +21,7 @@ import { useCbtListings, tierRank, type CBTListing, type Tier } from "@/hooks/us
 import { regionForCountryName } from "@/lib/countryRegions";
 import ListingCard from "@/components/community/ListingCard";
 import { useCompanyPageLinks, type CompanyLink } from "@/hooks/useCompanyPages";
+import { exampleHostLink, exampleListings } from "@/lib/exampleListings";
 import { categoryLabel, inCommunityDirectory } from "@/lib/companyListings";
 
 type TierFilter = "all" | Tier;
@@ -106,6 +107,9 @@ const CommunityTourismPage = () => {
 
   const premium = filtered.filter((l) => l.tier === "premium");
   const featured = filtered.filter((l) => l.tier === "featured");
+  // Invented examples stay apart from real projects: out of the counts, filters and search results.
+  const examples = exampleListings();
+  const filtering = !!q || region !== "all" || country !== "all" || city !== "all" || tierFilter !== "all" || kind !== "all";
   const free = filtered.filter((l) => l.tier === "free");
 
   return (
@@ -222,7 +226,7 @@ const CommunityTourismPage = () => {
               <span>
                 {filtered.length} of {listings.length} project{listings.length === 1 ? "" : "s"} shown
               </span>
-              {(q || region !== "all" || country !== "all" || city !== "all" || tierFilter !== "all" || kind !== "all") && (
+              {filtering && (
                 <button onClick={resetFilters} className="font-semibold text-accent hover:underline">
                   Clear filters
                 </button>
@@ -358,7 +362,7 @@ const CommunityTourismPage = () => {
         )}
 
         {!loading && listings.length === 0 && (
-          <section className="mx-auto max-w-3xl px-4 py-16 text-center">
+          <section className={`mx-auto max-w-3xl px-4 text-center ${examples.length > 0 ? "pt-10" : "py-16"}`}>
             <p className="font-medium">No community projects are listed yet.</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Homestays, tours and local experiences will show here once our team has checked them.
@@ -375,6 +379,22 @@ const CommunityTourismPage = () => {
             <Button variant="outline" className="mt-4 rounded-full" onClick={resetFilters}>
               Clear filters
             </Button>
+          </section>
+        )}
+
+        {!loading && !filtering && examples.length > 0 && (
+          <section aria-labelledby="examples-title" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+            <div className="mb-5">
+              <h2 id="examples-title" className="font-display text-2xl font-semibold">Example listings</h2>
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground font-body">
+                These hosts and projects are made up to show what you'll find here as communities join. They can't be booked.
+              </p>
+            </div>
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {examples.map((l) => (
+                <ListingCard key={l.id} listing={l} company={exampleHostLink(l.ownerId)} />
+              ))}
+            </div>
           </section>
         )}
 
