@@ -131,7 +131,6 @@ export const COMMUNITY_PORTAL: Omit<Portal, "id"> & { id: "community_tourism" } 
     "Everything a Tourism Company gets: a company page, priced stays, tours and offers, and enquiries in Messages",
     "Shown as Community-Based Tourism on your profile and in the member directory",
     "Listed in the Community-Based Tourism directory that travellers search",
-    "Join the Partnerships network to meet tourism companies and record fair agreements",
   ],
   earns: [
     "Bookings and enquiries straight from travellers, with no commission taken on your own deals",
