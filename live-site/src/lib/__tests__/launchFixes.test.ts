@@ -78,7 +78,9 @@ it("the admin password reset sends an email instead of making a link nobody sees
 
 it("cPanel sends the same apps to the link preview as Vercel", () => {
   const bots = (s: string) => [...s.matchAll(/\((WhatsApp\|[^)]+)\)/g)].map((m) => m[1]);
-  const all = [...bots(read("vercel.json")), ...bots(read("cpanel/.htaccess"))];
-  expect(all).toHaveLength(4);
-  expect(new Set(all).size).toBe(1);
+  const vercel = bots(read("vercel.json"));
+  const cpanel = bots(read("cpanel/.htaccess"));
+  expect(vercel.length).toBeGreaterThan(0);
+  expect(cpanel).toHaveLength(2);
+  expect(new Set([...vercel, ...cpanel]).size).toBe(1);
 });

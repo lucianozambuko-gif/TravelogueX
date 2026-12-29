@@ -72,6 +72,12 @@ function trip_card(string $id): ?array
     ];
 }
 
+/** Articles have had two addresses, /travel-articles and /travel-stories: keep the one that was shared. */
+function articles_path(): string
+{
+    return strpos($_SERVER['REQUEST_URI'] ?? '', '/travel-stories/') === 0 ? '/travel-stories' : '/travel-articles';
+}
+
 function article_card(string $slug): ?array
 {
     if (!preg_match('/^[a-z0-9-]{1,120}$/D', $slug)) {
@@ -85,7 +91,7 @@ function article_card(string $slug): ?array
         'title' => (string) $article['title'],
         'description' => (string) $article['excerpt'],
         'image' => !empty($article['cover_path']) ? SUPABASE_URL . '/storage/v1/object/public/article-photos/' . $article['cover_path'] : null,
-        'path' => "/travel-articles/$slug",
+        'path' => articles_path() . "/$slug",
     ];
 }
 
@@ -95,7 +101,7 @@ $card = ($isArticle ? article_card($id) : trip_card($id)) ?? [
     'title' => 'TravelogueX',
     'description' => 'Document. Discover. Connect. Plan. Travel.',
     'image' => null,
-    'path' => $isArticle ? '/travel-articles' : '/search',
+    'path' => $isArticle ? articles_path() : '/search',
 ];
 
 $title = esc($card['title']);
