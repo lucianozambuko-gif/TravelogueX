@@ -30,8 +30,8 @@ export const TRAVELLER_PLAN_FEATURES: PlanFeature[] = [
 export const CREATOR_PLAN_FEATURES: PlanFeature[] = [
   { title: "Everything in Traveller", text: "Full trip plans, contact details, messages, groups and unlimited AI plans.", to: "/search", action: "Find a trip" },
   { title: "Your code and booking links", text: "Ready-made links for flights, transfers, tours, tickets and eSIMs, with live clicks.", to: "/dashboard?section=creator", action: "Open Creator Studio" },
-  { title: "A share of bookings", text: "30% to 60% of what TravelogueX earns from bookings through your links.", to: "/dashboard?section=payouts", action: "See your earnings" },
-  { title: "A share of plans you bring", text: "The same share of plans and listings bought by members you bring, for 12 months.", to: "/dashboard?section=creator", action: "Get your invite link" },
+  { title: "A share of bookings", text: "80% of what TravelogueX earns from bookings through your links.", to: "/dashboard?section=payouts", action: "See your earnings" },
+  { title: "A share of plans you bring", text: "30% to 60% of plans and listings bought by members you bring, for 12 months.", to: "/dashboard?section=creator", action: "Get your invite link" },
   { title: "Host group chats", text: "Start groups for your followers and post in them.", to: "/messages#groups", action: "See groups" },
   { title: "1 priority listing slot", text: "Your trips first in search for 2 countries and 2 trip types.", to: "/dashboard?section=subscription", action: "Set up your slot" },
 ];
