@@ -67,7 +67,7 @@ const AdvertisePage = () => {
                   <h3 className="font-display text-xl font-bold">{p.name}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{p.description}</p>
                   <p className="mt-3 text-xs text-muted-foreground">
-                    Shows on: {p.sections.map((s) => SECTION_LABELS[s] ?? s).join(", ")}
+                    Shows on: {p.sections.filter((s) => SECTION_LABELS[s]).map((s) => SECTION_LABELS[s]).join(", ")}
                   </p>
                   <div className="mt-4"><BillingTotal pkg={p} billing={billing} minOrder={data.settings.min_order_cents} /></div>
                   <p className="mt-2 text-xs text-muted-foreground">

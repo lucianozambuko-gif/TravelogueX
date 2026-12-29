@@ -3,7 +3,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { formatMoney } from "@/lib/consultancyPricing";
 import {
-  COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, CREATOR_TIERS, MAX_SHARE_PCT, REFERRAL_EARNING_MONTHS, REFERRAL_WINDOW_DAYS,
+  BOOKING_SHARE_PCT, COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, CREATOR_TIERS, MAX_SHARE_PCT, REFERRAL_EARNING_MONTHS, REFERRAL_WINDOW_DAYS,
   formatFollowers,
 } from "@/lib/creatorProgram";
 import { PARTNER_PAYOUT_RULES, PARTNER_TERMS_VERSION } from "@/lib/partnerTerms";
@@ -54,16 +54,16 @@ const PartnerTermsPage = () => {
           </Section>
 
           <Section n={3} title="What you earn">
-            <p>You earn a share of the commission TravelogueX receives:</p>
+            <p>You earn from two things:</p>
             <ul className="list-disc pl-6 space-y-1">
-              <li>from bookings with our travel partners (flights, transfers, tours, tickets, eSIMs and others) made through your links, and</li>
-              <li>from TravelogueX plan and priority listing payments made by members you brought to TravelogueX, for {REFERRAL_EARNING_MONTHS} months after they joined through you.</li>
+              <li><strong>Bookings: {BOOKING_SHARE_PCT}%</strong> of the commission TravelogueX receives from bookings with our travel partners (flights, transfers, tours, tickets, eSIMs and others) made through your links. TravelogueX keeps {100 - BOOKING_SHARE_PCT}%. This is the same for every partner, at every tier.</li>
+              <li><strong>Plans and listings: a share that depends on your tier</strong>, from TravelogueX plan and priority listing payments made by members you brought to TravelogueX, for {REFERRAL_EARNING_MONTHS} months after they joined through you.</li>
             </ul>
-            <p>Your share depends on your tier. You reach a tier when both your reach and the income you brought in over the last 90 days meet its level:</p>
+            <p>You reach a tier when both your reach and the income you brought in over the last 90 days meet its level:</p>
             <div className="overflow-x-auto rounded-lg border border-border">
               <table className="w-full min-w-[480px] text-sm">
                 <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
-                  <tr><th className="p-2">Tier</th><th className="p-2">Reach</th><th className="p-2">Income brought in (90 days)</th><th className="p-2">Your share</th></tr>
+                  <tr><th className="p-2">Tier</th><th className="p-2">Reach</th><th className="p-2">Income brought in (90 days)</th><th className="p-2">Plans and listings</th></tr>
                 </thead>
                 <tbody>
                   {CREATOR_TIERS.map((t) => (
@@ -78,7 +78,7 @@ const PartnerTermsPage = () => {
               </table>
             </div>
             <p>Reach is your verified social media followers plus {COMMUNITY_MEMBER_WEIGHT} for each member you brought to TravelogueX. We check follower counts before they count. Your tier can go up or down as these numbers change.</p>
-            <p>Your share for each earning is fixed when the earning is recorded, using your tier (and co-branding, if on) at that moment.</p>
+            <p>Your share for each earning is fixed when the earning is recorded. For plans and listings we use your tier (and co-branding, if on) at that moment.</p>
           </Section>
 
           <Section n={4} title="Only money TravelogueX actually receives">
@@ -108,7 +108,7 @@ const PartnerTermsPage = () => {
 
           <Section n={8} title="Co-branding (optional)">
             <p>Co-branding is a separate choice with its own agreement. While it is on, you show the TravelogueX Partner badge or name and your TravelogueX link in the bio of at least one social account you added, and we show a TravelogueX Partner badge on your profile.</p>
-            <p>Earnings recorded while co-branding is on get {COBRANDING_BONUS_PCT} extra percentage points (for example {CREATOR_TIERS[0].basePct}% becomes {CREATOR_TIERS[0].basePct + COBRANDING_BONUS_PCT}%), up to {MAX_SHARE_PCT}% in total. You can turn it off at any time; earnings already recorded keep the extra points. If the badge or link is not in your bio, we may pause your partner account until it is.</p>
+            <p>Plan and listing earnings recorded while co-branding is on get {COBRANDING_BONUS_PCT} extra percentage points (for example {CREATOR_TIERS[0].basePct}% becomes {CREATOR_TIERS[0].basePct + COBRANDING_BONUS_PCT}%), up to {MAX_SHARE_PCT}% in total. Your booking share stays {BOOKING_SHARE_PCT}%. You can turn it off at any time; earnings already recorded keep the extra points. If the badge or link is not in your bio, we may pause your partner account until it is.</p>
           </Section>
 
           <Section n={9} title="What others see and what we keep">

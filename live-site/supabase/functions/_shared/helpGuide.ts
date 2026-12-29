@@ -63,13 +63,6 @@ export const HELP_LINKS: HelpLink[] = [
   { path: "/restaurants", label: "Restaurants" },
   { path: "/food-experiences", label: "Food experiences" },
   { path: "/food-partners", label: "List your food business" },
-  { path: "/partnerships", label: "Partnerships" },
-  { path: "/partnerships/join", label: "Join Partnerships" },
-  { path: "/partnerships/explore", label: "Partnerships directory" },
-  { path: "/partnerships/opportunities", label: "Partnership offers" },
-  { path: "/partnerships/agreements", label: "Agreements" },
-  { path: "/partnerships/certification", label: "Certification" },
-  { path: "/partnerships/dashboard", label: "Partnerships dashboard" },
   { path: "/trip/new", label: "Share a trip" },
   { path: "/ai-trip-builder", label: "AI Trip Builder" },
   { path: "/directory", label: "Members" },
@@ -100,7 +93,6 @@ export const HELP_LINKS: HelpLink[] = [
   section("trips", "My trips"),
   section("articles", "My articles"),
   section("advertising", "Advertising"),
-  section("partnerships", "Partnerships"),
   section("bookings", "My bookings"),
   section("quotes", "Quotes"),
   section("links", "Links & WhatsApp"),
@@ -261,14 +253,6 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 - Any member lists a food business for free in Dashboard > My listings: pick a type under "Food and drink", then add cuisine, diets, photos and prices. The team checks it before it shows. Travellers send enquiries from the listing. How it works is on /food-partners.
 - Diets are what the business tells us. With an allergy, always check with the business first.
 
-# Partnerships
-- Partnerships (/partnerships) helps community-based tourism enterprises (CBT) and private tourism companies work together. Anyone can look around. Joining is free, uses the same TravelogueX account and is separate from plans.
-- Join at /partnerships/join as a CBT enterprise, a tourism company or an individual. CBT enterprises never pay for anything there.
-- Enterprises and companies register their organisation and tick the box to publish it. Their offers show once the organisation is public.
-- Express interest in an offer with a short message. The publisher gets a notification and answers under Agreements. If they accept, both sides fill in a draft agreement, and it becomes active only when both have confirmed it.
-- There is also certification (free to apply; the team reviews it), community posts, events and learning. Posts and events are checked before they show.
-- Dashboard > Partnerships has all the links. A member can download their data, ask a privacy question or leave the network under the Privacy tab of the partnerships dashboard.
-
 # AI Trip Builder
 - AI Trip Builder (/ai-trip-builder, sign in needed): describe where, how long, budget and style, and get a day-by-day plan with costs, transport, stays and Book buttons. Plans are saved under Dashboard > My trips.
 - Free members get 2 plans; members with a plan build as many as they like. If the AI is busy, wait a minute and try again; a failed plan doesn't use up a free one.
@@ -290,7 +274,7 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 - Dashboard > Wallet: money you earn (consultancy, partner earnings) and withdrawals to your bank. Request a withdrawal there; the team pays it out.
 
 # Travel Blogger tools (Creator Studio)
-- Dashboard > Creator Studio (Creator, Travel Agent or Business plan, or the free week): join the partner programme by reading and agreeing to the partner terms (/partner-terms). You then get a referral code and ready-made booking links to put in your bio, posts and videos, live click stats, a tier, and a share of the commissions on bookings and memberships you bring in.
+- Dashboard > Creator Studio (Creator, Travel Agent or Business plan, or the free week): join the partner programme by reading and agreeing to the partner terms (/partner-terms). You then get a referral code and ready-made booking links to put in your bio, posts and videos, live click stats, a tier, 80% of the commission on bookings through your links (TravelogueX keeps 20%, the same for everyone), and 30% to 60% of plans and priority listings bought by members you bring in, depending on your tier.
 - Earnings are added once the partner confirms the booking. Dashboard > Partner payouts: add your bank account, see statements; payouts are monthly after the team checks them.
 - You can leave the programme from Creator Studio at any time.
 

@@ -59,9 +59,9 @@ export const PORTALS: Portal[] = [
       "List stays, tours and offers in the community tourism directory, free",
     ],
     earns: [
-      "30% to 60% of the commission TravelogueX earns from bookings through your links",
-      "The same share of TravelogueX plans and priority listings bought by members you bring in (first 12 months)",
-      "A bigger share as your verified following grows, as long as the income you bring in keeps pace",
+      "80% of the commission TravelogueX earns from bookings through your links; we keep 20%",
+      "30% to 60% of TravelogueX plans and priority listings bought by members you bring in (first 12 months)",
+      "A bigger share of plans and listings as your verified following grows, as long as the income you bring in keeps pace",
     ],
     cta: "Join as a Travel Blogger",
     icon: Megaphone,
@@ -131,7 +131,6 @@ export const COMMUNITY_PORTAL: Omit<Portal, "id"> & { id: "community_tourism" } 
     "Everything a Tourism Company gets: a company page, priced stays, tours and offers, and enquiries in Messages",
     "Shown as Community-Based Tourism on your profile and in the member directory",
     "Listed in the Community-Based Tourism directory that travellers search",
-    "Join the Partnerships network to meet tourism companies and record fair agreements",
   ],
   earns: [
     "Bookings and enquiries straight from travellers, with no commission taken on your own deals",

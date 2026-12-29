@@ -54,7 +54,6 @@ import HelpAssistant from "./components/HelpAssistant";
 import InstallPrompt from "./components/InstallPrompt";
 import AppErrorBoundary from "./components/AppErrorBoundary";
 import ReferralCapture from "./components/ReferralCapture";
-import { companionRoutes } from "./companion/routes";
 import { TransportPage, ThingsToDoPage } from "./pages/ListingDirectoryPage";
 
 const queryClient = new QueryClient({
@@ -126,7 +125,11 @@ const App = () => (
               <Route path="/ai-trip/:id" element={<ProtectedRoute><AITripDetail /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
               <Route path="/complete-profile" element={<ProtectedRoute><CompleteProfile /></ProtectedRoute>} />
-              {companionRoutes}
+              {/* Old addresses that now live elsewhere on the site. */}
+              <Route path="/partner-portal/*" element={<Navigate to="/dashboard?section=advertising" replace />} />
+              <Route path="/ads-admin" element={<Navigate to="/admin?section=advertising" replace />} />
+              <Route path="/visibility" element={<Navigate to="/food-partners" replace />} />
+              <Route path="/partnerships/*" element={<Navigate to="/portals" replace />} />
               <Route path="*" element={<NotFoundRoute />} />
             </Routes>
             <ReferralCapture />

@@ -10,6 +10,7 @@ import { AFFILIATES, type AffiliatePartner } from "@/lib/affiliates";
 export interface CreatorTier {
   level: 1 | 2 | 3 | 4;
   name: string;
+  /** Share of plan and priority listing payments. Bookings pay BOOKING_SHARE_PCT at every tier. */
   basePct: number;
   /** Verified followers + 10 x members brought onto TravelogueX. */
   minReach: number;
@@ -24,11 +25,18 @@ export const CREATOR_TIERS: CreatorTier[] = [
   { level: 4, name: "Elite", basePct: 60, minReach: 250_000, minRevenue90d: 20_000 },
 ];
 
+/**
+ * A creator's share of the commission on partner bookings, the same at every tier; TravelogueX keeps the
+ * other 20% (decided 28 Dec 2026). Matches creator_booking_share_pct() in SQL.
+ */
+export const BOOKING_SHARE_PCT = 80;
+
+/** Extra points on the plan and listing share only. */
 export const COBRANDING_BONUS_PCT = 5;
-/** No creator's share goes above this, co-branding included (decided 12 Dec 2026). */
+/** No creator's plan and listing share goes above this, co-branding included (decided 12 Dec 2026). */
 export const MAX_SHARE_PCT = 60;
 
-/** A creator's share for a tier, with the co-branding bonus, never above MAX_SHARE_PCT. */
+/** A creator's plan and listing share for a tier, with the co-branding bonus, never above MAX_SHARE_PCT. */
 export const shareFor = (basePct: number, cobranding: boolean): number =>
   Math.min(basePct + (cobranding ? COBRANDING_BONUS_PCT : 0), MAX_SHARE_PCT);
 export const COMMUNITY_MEMBER_WEIGHT = 10;

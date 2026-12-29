@@ -31,10 +31,15 @@ Register with a portal preselected: `/register?portal=travel_blogger`.
 
 ## Share
 
+Bookings: the creator gets 80% of the commission and TravelogueX keeps 20%, at every tier
+(`creator_booking_share_pct()` in SQL, `BOOKING_SHARE_PCT` in `src/lib/creatorProgram.ts`).
+
+Plans and priority listings bought by referred members: the tier share below.
+
 Tier = highest tier whose reach AND 90-day income minimums are both met
 (`creator_tier_info`; the same rules are mirrored in `src/lib/creatorProgram.ts`).
 
-| Tier | Reach | Income (90 days) | Share |
+| Tier | Reach | Income (90 days) | Share of plans and listings |
 |---|---|---|---|
 | Starter | 0 | 0 | 30% |
 | Rising | 5K | R1,000 | 40% |
@@ -42,7 +47,7 @@ Tier = highest tier whose reach AND 90-day income minimums are both met
 | Elite | 250K | R20,000 | 60% |
 
 Reach = admin-verified social followers + 10 per member the blogger brought in.
-Co-branding (TravelogueX Partner badge + link in bio) adds 5 points. The share is fixed on each
+Co-branding (TravelogueX Partner badge + link in bio) adds 5 points to that share, never above 60%. The share is fixed on each
 commission when it is recorded, so later tier changes don't rewrite history.
 
 ## Chat and groups
