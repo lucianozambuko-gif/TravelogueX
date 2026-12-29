@@ -25,11 +25,13 @@ import {
   flightPricesFrom,
   joinedBrands,
   linksRequestBody,
+  partnerLinks,
   pickConverted,
   placeTerms,
   placesFrom,
   pricesQuery,
   searchCandidates,
+  searchOptions,
   type Candidate,
   type PartnerLink,
   type Place,
@@ -226,7 +228,10 @@ Deno.serve(async (req: Request) => {
   }
 
   const candidates = searchCandidates(input);
-  const converted = await convert(candidates, subId);
+  // The options start with the candidates, in the same order, so one conversion covers both.
+  const options = searchOptions(input);
+  const converted = await convert(options, subId);
   const link: PartnerLink = pickConverted(candidates, converted) ?? fallbackLink(input, subId);
-  return json({ link, joined: joinedBrands(candidates, converted), places, configured: cfg.linksReady });
+  const links = partnerLinks(options, converted);
+  return json({ link, links, joined: joinedBrands(options, converted), places, configured: cfg.linksReady });
 });

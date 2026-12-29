@@ -227,6 +227,15 @@ export function searchCandidates(i: SearchInput): Candidate[] {
   }
 }
 
+/**
+ * Every partner site a visitor can choose from for a search. The searchCandidates come first, in the
+ * same order; for stays, Klook is added, which TravelogueX has joined and which also sells hotels.
+ */
+export function searchOptions(i: SearchInput): Candidate[] {
+  const list = searchCandidates(i);
+  return i.kind === "stays" ? [...list, { brand: "klook", name: "Klook", url: "https://www.klook.com/hotels/" }] : list;
+}
+
 export interface PartnerLink {
   url: string;
   brand: string;
@@ -316,6 +325,12 @@ export function pickConverted(candidates: Candidate[], converted: (string | null
     if (url) return { url, brand: candidates[idx].brand, name: candidates[idx].name, tracked: true };
   }
   return null;
+}
+
+/** Every option as a link: the ones that earn a commission first, then the partners' plain links. */
+export function partnerLinks(options: Candidate[], converted: (string | null)[]): PartnerLink[] {
+  const all = options.map((c, idx) => ({ url: converted[idx] ?? c.url, brand: c.brand, name: c.name, tracked: !!converted[idx] }));
+  return [...all.filter((l) => l.tracked), ...all.filter((l) => !l.tracked)];
 }
 
 /** The brands that converted, for the admin check (no links, just names). */

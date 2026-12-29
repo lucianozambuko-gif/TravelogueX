@@ -10,15 +10,17 @@ import {
   isSafePartnerUrl,
   joinedBrands,
   linksRequestBody,
+  partnerLinks,
   pickConverted,
   placeCodeFrom,
   placeTerms,
   placesFrom,
   pricesQuery,
   searchCandidates,
+  searchOptions,
   type SearchInput,
 } from "../../../supabase/functions/_shared/partnerSearch";
-import { airlineLogoUrl, fareLinkWithSubId, formatDuration, linkFromAnswer } from "@/lib/partnerSearch";
+import { airlineLogoUrl, fareLinkWithSubId, formatDuration, linkFromAnswer, linksFromAnswer } from "@/lib/partnerSearch";
 import { TRACKED_PARTNERS } from "@/lib/bookings";
 
 const base = (over: Partial<SearchInput> = {}): SearchInput => ({
@@ -213,6 +215,32 @@ describe("flights: places and fares", () => {
     expect(fares[0]).toMatchObject({ price: 2450, currency: "ZAR", airline: "FA", transfers: 0, durationMinutes: 250 });
     expect(fares[0].url).toBe("https://www.aviasales.com/search/JNB3012CPT02011?t=abc");
     expect(flightPricesFrom({ success: false, data: [] }, "USD")).toEqual([]);
+  });
+});
+
+describe("the list of stay sites", () => {
+  const options = searchOptions(base());
+
+  it("offers every stay candidate in the same order, plus Klook", () => {
+    expect(options.slice(0, -1)).toEqual(searchCandidates(base()));
+    expect(options[options.length - 1].brand).toBe("klook");
+    expect(options.length).toBeLessThanOrEqual(10);
+  });
+
+  it("puts the sites that earn a commission first and keeps the rest", () => {
+    const converted = options.map((o) => (o.brand === "klook" ? "https://tp.media/r?p=4110" : null));
+    const links = partnerLinks(options, converted);
+    expect(links).toHaveLength(options.length);
+    expect(links[0]).toEqual({ url: "https://tp.media/r?p=4110", brand: "klook", name: "Klook", tracked: true });
+    expect(links[1]).toMatchObject({ brand: "booking", tracked: false });
+  });
+
+  it("lists every site even when the function gives no list, and drops unsafe links", () => {
+    const fields = { kind: "stays" as const, destination: "Lisbon" };
+    expect(linksFromAnswer(null, fields)).toHaveLength(options.length);
+    expect(linksFromAnswer({ link: {} }, fields)).toHaveLength(options.length);
+    const good = { url: "https://tp.media/r?x=1", brand: "agoda", name: "Agoda", tracked: true };
+    expect(linksFromAnswer({ links: [good, { url: "javascript:alert(1)", name: "x" }, null] }, fields)).toEqual([good]);
   });
 });
 
