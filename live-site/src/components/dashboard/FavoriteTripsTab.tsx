@@ -13,7 +13,7 @@ const SavedArticles = () => {
   if (articles.length === 0) return null;
   return (
     <section className="mt-10">
-      <h2 className="mb-4 font-display text-lg font-semibold text-foreground">Your saved articles ({articles.length})</h2>
+      <h2 className="mb-4 font-display text-lg font-semibold text-foreground">Your saved stories ({articles.length})</h2>
       <ArticleGrid articles={articles} />
     </section>
   );

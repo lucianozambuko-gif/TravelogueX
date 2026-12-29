@@ -61,7 +61,7 @@ async function articleCard(slug: string): Promise<Card | null> {
     title: article.title,
     description: article.excerpt,
     image: article.cover_path ? `${process.env.VITE_SUPABASE_URL}/storage/v1/object/public/article-photos/${article.cover_path}` : null,
-    path: `/travel-articles/${slug}`,
+    path: `/travel-stories/${slug}`,
   };
 }
 
@@ -103,7 +103,7 @@ export async function GET(request: Request): Promise<Response> {
     title: "TravelogueX",
     description: "Document. Discover. Connect. Plan. Travel.",
     image: null,
-    path: isArticle ? "/travel-articles" : "/search",
+    path: isArticle ? "/travel-stories" : "/search",
   };
   return new Response(renderCard(card, origin), {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" },

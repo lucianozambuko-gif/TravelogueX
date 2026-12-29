@@ -13,7 +13,7 @@ import { PORTALS } from "@/lib/portals";
 
 const REASONS = [
   { title: "Document every journey", text: "Give your trips a lasting home, with the route, the costs and the practical details, not just the highlights.", image: "/images/discover/journal.webp", to: "/trip/new", action: "Share a trip" },
-  { title: "Discover authentic places", text: "Read trips that people really made, and articles about the places they know best.", image: "/images/hd/halong-boats-tile.webp", to: "/search", action: "Search trips" },
+  { title: "Discover authentic places", text: "Read trips that people really made, and stories about the places they know best.", image: "/images/hd/halong-boats-tile.webp", to: "/search", action: "Search trips" },
   { title: "Connect with real travellers", text: "Find people who have been where you're going, and ask them.", image: "/images/discover/village.webp", to: "/directory", action: "Meet the members" },
   { title: "Plan smarter with AI", text: "Turn an idea into a day-by-day plan. Your first two full plans are free.", image: "/images/discover/lake.webp", to: "/ai-trip-builder", action: "Plan a trip" },
 ];
@@ -26,8 +26,8 @@ const LEARNED = [
 ];
 
 const QUESTIONS = [
-  { q: "Where do I start?", a: <>Search the trips or read the <Link to="/travel-articles" className="text-accent hover:underline">travel articles</Link> without an account. When you want to like, save, comment or share a trip of your own, register free.</> },
-  { q: "What do I get when I pay?", a: <>Full day-by-day itineraries, whole articles, private messages and more AI plans. Every new member gets a free week first, and no plan renews on its own. <Link to="/subscription" className="text-accent hover:underline">See the plans and prices</Link>.</> },
+  { q: "Where do I start?", a: <>Search the trips or read the <Link to="/travel-stories" className="text-accent hover:underline">Travel Stories</Link> without an account. When you want to like, save, comment or share a trip of your own, register free.</> },
+  { q: "What do I get when I pay?", a: <>Full day-by-day itineraries, whole stories, private messages and more AI plans. Every new member gets a free week first, and no plan renews on its own. <Link to="/subscription" className="text-accent hover:underline">See the plans and prices</Link>.</> },
   { q: "Can I earn from what I know?", a: <>Yes. Any member with a plan can offer advice at their own rate, travel agents can send quotes, and bloggers can join the partner programme. Members pay each other directly; TravelogueX takes no fee. <Link to="/portals" className="text-accent hover:underline">Compare the four portals</Link>.</> },
   { q: "Can I promote my business here?", a: <>You can <Link to="/dashboard?section=listings" className="text-accent hover:underline">list your stays, tours and offers</Link>, or <Link to="/advertise" className="text-accent hover:underline">run an ad</Link> on the pages where it fits.</> },
 ];
@@ -95,8 +95,8 @@ const DiscoverPage = () => {
         {articles.length > 0 && (
           <section className="container py-14">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-              <h2 className="font-display text-3xl font-bold md:text-4xl">Articles members are reading</h2>
-              <Link to="/travel-articles" className="text-sm font-medium text-accent hover:underline">All articles</Link>
+              <h2 className="font-display text-3xl font-bold md:text-4xl">Stories from our members</h2>
+              <Link to="/travel-stories" className="text-sm font-medium text-accent hover:underline">All stories</Link>
             </div>
             <ArticleGrid articles={articles} />
           </section>
