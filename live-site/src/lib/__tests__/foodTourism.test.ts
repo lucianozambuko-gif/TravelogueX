@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { ALL_SECTIONS } from "@/components/dashboard/DashboardSidebar";
-import { safeNext } from "@/companion/lib/partnerships/member-gate";
 import { toListing, type ListingRow } from "@/hooks/useCbtListings";
 import {
   DIETARY_OPTIONS, EMPTY_DRAFT, FOOD_CATEGORIES, categoryLabel, directoryFor, inCommunityDirectory, toListingRow, validateListing,
 } from "@/lib/companyListings";
 import { LISTING_PUBLIC_COLUMNS } from "@/lib/dbColumns";
 import { filterFood, foodCountries, foodListings } from "@/lib/foodTourism";
-import { PORTAL_ACTIONS, PORTAL_IDS, hiddenSectionsFor } from "@/lib/portalView";
+import { PORTAL_ACTIONS, PORTAL_FEATURED_SECTIONS, PORTAL_IDS } from "@/lib/portalView";
 import { cleanLinks } from "../../../supabase/functions/_shared/helpGuide";
 
 const read = (path: string) => readFileSync(path, "utf8");
@@ -62,27 +61,25 @@ describe("food listings", () => {
   });
 });
 
-describe("partnerships and food are linked", () => {
-  it("is in every portal's dashboard", () => {
-    expect(ALL_SECTIONS.map((s) => s.id)).toContain("partnerships");
+describe("food tourism is linked and the partnerships network is gone", () => {
+  it("has no partnerships section in any dashboard", () => {
+    expect(ALL_SECTIONS.map((s) => s.id)).not.toContain("partnerships");
     for (const p of PORTAL_IDS) {
-      expect(hiddenSectionsFor(p, 0)).not.toContain("partnerships");
-      expect(PORTAL_ACTIONS[p].some((a) => a.section === "partnerships" || a.to === "/food-tourism")).toBe(true);
+      expect(PORTAL_ACTIONS[p].some((a) => a.section === "partnerships")).toBe(false);
+      expect(PORTAL_FEATURED_SECTIONS[p]).not.toContain("partnerships");
     }
   });
 
-  it("has a route and a menu link for each food page and for partnerships", () => {
+  it("has a route and a menu link for each food page", () => {
     const app = read("src/App.tsx");
     for (const path of ["/food-tourism", "/restaurants", "/food-experiences", "/food-partners"]) expect(app).toContain(`path="${path}"`);
     const header = read("src/components/SiteHeader.tsx");
-    for (const path of ["/food-tourism", "/partnerships", "/food-partners", "/advertise", "/portals"]) expect(header).toContain(`href: "${path}"`);
-    expect(cleanLinks(["/food-tourism", "/partnerships", "/dashboard?section=partnerships"])).toHaveLength(3);
+    for (const path of ["/food-tourism", "/food-partners", "/advertise", "/portals"]) expect(header).toContain(`href: "${path}"`);
+    expect(header).not.toContain("/partnerships");
+    expect(cleanLinks(["/food-tourism", "/partnerships", "/dashboard?section=partnerships"])).toHaveLength(1);
   });
 
-  it("only returns to partnerships pages after joining", () => {
-    expect(safeNext("/partnerships/opportunities")).toBe("/partnerships/opportunities");
-    for (const bad of ["https://evil.example", "//evil.example", "/partnerships/../admin", undefined]) {
-      expect(safeNext(bad)).toBeUndefined();
-    }
+  it("sends old partnerships addresses to the portals page", () => {
+    expect(read("src/App.tsx")).toContain('<Route path="/partnerships/*" element={<Navigate to="/portals" replace />} />');
   });
 });
