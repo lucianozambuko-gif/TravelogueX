@@ -3,7 +3,7 @@ import TrialBanner from "@/components/TrialBanner";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Search, User, LogOut, Shield, Menu, MessageSquare, ChevronDown, Compass, HandHeart, Newspaper, Users, Trophy,
-  LayoutDashboard, MapPin, PenLine, BadgePercent, Crown, Sparkles, Building2, Handshake, Store, UtensilsCrossed, type LucideIcon,
+  LayoutDashboard, MapPin, PenLine, BadgePercent, Crown, Sparkles, Building2, Store, UtensilsCrossed, type LucideIcon,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -85,7 +85,6 @@ const SiteHeader = () => {
   ];
   const businessItems: NavItem[] = [
     { label: "Portals", href: "/portals", icon: Building2, desc: "For companies, agents and bloggers" },
-    { label: "Partnerships", href: "/partnerships", icon: Handshake, desc: "Community enterprises and companies working together" },
     { label: "List your food business", href: "/food-partners", icon: Store, desc: "Restaurants, wineries, markets and classes" },
     { label: "Advertise with us", href: "/advertise", icon: BadgePercent, desc: "Put your business in front of travellers" },
   ];

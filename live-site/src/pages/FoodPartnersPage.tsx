@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { BadgePercent, Camera, Crown, Handshake, MessageSquare, ShieldCheck, UserPlus } from "lucide-react";
+import { BadgePercent, Camera, Crown, MessageSquare, ShieldCheck, UserPlus } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import PageBanner from "@/components/PageBanner";
@@ -19,7 +19,6 @@ const STEPS = [
 const EXTRAS = [
   { icon: BadgePercent, title: "Advertise", text: "Show a stamp, postcard or banner on the food pages and the rest of the site.", to: "/advertise", cta: "See ad options" },
   { icon: Crown, title: "Priority listing", text: "Appear first in the countries you choose.", to: "/subscription?plan=priority", cta: "See priority listing" },
-  { icon: Handshake, title: "Partnerships", text: "Work with community-based enterprises and tourism companies. Free to join.", to: "/partnerships", cta: "See Partnerships" },
 ];
 
 /** /food-partners: how a food or hospitality business gets on TravelogueX. */
@@ -77,7 +76,7 @@ const FoodPartnersPage = () => {
         <section className="mt-12">
           <h2 className="font-display text-2xl font-bold">Want to be seen by more people?</h2>
           <p className="mt-1 text-sm text-muted-foreground">Your listing stays free. These are optional.</p>
-          <div className="mt-5 grid gap-4 md:grid-cols-3">
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
             {EXTRAS.map((x) => (
               <article key={x.title} className="flex flex-col rounded-2xl border border-border bg-card p-5">
                 <x.icon className="h-6 w-6 text-accent" />

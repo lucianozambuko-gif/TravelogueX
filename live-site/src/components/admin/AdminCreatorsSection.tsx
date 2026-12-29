@@ -111,7 +111,7 @@ export default function AdminCreatorsSection() {
                     <tr className="border-t border-border">
                       <td className="py-2"><a href={`/member/${c.member_id}`} target="_blank" rel="noreferrer" className="font-medium hover:text-accent">{c.full_name}</a></td>
                       <td className="font-mono text-xs">{c.referral_code}</td>
-                      <td><Badge variant="secondary" className="text-[10px]">{c.info.tier_name} · {c.info.share_pct}%</Badge></td>
+                      <td><Badge variant="secondary" className="text-[10px]">{c.info.tier_name} · {c.info.share_pct}% plans</Badge></td>
                       <td className="text-right text-xs">{formatFollowers(c.info.reach)}</td>
                       <td className="text-right text-xs">{zar(c.info.revenue_90d)}</td>
                       <td className="text-right text-xs">{c.clicks_30d}</td>

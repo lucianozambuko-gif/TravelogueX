@@ -25,7 +25,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { BOOKING_PARTNERS } from "@/lib/affiliates";
 import { formatMoney } from "@/lib/consultancyPricing";
 import {
-  COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, CREATOR_TIERS, MAX_SHARE_PCT, SOCIAL_PLATFORMS, shareFor, creatorLinks, formatFollowers,
+  BOOKING_SHARE_PCT, COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, CREATOR_TIERS, MAX_SHARE_PCT, SOCIAL_PLATFORMS, shareFor, creatorLinks, formatFollowers,
   getSocialPlatform, type SocialPlatformId,
 } from "@/lib/creatorProgram";
 import {
@@ -325,7 +325,7 @@ const CobrandSection = ({ profile }: { profile: CreatorProfile }) => {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="text-sm">
           <span className="flex items-center gap-1 font-semibold text-foreground">
-            <Handshake className="h-4 w-4 text-accent" /> Co-brand with TravelogueX (+{COBRANDING_BONUS_PCT} points on your share, up to {MAX_SHARE_PCT}%)
+            <Handshake className="h-4 w-4 text-accent" /> Co-brand with TravelogueX (+{COBRANDING_BONUS_PCT} points on plans and listings, up to {MAX_SHARE_PCT}%)
             {profile.cobranding && <Badge className="ml-1 bg-emerald-600 text-[10px] text-white">On</Badge>}
           </span>
           <span className="block text-xs text-muted-foreground">
@@ -380,7 +380,7 @@ const CobrandSection = ({ profile }: { profile: CreatorProfile }) => {
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm">
                 <p>The TravelogueX Partner badge comes off your profile, and you can take the link out of your bio.</p>
-                <p>Earnings recorded from now on use your normal share, without the extra {COBRANDING_BONUS_PCT} points. Earnings already recorded keep them.</p>
+                <p>Plan and listing earnings recorded from now on use your normal share, without the extra {COBRANDING_BONUS_PCT} points. Earnings already recorded keep them.</p>
                 <p>You can turn it on again later.</p>
               </div>
             </AlertDialogDescription>
@@ -571,7 +571,10 @@ const CreatorStudioTab = ({ member, onMemberUpdated, goTo }: Props) => {
         <CardHeader className="pb-3">
           <CardTitle className="font-display text-lg flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2"><TrendingUp className="h-4 w-4 text-accent" /> {tier.name} tier</span>
-            <span className="text-2xl text-accent">{stats?.share_pct ?? tier.basePct}% <span className="text-xs font-body font-normal text-muted-foreground">your share</span></span>
+            <span className="flex flex-wrap gap-x-4">
+              <span className="text-2xl text-accent">{stats?.booking_share_pct ?? BOOKING_SHARE_PCT}% <span className="text-xs font-body font-normal text-muted-foreground">of bookings</span></span>
+              <span className="text-2xl text-foreground">{stats?.share_pct ?? tier.basePct}% <span className="text-xs font-body font-normal text-muted-foreground">of plans and listings</span></span>
+            </span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -593,7 +596,7 @@ const CreatorStudioTab = ({ member, onMemberUpdated, goTo }: Props) => {
 
           {next ? (
             <div className="space-y-3 rounded-lg bg-muted/50 p-3">
-              <p className="text-sm font-semibold text-foreground">Next: {next.name} ({shareFor(next.basePct, cobranding)}%)</p>
+              <p className="text-sm font-semibold text-foreground">Next: {next.name} ({shareFor(next.basePct, cobranding)}% of plans and listings)</p>
               <div>
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>Reach {formatFollowers(stats?.reach ?? 0)} of {formatFollowers(next.minReach)}</span>
