@@ -48,7 +48,7 @@ describe("live streams", () => {
     expect(videoLabel({ video_url: null, live_at: null })).toBeNull();
   });
   it("needs a link, a start time and only a few words", () => {
-    const draft: ArticleDraft = { kind: "live", video: `https://youtu.be/${id}`, liveAt: "2027-01-03T18:00", title: "Sunrise from the pier", body: "word ".repeat(10), destination: "Durban", country: "South Africa", category: "x", tags: "", cover: "c.jpg", likes: false, comments: false, sharing: false };
+    const draft: ArticleDraft = { look: "classic", slides: [], kind: "live", video: `https://youtu.be/${id}`, liveAt: "2027-01-03T18:00", title: "Sunrise from the pier", body: "word ".repeat(10), destination: "Durban", country: "South Africa", category: "x", tags: "", cover: "c.jpg", likes: false, comments: false, sharing: false };
     expect(missingToPublish(draft)).toEqual([]);
     expect(missingToPublish({ ...draft, video: "nope", liveAt: "" })).toHaveLength(2);
     expect(missingToPublish({ ...draft, kind: "text" })).toEqual(["at least 50 words"]);

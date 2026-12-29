@@ -89,7 +89,7 @@ export const PORTAL_ACTIONS: Record<string, PortalAction[]> = {
   travel_blogger: [
     { section: "creator", icon: "megaphone", title: "Creator Studio", text: "Your referral code, booking links and stats.", highlight: true },
     { section: "payouts", icon: "banknote", title: "Partner payouts", text: "What you've earned and when it's paid." },
-    { section: "articles", icon: "pen", title: "Travel Stories", text: "Post stories, videos and live streams under your own name." },
+    { section: "articles", icon: "pen", title: "Travel Stories", text: "Post stories, slide shows, videos and live streams under your own name." },
     { to: "/messages#groups", icon: "users", title: "Host a group chat", text: "Start a group for your followers." },
     { to: "/trip/new", icon: "plus", title: "Share a trip", text: "Post a trip your audience can follow." },
     { section: "creator", icon: "user", title: "Your platforms", text: "Add your social accounts and follower counts in Creator Studio." },

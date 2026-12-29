@@ -55,7 +55,7 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
       "Full member profiles and contact details",
       "Complete day-by-day itineraries on every shared trip",
       "Private messaging with trip authors",
-      "Read every Travel Story in full, and post your own stories, videos and live streams",
+      "Read every Travel Story in full, and post your own stories, slide shows, videos and live streams",
       "Create and post in community travel groups",
       "AI Trip Builder: full day-by-day plans",
       "Offer advice on places you know; members pay you directly",

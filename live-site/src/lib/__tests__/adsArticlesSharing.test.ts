@@ -51,7 +51,7 @@ describe("Travel Stories", () => {
     expect(readingMinutes(50)).toBe(1);
   });
   it("lists what is missing before publishing", () => {
-    const draft: ArticleDraft = { kind: "text", video: "", liveAt: "", title: "A week in Durban", body: "word ".repeat(60), destination: "Durban", country: "South Africa", category: "x", tags: "", cover: "c.jpg", likes: false, comments: false, sharing: false };
+    const draft: ArticleDraft = { kind: "text", look: "classic", slides: [], video: "", liveAt: "", title: "A week in Durban", body: "word ".repeat(60), destination: "Durban", country: "South Africa", category: "x", tags: "", cover: "c.jpg", likes: false, comments: false, sharing: false };
     expect(missingToPublish(draft)).toEqual([]);
     expect(missingToPublish({ ...draft, body: "too short", cover: null })).toHaveLength(2);
     expect(missingToPublish({ ...draft, body: "word ".repeat(1501) })).toHaveLength(1);

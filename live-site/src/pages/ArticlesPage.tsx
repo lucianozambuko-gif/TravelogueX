@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { PenLine, Play, Search } from "lucide-react";
+import { PenLine, Play, Presentation, Search } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import PageBanner from "@/components/PageBanner";
@@ -22,6 +22,7 @@ const SORTS = [
 const KINDS = [
   { value: undefined, label: "Everything" },
   { value: "text", label: "Written stories" },
+  { value: "slides", label: "Slide shows" },
   { value: "video", label: "Videos" },
   { value: "live", label: "Live streams" },
 ] as const;
@@ -76,11 +77,14 @@ const ArticlesPage = () => {
         image="/images/castle.jpg"
         kicker="Read, watch, join live"
         title="Travel Stories by people who went there"
-        subtitle="Places, food, culture and practical tips, in words, videos and live streams from TravelogueX members."
+        subtitle="Places, food, culture and practical tips, in words, slide shows, videos and live streams from TravelogueX members."
       >
         <div className="mt-5 flex flex-wrap gap-3">
           <Button asChild className="gap-2 bg-accent text-accent-foreground hover:bg-gold-dark">
             <Link to="/travel-stories/write"><PenLine className="h-4 w-4" /> Write a story</Link>
+          </Button>
+          <Button asChild variant="outline" className="gap-2 border-white/60 bg-black/30 text-white hover:bg-black/50 hover:text-white">
+            <Link to="/travel-stories/write?type=slides"><Presentation className="h-4 w-4" /> Make a slide show</Link>
           </Button>
           <Button asChild variant="outline" className="gap-2 border-white/60 bg-black/30 text-white hover:bg-black/50 hover:text-white">
             <Link to="/travel-stories/write?type=video"><Play className="h-4 w-4" /> Share a video or live stream</Link>

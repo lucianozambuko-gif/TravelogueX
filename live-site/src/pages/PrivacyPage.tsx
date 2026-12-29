@@ -31,6 +31,7 @@ const PrivacyPage = () => {
               <li>Profile information (avatar, biography, website)</li>
               <li>Travel history and countries visited</li>
               <li>Travel stories, photographs, and trip documentation</li>
+              <li>Voice recordings and other sound you add to a slide show. Your microphone is used only while you record, and the sound can be heard by anyone who can see the slide.</li>
               <li>Comments, reviews, and interactions</li>
               <li>Consultancy and contact details (if provided)</li>
             </ul>

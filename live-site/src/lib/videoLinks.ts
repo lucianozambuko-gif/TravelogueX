@@ -122,7 +122,8 @@ export function formatLiveTime(value: string): string {
   return new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-export function videoLabel(a: { video_url?: string | null; live_at?: string | null }, now = Date.now()): string | null {
+export function videoLabel(a: { video_url?: string | null; live_at?: string | null; slide_count?: number }, now = Date.now()): string | null {
+  if (a.slide_count) return `Slide show, ${a.slide_count} slides`;
   switch (videoState(a, now)) {
     case "video": return "Video";
     case "upcoming": return `Live on ${formatLiveTime(a.live_at!)}`;

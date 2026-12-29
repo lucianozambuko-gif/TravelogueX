@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Eye, EyeOff, Heart, Loader2, MessageCircle, Pencil, PenLine, Play, Share2, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Heart, Loader2, MessageCircle, Pencil, PenLine, Play, Presentation, Share2, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
 import { articlePhotoUrl } from "@/lib/articles";
 import { formatDay } from "@/lib/formatDay";
 import { errorText, rpc } from "@/lib/rpc";
+import { removeSlideFiles, slideFiles, type Slide } from "@/lib/storySlides";
 import { videoLabel } from "@/lib/videoLinks";
 
 /** Dashboard section: the member's own articles, drafts and results. */
@@ -20,7 +21,10 @@ const MyArticlesTab = () => {
 
   const run = async (name: "unpublish_article" | "delete_article", id: string, done: string) => {
     try {
+      // The files of a slide show are listed with the story, so look them up before it is gone.
+      const shows = name === "delete_article" ? await rpc<{ slides: Slide[] }[] | null>("get_story_slides", { _id: id }) : null;
       await rpc(name, { _id: id });
+      if (shows?.[0]) void removeSlideFiles(slideFiles(shows[0].slides));
       toast({ title: done });
       qc.invalidateQueries({ queryKey: ["articles"] });
     } catch (e) {
@@ -35,11 +39,14 @@ const MyArticlesTab = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-sm text-muted-foreground">
-          Write about places you know, up to 1,500 words, or share your own videos and live streams. Your name links to your profile. <Link to="/travel-stories" className="text-accent hover:underline">Read other stories</Link>
+          Write about places you know, up to 1,500 words, make a slide show with sound, or share your own videos and live streams. Your name links to your profile. <Link to="/travel-stories" className="text-accent hover:underline">Read other stories</Link>
         </p>
         <div className="flex flex-wrap gap-2">
           <Button asChild className="gap-1.5 bg-accent text-accent-foreground hover:bg-gold-dark">
             <Link to="/travel-stories/write"><PenLine className="h-4 w-4" /> Write a story</Link>
+          </Button>
+          <Button asChild variant="outline" className="gap-1.5">
+            <Link to="/travel-stories/write?type=slides"><Presentation className="h-4 w-4" /> Make a slide show</Link>
           </Button>
           <Button asChild variant="outline" className="gap-1.5">
             <Link to="/travel-stories/write?type=video"><Play className="h-4 w-4" /> Share a video or live stream</Link>
@@ -52,7 +59,7 @@ const MyArticlesTab = () => {
         </p>
       )}
       {articles.length === 0 ? (
-        <div className="rounded-lg border border-border bg-card px-4 py-12 text-center text-sm text-muted-foreground">You haven't posted a story, video or live stream yet.</div>
+        <div className="rounded-lg border border-border bg-card px-4 py-12 text-center text-sm text-muted-foreground">You haven't posted a story, slide show, video or live stream yet.</div>
       ) : (
         <ul className="space-y-3">
           {articles.map((a) => {

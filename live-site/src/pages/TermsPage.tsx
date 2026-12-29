@@ -227,7 +227,7 @@ const TermsPage = () => {
             <h2 className="font-display text-lg font-semibold text-foreground mb-2">19. Travel Stories and Advertising</h2>
             <p>Members may publish Travel Stories and buy advertisements on the platform. The rules on user content and prohibited activities above apply to both.</p>
             <ul className="list-disc pl-6 mt-2 space-y-1">
-              <li>Authors and advertisers must own, or have permission to use, the text, pictures, videos and live streams they publish.</li>
+              <li>Authors and advertisers must own, or have permission to use, the text, pictures, sound, music, videos and live streams they publish. Music that is sold or streamed needs permission from its owner.</li>
               <li>Videos and live streams stay on the service that hosts them, such as YouTube, and that service's own terms also apply.</li>
               <li>TravelogueX.com may hide a story that breaks these terms.</li>
               <li>Every advertisement is checked before it can run, is labelled as sponsored, and may be refused or stopped if it breaks these terms.</li>
