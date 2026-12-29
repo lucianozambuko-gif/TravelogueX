@@ -60,30 +60,24 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Use admin inviteUserByEmail won't work for existing users.
-    // Use generateLink to create a recovery link — this also sends the recovery email.
-    const { data: linkData, error: linkError } = await supabase.auth.admin.generateLink({
-      type: "recovery",
-      email: targetUser.email,
-      options: {
-        redirectTo: redirectUrl || `${supabaseUrl}`,
-      },
-    });
+    // resetPasswordForEmail sends the email. (admin.generateLink only returns a link and sends nothing.)
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+      targetUser.email,
+      redirectUrl ? { redirectTo: redirectUrl } : undefined,
+    );
 
-    if (linkError) {
-      console.error("Generate recovery link error:", linkError);
-      return new Response(JSON.stringify({ error: linkError.message }), {
-        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    if (resetError) {
+      console.error("Password reset email error:", resetError.message);
+      return new Response(JSON.stringify({ error: `The reset email was not sent: ${resetError.message}` }), {
+        status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-
-    console.log("Recovery link generated for:", targetUser.email);
 
     return new Response(
       JSON.stringify({ 
         success: true, 
         email: targetUser.email,
-        message: `Password reset link generated for ${targetUser.email}`,
+        message: `Password reset email sent to ${targetUser.email}`,
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
