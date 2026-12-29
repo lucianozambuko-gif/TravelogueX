@@ -9,7 +9,7 @@ import {
   DollarSign, Users, Shield, Pencil, Package, Sparkles, Trash2,
   Calendar, Search, Image, ClipboardList, Moon, Sun, Globe, Lock, Crown, Award, MapPin, Heart, Wallet,
   Megaphone, DoorOpen, Ticket, Receipt, Store, Building2, BadgeCheck, Banknote, Link2, PenLine, BadgePercent, SlidersHorizontal,
-  Handshake, UtensilsCrossed,
+  UtensilsCrossed,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +29,6 @@ import TripCard from "@/components/TripCard";
 import TripSocialActions from "@/components/TripSocialActions";
 import TripSwitchesCard from "@/components/share/TripSwitchesCard";
 import ConfirmDelete from "@/components/ConfirmDelete";
-import PartnershipsTab from "@/components/dashboard/PartnershipsTab";
 import AdvertisingTab from "@/components/dashboard/AdvertisingTab";
 import MyArticlesTab from "@/components/dashboard/MyArticlesTab";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -346,7 +345,7 @@ const PORTAL_ACTION_ICONS: Record<string, LucideIcon> = {
   plus: Plus, sparkles: Sparkles, search: Search, dollar: DollarSign, ticket: Ticket, users: Users,
   megaphone: Megaphone, banknote: Banknote, user: User, message: MessageSquare, receipt: Receipt,
   crown: Crown, store: Store, building: Building2, badge: BadgeCheck, link: Link2, pen: PenLine, ad: BadgePercent,
-  handshake: Handshake, utensils: UtensilsCrossed,
+  utensils: UtensilsCrossed,
 };
 
 const DashboardPage = () => {
@@ -868,7 +867,6 @@ const DashboardPage = () => {
             {section === "payouts" && <CreatorPayoutsTab memberId={member.id} />}
             {section === "trips" && <MyTripsSection aiTrips={aiTrips} handleDeleteAiTrip={handleDeleteAiTrip} isPaidUser={isPaidUser} userId={user?.id} />}
             {section === "articles" && <MyArticlesTab />}
-            {section === "partnerships" && <PartnershipsTab />}
             {section === "advertising" && <AdvertisingTab memberId={member.id} />}
             {section === "bookings" && <MyBookingsTab />}
             {section === "quotes" && <QuotesTab memberId={member.id} />}

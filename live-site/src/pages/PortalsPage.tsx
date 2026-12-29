@@ -136,18 +136,9 @@ const PortalsPage = () => {
           </div>
         </section>
 
-        {/* Partnerships and food */}
+        {/* Food and hospitality */}
         <section className="container pt-10">
-          <div className="grid gap-4 md:grid-cols-2 font-body">
-            <article className="rounded-2xl border border-border bg-card p-5">
-              <Handshake className="h-6 w-6 text-accent" />
-              <h2 className="mt-2 font-display text-xl font-bold text-foreground">Partnerships</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Community-based enterprises and private tourism companies find each other, record fair agreements and
-                apply for certification. Free to join from any portal.
-              </p>
-              <Button asChild variant="outline" className="mt-4"><Link to="/partnerships">See Partnerships</Link></Button>
-            </article>
+          <div className="font-body">
             <article className="rounded-2xl border border-border bg-card p-5">
               <UtensilsCrossed className="h-6 w-6 text-accent" />
               <h2 className="mt-2 font-display text-xl font-bold text-foreground">Food and hospitality</h2>
