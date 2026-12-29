@@ -960,12 +960,14 @@ const TripEditor = () => {
                 </Button>
               )}
               <span className="hidden sm:block flex-1 text-center text-xs text-muted-foreground font-body">Step {step + 1} of {STEPS.length}</span>
+              {/* The keys keep these two separate buttons. Without them React turns Next into the
+                  submit button during the click, and the trip is published before the last step. */}
               {step < lastStep ? (
-                <Button type="button" onClick={() => goToStep(step + 1)} className="h-12 flex-[2] sm:flex-none bg-accent text-accent-foreground hover:bg-gold-dark font-body">
+                <Button key="next" type="button" onClick={() => goToStep(step + 1)} className="h-12 flex-[2] sm:flex-none bg-accent text-accent-foreground hover:bg-gold-dark font-body">
                   Next <ArrowRight className="h-4 w-4 ml-1" />
                 </Button>
               ) : (
-                <Button type="submit" disabled={saving} className="h-12 flex-[2] sm:flex-none bg-accent text-accent-foreground hover:bg-gold-dark font-body">
+                <Button key="publish" type="submit" disabled={saving} className="h-12 flex-[2] sm:flex-none bg-accent text-accent-foreground hover:bg-gold-dark font-body">
                   <Check className="h-4 w-4 mr-1" /> {saving ? "Saving…" : "Publish trip"}
                 </Button>
               )}
