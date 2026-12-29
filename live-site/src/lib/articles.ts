@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 /** Travel Articles rules. The database enforces the same limits; these drive the editor and labels. */
 export const MAX_WORDS = 1500;
 export const MIN_WORDS = 50;
+/** A video needs only a few words with it, and those are open to everyone. */
+export const MIN_VIDEO_WORDS = 10;
 export const FREE_PERCENT = 40;
 
 /** Same count as public.article_word_count: link addresses aren't words. */
@@ -43,6 +45,8 @@ export interface ArticleSummary {
   likes_count: number;
   comments_count: number;
   shares_count: number;
+  video_url: string | null;
+  live_at: string | null;
   total: number;
 }
 
@@ -57,6 +61,8 @@ export interface Article {
   tags: string[];
   cover_path: string | null;
   excerpt: string;
+  video_url: string | null;
+  live_at: string | null;
   word_count: number;
   status: "draft" | "published";
   hidden: boolean;
@@ -75,7 +81,7 @@ export interface Article {
 
 /** The columns visitors may read. admin_note is left out on purpose, so "select *" is refused. */
 export const ARTICLE_COLUMNS =
-  "id, author_id, slug, title, destination, country, category_id, tags, cover_path, excerpt, word_count, status, hidden, featured, " +
+  "id, author_id, slug, title, destination, country, category_id, tags, cover_path, excerpt, video_url, live_at, word_count, status, hidden, featured, " +
   "allow_likes, allow_comments, allow_sharing, views_count, likes_count, comments_count, shares_count, published_at, created_at, updated_at";
 
 export function articlePhotoUrl(path: string | null): string | null {

@@ -17,6 +17,7 @@ export interface ArticleFilters {
   author?: string;
   category?: string;
   featured?: boolean;
+  kind?: "text" | "video" | "live";
   sort?: "recent" | "oldest" | "popular" | "alpha";
   limit?: number;
   offset?: number;
@@ -36,6 +37,7 @@ export function useArticleSearch(f: ArticleFilters, enabled = true) {
         _sort: f.sort ?? "recent",
         _limit: f.limit ?? 12,
         _offset: f.offset ?? 0,
+        _kind: f.kind ?? null,
       })) ?? [],
   });
 }
@@ -136,7 +138,7 @@ export function useSavedArticles() {
     enabled: !!me,
     queryFn: async () => {
       const { data, error } = await from("article_saves")
-        .select("created_at, article:articles(id, slug, title, excerpt, destination, country, cover_path, published_at, word_count)")
+        .select("created_at, article:articles(id, slug, title, excerpt, destination, country, cover_path, video_url, live_at, published_at, word_count)")
         .eq("member_id", me!.id)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -147,5 +149,5 @@ export function useSavedArticles() {
 }
 
 export type ArticleCardData = Pick<
-  ArticleSummary, "id" | "slug" | "title" | "excerpt" | "destination" | "country" | "cover_path" | "published_at" | "word_count"
+  ArticleSummary, "id" | "slug" | "title" | "excerpt" | "destination" | "country" | "cover_path" | "video_url" | "live_at" | "published_at" | "word_count"
 > & Partial<Pick<ArticleSummary, "author_name" | "category_name" | "allow_likes" | "likes_count">>;
