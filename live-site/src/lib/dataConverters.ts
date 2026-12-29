@@ -37,5 +37,7 @@ export function dbMemberToDisplay(member: DbMember): DisplayMember {
     profileCategory: member.profile_category ?? "traveler",
     currentCountry: member.current_country ?? null,
     languages: member.languages ?? [],
+    companyType: member.company_type ?? null,
+    companyTypeOther: member.company_type_other ?? null,
   };
 }

@@ -16,7 +16,8 @@ import ClassificationPicker from "@/components/ClassificationPicker";
 import CountryPicker from "@/components/CountryPicker";
 import ProfileCategoryFields from "@/components/ProfileCategoryFields";
 import { useCurrency } from "@/contexts/CurrencyContext";
-import { readPendingProfile, clearPendingProfile } from "@/lib/pendingProfile";
+import { readPendingProfile, readPendingCompanyType, clearPendingProfile } from "@/lib/pendingProfile";
+import { companyTypeError, saveCompanyType, type CompanyTypeValue } from "@/lib/companyTypes";
 import { SUPPORTED_CONSULTANCY_CURRENCIES, CONSULTANCY_CURRENCY_LABELS, toConsultancyCurrency } from "@/lib/consultancyPricing";
 
 
@@ -31,6 +32,7 @@ const CompleteProfile = () => {
   const [selectedClassifications, setSelectedClassifications] = useState<string[]>([]);
   const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
   const [profileCategory, setProfileCategory] = useState("");
+  const [companyType, setCompanyType] = useState<CompanyTypeValue>({ type: "", other: "" });
   const [currentCountry, setCurrentCountry] = useState("");
   const [languages, setLanguages] = useState<string[]>([]);
   const [categoryConsent, setCategoryConsent] = useState(false);
@@ -84,6 +86,8 @@ const CompleteProfile = () => {
     setCurrentCountry(p.current_country || "");
     setLanguages(p.languages || []);
     setCategoryConsent(!!p.category_consent);
+    const company = readPendingCompanyType(user.id);
+    if (company) setCompanyType(company);
   }, [user]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -121,9 +125,14 @@ const CompleteProfile = () => {
     if (!profileCategory) {
       toast({
         title: "Choose your account type",
-        description: "Pick Traveler, Travel Blogger, Travel Agent or Tourism Company. It can't be changed later.",
+        description: "Pick Traveler, Travel Blogger, Travel Agent, Tourism Company or Community-Based Tourism. It can't be changed later.",
         variant: "destructive",
       });
+      return;
+    }
+    const typeProblem = companyTypeError(profileCategory, companyType);
+    if (typeProblem) {
+      toast({ title: "Kind of tourism business", description: typeProblem, variant: "destructive" });
       return;
     }
     if (!categoryConsent) {
@@ -168,6 +177,8 @@ const CompleteProfile = () => {
       consultancy_description: consultancyDescription || null,
     });
 
+    // Saved on its own so the profile still saves before the company type migration has run.
+    if (!memberError) await saveCompanyType(user.id, profileCategory, companyType);
 
     setLoading(false);
 
@@ -261,6 +272,8 @@ const CompleteProfile = () => {
 
             <ProfileCategoryFields
               category={profileCategory}
+              companyType={companyType}
+              onCompanyTypeChange={setCompanyType}
               onCategoryChange={setProfileCategory}
               currentCountry={currentCountry}
               onCurrentCountryChange={setCurrentCountry}
@@ -286,7 +299,6 @@ const CompleteProfile = () => {
                 <div className="space-y-3 pt-2 border-t border-border">
                   <p className="text-[10px] text-muted-foreground">Members who ask you for advice pay you directly. Set your rate below.</p>
 
-                  {true && (
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <Label className="text-xs font-medium">Rate per Session</Label>
@@ -304,7 +316,6 @@ const CompleteProfile = () => {
                         </Select>
                       </div>
                     </div>
-                  )}
 
                   <div>
                     <Label className="text-xs font-medium">Consultancy Description</Label>

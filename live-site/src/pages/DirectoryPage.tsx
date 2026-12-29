@@ -7,6 +7,7 @@ import MemberCard from "@/components/MemberCard";
 import { usePublicMembers } from "@/hooks/useMembers";
 import { dbMemberToDisplay } from "@/lib/dataConverters";
 import { Skeleton } from "@/components/ui/skeleton";
+import { matchesPortalFilter } from "@/lib/companyTypes";
 
 const DirectoryPage = () => {
   const [query, setQuery] = useState("");
@@ -22,6 +23,7 @@ const DirectoryPage = () => {
           return false;
         }
       }
+      if (!matchesPortalFilter(member, filters.portal, filters.companyType)) return false;
       if (filters.residence && filters.residence !== "all") {
         if ((member.currentCountry ?? "").toLowerCase() !== filters.residence.toLowerCase()) return false;
       }

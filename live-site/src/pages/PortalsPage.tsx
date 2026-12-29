@@ -4,7 +4,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import PageBanner from "@/components/PageBanner";
 import { Button } from "@/components/ui/button";
-import { PORTALS } from "@/lib/portals";
+import { COMMUNITY_PORTAL, PORTALS } from "@/lib/portals";
 import {
   CREATOR_TIERS, COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, MAX_SHARE_PCT, REFERRAL_EARNING_MONTHS, formatFollowers, shareFor,
 } from "@/lib/creatorProgram";
@@ -38,22 +38,23 @@ const PortalsPage = () => {
       <SiteHeader />
       <PageBanner
         image="/images/hero-alps.jpg"
-        kicker="Four portals, one community"
+        kicker="Five portals, one community"
         title="Pick the door that fits how you travel"
-        subtitle="Everyone on TravelogueX joins through one of four portals. Your portal decides your dashboard, your tools and how you can earn."
+        subtitle="Everyone on TravelogueX joins through one of five portals. Your portal decides your dashboard, your tools and how you can earn."
       />
 
       <main className="flex-1">
-        {/* The four portals */}
+        {/* The five portals */}
         <section className="container py-10">
-          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground">The four portals</h2>
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground">The five portals</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground font-body">
             New here? Read the one that sounds like you. Your account type is fixed once you sign up. If you pick the wrong one, our support team can change it.
           </p>
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            {PORTALS.map((p) => {
+          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[...PORTALS, COMMUNITY_PORTAL].map((p) => {
               const Icon = p.icon;
-              const n = counts?.[p.id];
+              // Community-based tourism accounts are counted with tourism companies.
+              const n = p.id === COMMUNITY_PORTAL.id ? undefined : counts?.[p.id];
               return (
                 <article
                   key={p.id}
@@ -101,7 +102,7 @@ const PortalsPage = () => {
                         </Link>
                       )}
                       {isAdmin && (
-                        <Link to={`/dashboard?section=portal&portal=${p.id}`}>
+                        <Link to={`/dashboard?section=portal&portal=${p.id === COMMUNITY_PORTAL.id ? "tourism_company" : p.id}`}>
                           <Button variant="outline" className="w-full">Open this portal (admin)</Button>
                         </Link>
                       )}

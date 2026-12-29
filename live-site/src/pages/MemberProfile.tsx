@@ -22,6 +22,7 @@ import { MemberTravelMap } from "@/components/TravelMap";
 import { getCountryFlag } from "@/lib/countryCoords";
 import { getClassificationLabel } from "@/lib/mockData";
 import { getProfileCategoryLabel } from "@/lib/profileCategories";
+import { companyTypeLabel, portalLabelFor } from "@/lib/companyTypes";
 import { useMemberById } from "@/hooks/useMembers";
 import { usePublicTrips } from "@/hooks/useTrips";
 import { useMyFavoriteTrips } from "@/hooks/useFavoriteTrips";
@@ -108,8 +109,12 @@ const MemberProfile = () => {
 
               <div className="flex flex-wrap items-center gap-1.5 mb-3">
                 <Badge className="text-[10px] bg-accent/10 text-accent border-accent/20 gap-1">
-                  <Compass className="h-2.5 w-2.5" /> {getProfileCategoryLabel((member as any).profile_category)}
+                  <Compass className="h-2.5 w-2.5" />{" "}
+                  {portalLabelFor(member.profile_category, member.company_type) ?? getProfileCategoryLabel(member.profile_category)}
                 </Badge>
+                {member.company_type && member.company_type !== "community_based" && companyTypeLabel(member.company_type, member.company_type_other) && (
+                  <Badge variant="secondary" className="text-[10px]">{companyTypeLabel(member.company_type, member.company_type_other)}</Badge>
+                )}
                 <BusinessBadge memberId={member.id} />
                 {(member as any).current_country && (
                   <Badge variant="outline" className="text-[10px] gap-1">

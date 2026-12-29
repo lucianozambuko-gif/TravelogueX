@@ -10,6 +10,14 @@ import ClassificationPicker from "@/components/ClassificationPicker";
 import CountryPicker from "@/components/CountryPicker";
 import ProfileCategoryFields from "@/components/ProfileCategoryFields";
 import { getProfileCategoryLabel } from "@/lib/profileCategories";
+import {
+  companyTypeError,
+  companyTypeLabel,
+  isCompanyType,
+  portalLabelFor,
+  saveCompanyType,
+  type CompanyTypeValue,
+} from "@/lib/companyTypes";
 import { getCitiesForCountry } from "@/lib/cities";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -41,6 +49,11 @@ const ProfileEditCard = ({ member, onUpdated, startEditing = false }: ProfileEdi
   const [currentCountry, setCurrentCountry] = useState(member.current_country || "");
   const [languages, setLanguages] = useState<string[]>(member.languages || []);
   const [categoryConsent, setCategoryConsent] = useState(!!member.category_consent);
+  const memberCompanyType = (): CompanyTypeValue => ({
+    type: isCompanyType(member.company_type) ? member.company_type : "",
+    other: member.company_type_other || "",
+  });
+  const [companyType, setCompanyType] = useState<CompanyTypeValue>(memberCompanyType);
 
   const resetForm = () => {
     setFullName(member.full_name || "");
@@ -55,6 +68,7 @@ const ProfileEditCard = ({ member, onUpdated, startEditing = false }: ProfileEdi
     setCurrentCountry(member.current_country || "");
     setLanguages(member.languages || []);
     setCategoryConsent(!!member.category_consent);
+    setCompanyType(memberCompanyType());
     setEditing(false);
   };
 
@@ -77,6 +91,12 @@ const ProfileEditCard = ({ member, onUpdated, startEditing = false }: ProfileEdi
         description: "Please accept the Category Declaration & Third-Party Disclaimer.",
         variant: "destructive",
       });
+      return;
+    }
+
+    const typeProblem = companyTypeError(member.profile_category, companyType);
+    if (typeProblem) {
+      toast({ title: "Kind of tourism business", description: typeProblem, variant: "destructive" });
       return;
     }
 
@@ -104,14 +124,19 @@ const ProfileEditCard = ({ member, onUpdated, startEditing = false }: ProfileEdi
       .update(updates)
       .eq("id", member.id);
 
+    // The kind of business is saved on its own, so the rest saves before its migration has run.
+    const typeSave = error ? { error: null } : await saveCompanyType(member.user_id, member.profile_category, companyType);
     setSaving(false);
 
-    if (error) {
-      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+    if (error || typeSave.error) {
+      toast({ title: "Update failed", description: error?.message ?? typeSave.error ?? "", variant: "destructive" });
       return;
     }
 
-    onUpdated({ ...member, ...updates });
+    const companyUpdates = member.profile_category === "tourism_company"
+      ? { company_type: companyType.type || null, company_type_other: companyType.type === "other" ? companyType.other.trim() || null : null }
+      : {};
+    onUpdated({ ...member, ...updates, ...companyUpdates });
     setEditing(false);
     toast({ title: "Profile updated", description: "Your changes have been saved." });
   };
@@ -162,9 +187,15 @@ const ProfileEditCard = ({ member, onUpdated, startEditing = false }: ProfileEdi
             <div>
               <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-1">Category</p>
               <Badge className="text-[10px] bg-accent/10 text-accent border-accent/20">
-                {getProfileCategoryLabel(member.profile_category)}
+                {portalLabelFor(member.profile_category, member.company_type) ?? getProfileCategoryLabel(member.profile_category)}
               </Badge>
             </div>
+            {companyTypeLabel(member.company_type, member.company_type_other) && (
+              <div>
+                <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-1">Kind of business</p>
+                <Badge variant="secondary" className="text-[10px]">{companyTypeLabel(member.company_type, member.company_type_other)}</Badge>
+              </div>
+            )}
             {member.current_country && (
               <div>
                 <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-1">Currently In</p>
@@ -269,6 +300,8 @@ const ProfileEditCard = ({ member, onUpdated, startEditing = false }: ProfileEdi
           onConsentChange={setCategoryConsent}
           idPrefix="dashboard"
           locked
+          companyType={companyType}
+          onCompanyTypeChange={setCompanyType}
         />
 
 

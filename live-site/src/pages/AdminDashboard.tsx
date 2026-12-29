@@ -964,6 +964,8 @@ function MembersSection({ members, searchQuery, setSearchQuery, subscribedMember
     if (typeFilter === "free" && subscribedMemberIds.has(m.id)) return false;
     return true;
   });
+  // Hooks run at the top of the component, not inside the render callback below.
+  const { page, setPage, totalPages, paged, total } = usePagination(filtered);
 
   const roleBadgeColor = (role: string) => {
     if (role === "admin") return "bg-destructive/10 text-destructive border-destructive/30";
@@ -998,7 +1000,6 @@ function MembersSection({ members, searchQuery, setSearchQuery, subscribedMember
         <Badge variant="secondary">{filtered.length} members</Badge>
       </div>
       {(() => {
-        const { page, setPage, totalPages, paged, total } = usePagination(filtered);
         return (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

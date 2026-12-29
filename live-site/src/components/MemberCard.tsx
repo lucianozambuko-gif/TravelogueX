@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatMoney, validateRate } from "@/lib/consultancyPricing";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { getProfileCategoryLabel } from "@/lib/profileCategories";
+import { companyTypeLabel, portalLabelFor } from "@/lib/companyTypes";
 import BusinessBadge from "@/components/BusinessBadge";
 
 export interface DisplayMember {
@@ -30,6 +31,9 @@ export interface DisplayMember {
   profileCategory?: string | null;
   currentCountry?: string | null;
   languages?: string[];
+  /** Tourism companies only: what kind of business (members.company_type). */
+  companyType?: string | null;
+  companyTypeOther?: string | null;
 }
 
 interface MemberCardProps {
@@ -116,8 +120,13 @@ const MemberCard = ({ member, index = 0 }: MemberCardProps) => {
             </div>
             <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
               <Badge className="text-[10px] px-1.5 py-0 bg-accent/10 text-accent border-accent/20">
-                {getProfileCategoryLabel(member.profileCategory)}
+                {portalLabelFor(member.profileCategory, member.companyType) ?? getProfileCategoryLabel(member.profileCategory)}
               </Badge>
+              {member.companyType && member.companyType !== "community_based" && companyTypeLabel(member.companyType, member.companyTypeOther) && (
+                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                  {companyTypeLabel(member.companyType, member.companyTypeOther)}
+                </Badge>
+              )}
               <BusinessBadge memberId={member.id} />
               {member.currentCountry && (
                 <Badge variant="outline" className="text-[10px] px-1.5 py-0 gap-1">

@@ -19,6 +19,13 @@ import CountryPicker from "@/components/CountryPicker";
 import ProfileCategoryFields from "@/components/ProfileCategoryFields";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { PROFILE_CATEGORIES } from "@/lib/profileCategories";
+import {
+  COMMUNITY_PORTAL_PARAM,
+  COMMUNITY_TYPE,
+  companyTypeError,
+  saveCompanyType,
+  type CompanyTypeValue,
+} from "@/lib/companyTypes";
 import { SUPPORTED_CONSULTANCY_CURRENCIES, CONSULTANCY_CURRENCY_LABELS, toConsultancyCurrency } from "@/lib/consultancyPricing";
 
 const RegisterPage = () => {
@@ -33,9 +40,16 @@ const RegisterPage = () => {
   const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
   const [searchParams] = useSearchParams();
   const portalParam = searchParams.get("portal");
+  // ?portal=community_tourism opens portal 5: a tourism company account of the community-based kind.
   const [profileCategory, setProfileCategory] = useState(
-    PROFILE_CATEGORIES.some((c) => c.value === portalParam) ? (portalParam as string) : ""
+    portalParam === COMMUNITY_PORTAL_PARAM
+      ? "tourism_company"
+      : PROFILE_CATEGORIES.some((c) => c.value === portalParam) ? (portalParam as string) : ""
   );
+  const [companyType, setCompanyType] = useState<CompanyTypeValue>({
+    type: portalParam === COMMUNITY_PORTAL_PARAM ? COMMUNITY_TYPE : "",
+    other: "",
+  });
   const [currentCountry, setCurrentCountry] = useState("");
   const [languages, setLanguages] = useState<string[]>([]);
   const [categoryConsent, setCategoryConsent] = useState(false);
@@ -93,9 +107,14 @@ const RegisterPage = () => {
     if (!profileCategory) {
       toast({
         title: "Choose your account type",
-        description: "Pick Traveler, Travel Blogger, Travel Agent or Tourism Company. It can't be changed later.",
+        description: "Pick Traveler, Travel Blogger, Travel Agent, Tourism Company or Community-Based Tourism. It can't be changed later.",
         variant: "destructive",
       });
+      return;
+    }
+    const typeProblem = companyTypeError(profileCategory, companyType);
+    if (typeProblem) {
+      toast({ title: "Kind of tourism business", description: typeProblem, variant: "destructive" });
       return;
     }
     if (!categoryConsent) {
@@ -149,7 +168,7 @@ const RegisterPage = () => {
     // Email confirmation is on: there is no session yet, so RLS would reject the
     // profile and the avatar upload. Keep the form and finish after the first sign-in.
     if (!authData.session) {
-      savePendingProfile(userId, profile);
+      savePendingProfile(userId, profile, companyType);
       setLoading(false);
       toast({
         title: "Check your email to confirm your account",
@@ -178,11 +197,17 @@ const RegisterPage = () => {
       avatar_url: avatarUrl,
     });
 
-    setLoading(false);
-
     if (memberError) {
+      setLoading(false);
       toast({ title: "Profile creation failed", description: memberError.message, variant: "destructive" });
       return;
+    }
+
+    // Saved on its own so sign-up still works before the company type migration has run.
+    const { error: typeError } = await saveCompanyType(userId, profileCategory, companyType);
+    setLoading(false);
+    if (typeError) {
+      toast({ title: "Your kind of business wasn't saved", description: "You can add it from your dashboard under Profile Details.", variant: "destructive" });
     }
 
     toast({ title: "Account created!", description: "Welcome to your dashboard." });
@@ -244,6 +269,21 @@ const RegisterPage = () => {
               <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" autoComplete="new-password" className="mt-1 font-body" />
               <p className="text-[10px] text-muted-foreground mt-1">Minimum 6 characters</p>
             </div>
+
+            <ProfileCategoryFields
+              category={profileCategory}
+              onCategoryChange={setProfileCategory}
+              currentCountry={currentCountry}
+              onCurrentCountryChange={setCurrentCountry}
+              languages={languages}
+              onLanguagesChange={setLanguages}
+              consent={categoryConsent}
+              onConsentChange={setCategoryConsent}
+              idPrefix="register"
+              showConsent={false}
+              companyType={companyType}
+              onCompanyTypeChange={setCompanyType}
+            />
 
             <div className="flex items-start gap-2 rounded-md border border-border bg-muted/30 p-3">
               <Checkbox
@@ -333,18 +373,6 @@ const RegisterPage = () => {
               />
             </div>
 
-            <ProfileCategoryFields
-              category={profileCategory}
-              onCategoryChange={setProfileCategory}
-              currentCountry={currentCountry}
-              onCurrentCountryChange={setCurrentCountry}
-              languages={languages}
-              onLanguagesChange={setLanguages}
-              consent={categoryConsent}
-              onConsentChange={setCategoryConsent}
-              idPrefix="register"
-              showConsent={false}
-            />
 
             {/* Consultancy Section */}
             <div className="border border-border rounded-md p-4 space-y-4">
@@ -360,7 +388,6 @@ const RegisterPage = () => {
                 <div className="space-y-3 pt-2 border-t border-border">
                   <p className="text-[10px] text-muted-foreground">Members who ask you for advice pay you directly. Set your rate below.</p>
 
-                  {true && (
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <Label className="text-xs font-medium">Rate per Session</Label>
@@ -386,7 +413,6 @@ const RegisterPage = () => {
                         </Select>
                       </div>
                     </div>
-                  )}
 
                   <div>
                     <Label className="text-xs font-medium">Consultancy Description</Label>
