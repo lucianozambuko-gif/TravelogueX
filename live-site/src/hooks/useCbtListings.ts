@@ -39,6 +39,8 @@ export type CBTListing = {
   /** Food listings: what they cook, and the diets they cater for. */
   cuisine: string;
   dietary: string[];
+  /** Invented listing from lib/exampleListings.ts, never from the database. */
+  isExample?: boolean;
 };
 
 const FALLBACK_IMAGE =

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import ExampleNotice from "@/components/community/ExampleNotice";
 import EnquiryDialog from "@/components/community/EnquiryDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import { useCurrency } from "@/contexts/CurrencyContext";
 import { useCompanyPageLinks } from "@/hooks/useCompanyPages";
 import { useListing, useListingBusyDates } from "@/hooks/useListing";
 import { categoryLabel, dietaryLabel, directoryFor, formatListingPriceForVisitor, isFoodCategory, isStayCategory, offerIsLive } from "@/lib/companyListings";
+import { exampleHostLink } from "@/lib/exampleListings";
 import { companyPagePath } from "@/lib/companyPages";
 import { formatBusyRange, formatIsoDay } from "@/lib/listingEnquiries";
 import { countryName } from "@/lib/listingCountry";
@@ -37,14 +39,14 @@ const ListingPage = () => {
   const { user } = useAuth();
   const { currency: visitorCurrency, convert, format: formatMoneyInVisitorCcy } = useCurrency();
   const { data: listing, isLoading } = useListing(id);
-  const { data: busy = [] } = useListingBusyDates(listing ? listing.id : null);
+  const { data: busy = [] } = useListingBusyDates(listing && !listing.isExample ? listing.id : null);
   const { data: companies = {} } = useCompanyPageLinks();
   const [shown, setShown] = useState(0);
 
   useEffect(() => {
     if (!listing) return;
     const before = document.title;
-    document.title = `${listing.name} · TravelogueX`;
+    document.title = `${listing.isExample ? "Example: " : ""}${listing.name} · TravelogueX`;
     return () => {
       document.title = before;
     };
@@ -85,7 +87,8 @@ const ListingPage = () => {
 
   const stay = isStayCategory(listing.category);
   const food = isFoodCategory(listing.category);
-  const directory = directoryFor(listing.category);
+  // Examples only show in the community tourism directory, stays included.
+  const directory = listing.isExample ? { path: "/community-tourism", label: "Community tourism" } : directoryFor(listing.category);
   const isLive = listing.status === "published";
   const isOwner = !!user && listing.ownerId === user.id;
   const country = countryName(listing.country);
@@ -94,7 +97,8 @@ const ListingPage = () => {
   const main = gallery[Math.min(shown, gallery.length - 1)] ?? null;
   const price = formatListingPriceForVisitor(listing.priceFrom, listing.priceCurrency, listing.priceUnit, visitorCurrency, convert, formatMoneyInVisitorCcy);
   const offer = offerIsLive(listing.offerText, listing.offerEnds);
-  const company = listing.ownerId ? companies[listing.ownerId] : null;
+  const example = !!listing.isExample;
+  const company = example ? exampleHostLink(listing.ownerId) : listing.ownerId ? companies[listing.ownerId] : null;
   const canEnquire = isLive && listing.acceptsEnquiries && !!listing.ownerId && !isOwner;
 
   return (
@@ -107,6 +111,12 @@ const ListingPage = () => {
         >
           <ArrowLeft className="h-4 w-4" /> {directory.label}
         </Link>
+
+        {example && (
+          <div className="mt-4">
+            <ExampleNotice what="listing" />
+          </div>
+        )}
 
         {!isLive && isOwner && (
           <div className="mt-4 flex items-start gap-2 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm">
@@ -122,8 +132,11 @@ const ListingPage = () => {
 
         {main && (
           <div className="mt-4">
-            <div className="overflow-hidden rounded-2xl bg-muted">
+            <div className="relative overflow-hidden rounded-2xl bg-muted">
               <img src={main} alt={`${listing.name}, ${place}`} className="aspect-[16/9] w-full object-cover" />
+              {example && (
+                <Badge className="absolute left-3 top-3 border-0 bg-primary px-3 py-1 text-sm text-primary-foreground shadow">Example</Badge>
+              )}
             </div>
             {gallery.length > 1 && (
               <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
@@ -203,7 +216,7 @@ const ListingPage = () => {
               </section>
             )}
 
-            <section className="mt-6">
+            {!example && <section className="mt-6">
               <h2 className="font-semibold text-foreground">{stay ? "Nights already taken" : "Days already taken"}</h2>
               {busy.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
@@ -218,12 +231,12 @@ const ListingPage = () => {
                   ))}
                 </ul>
               )}
-            </section>
+            </section>}
           </div>
 
           <aside className="h-fit space-y-4 rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-24">
             {price ? (
-              <p className="font-display text-xl font-semibold text-foreground">{price}</p>
+              <p className="font-display text-xl font-semibold text-foreground">{example ? `Example price: ${price}` : price}</p>
             ) : (
               <p className="text-sm text-muted-foreground">Ask the host for a price.</p>
             )}
@@ -238,7 +251,16 @@ const ListingPage = () => {
                 </p>
               </div>
             )}
-            {canEnquire ? (
+            {example ? (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  This is an example, so there is no host to contact and nothing to book.
+                </p>
+                <Button asChild variant="outline" className="w-full">
+                  <Link to="/community-tourism">Back to community tourism</Link>
+                </Button>
+              </>
+            ) : canEnquire ? (
               <EnquiryDialog
                 listingId={listing.id}
                 listingName={listing.name}
@@ -254,10 +276,12 @@ const ListingPage = () => {
             ) : isLive && !listing.acceptsEnquiries ? (
               <p className="text-xs text-muted-foreground">The host isn't taking enquiries through TravelogueX right now.</p>
             ) : null}
-            <p className="text-xs text-muted-foreground">
-              Enquiries are free. You agree dates and payment with the host directly; nothing is paid on TravelogueX.
-            </p>
-            {!user && (
+            {!example && (
+              <p className="text-xs text-muted-foreground">
+                Enquiries are free. You agree dates and payment with the host directly; nothing is paid on TravelogueX.
+              </p>
+            )}
+            {!user && !example && (
               <p className="text-xs text-muted-foreground">
                 <Link to="/login" className="font-semibold text-accent hover:underline">Sign in</Link> to see the host's
                 email and phone.

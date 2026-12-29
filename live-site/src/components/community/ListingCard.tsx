@@ -43,6 +43,9 @@ const ListingCard = ({
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute left-3 top-3 flex gap-1">
+          {listing.isExample && (
+            <Badge className="border-0 bg-primary px-3 py-1 text-sm text-primary-foreground shadow">Example</Badge>
+          )}
           {isPremium && (
             <Badge className="border-0 bg-gold/90 text-accent-foreground">
               <Sparkles className="mr-1 h-3 w-3" /> Top pick
@@ -83,7 +86,7 @@ const ListingCard = ({
             {[listing.cuisine, ...listing.dietary.map(dietaryLabel)].filter(Boolean).join(" · ")}
           </p>
         )}
-        {price && <p className="mt-2 text-sm font-semibold text-foreground">{price}</p>}
+        {price && <p className="mt-2 text-sm font-semibold text-foreground">{listing.isExample ? `Example price: ${price}` : price}</p>}
         {offer && <p className="mt-1 line-clamp-1 text-xs font-medium text-[#10B981]">{listing.offerText}</p>}
         <p className="mt-3 line-clamp-3 text-sm text-muted-foreground font-body">
           {listing.description}
@@ -93,7 +96,7 @@ const ListingCard = ({
             to={listingPath(listing.id)}
             className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
           >
-            {listing.ownerId && listing.acceptsEnquiries ? "Details and enquire" : "Details"}
+            {listing.isExample ? "See the example" : listing.ownerId && listing.acceptsEnquiries ? "Details and enquire" : "Details"}
           </Link>
           {listing.email && (
             <a

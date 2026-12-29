@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { listingColumns } from "@/lib/dbColumns";
 import { toListing, type CBTListing, type ListingRow } from "@/hooks/useCbtListings";
+import { exampleListing, isExampleId } from "@/lib/exampleListings";
 import type { BusyRange } from "@/lib/listingEnquiries";
 
 /** A live listing, or the signed-in owner's own listing in any state. Null when not found. */
@@ -14,6 +15,10 @@ export function useListing(id?: string) {
     queryKey: ["listing", id ?? null, signedIn],
     enabled: !!id,
     queryFn: async (): Promise<(CBTListing & { status: string }) | null> => {
+      if (isExampleId(id)) {
+        const example = exampleListing(id);
+        return example ? { ...example, status: "published" } : null;
+      }
       const { data, error } = await (supabase.from("cbt_listings") as any).select(listingColumns(signedIn)).eq("id", id).maybeSingle();
       if (error) throw error;
       if (!data) return null;

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpRight, Building2, Eye, Globe, Mail, MapPin, Phone } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import ExampleNotice from "@/components/community/ExampleNotice";
 import ListingCard from "@/components/community/ListingCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,6 +12,7 @@ import { useCompanyListings, useCompanyPage } from "@/hooks/useCompanyPages";
 import { tierRank } from "@/hooks/useCbtListings";
 import { companyPageState } from "@/lib/companyPages";
 import { countryName } from "@/lib/listingCountry";
+import { isExampleId } from "@/lib/exampleListings";
 import BusinessBadge from "@/components/BusinessBadge";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -29,7 +31,7 @@ const CompanyPage = () => {
   // The owner's member id (for the "Verified business" badge) and portal (for the label).
   const { data: owner } = useQuery({
     queryKey: ["company-owner-member", page?.owner_id ?? null],
-    enabled: !!page?.owner_id,
+    enabled: !!page?.owner_id && !isExampleId(page.owner_id),
     staleTime: 5 * 60_000,
     queryFn: async () => {
       const { data } = await supabase.from("members").select("id, profile_category").eq("user_id", page!.owner_id).maybeSingle();
@@ -40,7 +42,7 @@ const CompanyPage = () => {
   useEffect(() => {
     if (!page) return;
     const before = document.title;
-    document.title = `${page.name} · TravelogueX`;
+    document.title = `${isExampleId(page.owner_id) ? "Example: " : ""}${page.name} · TravelogueX`;
     return () => {
       document.title = before;
     };
@@ -80,6 +82,7 @@ const CompanyPage = () => {
   }
 
   const place = [page.city, page.country ? countryName(page.country) : ""].filter(Boolean).join(", ");
+  const example = isExampleId(page.owner_id);
   const state = companyPageState(page);
   const sorted = [...listings].sort((a, b) => tierRank(a.tier) - tierRank(b.tier) || b.createdAt - a.createdAt);
   const initials = page.name
@@ -93,6 +96,12 @@ const CompanyPage = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
+
+      {example && (
+        <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6 lg:px-8">
+          <ExampleNotice what="host" />
+        </div>
+      )}
 
       {!page.is_visible && (
         <div className="border-b border-accent/40 bg-accent/10">
@@ -129,7 +138,7 @@ const CompanyPage = () => {
               </div>
               <div className="pb-1">
                 <p className="text-[11px] font-semibold uppercase tracking-widest text-accent">
-                  {OWNER_LABEL[owner?.category ?? ""] ?? "Tourism company"}
+                  {example ? "Example host" : OWNER_LABEL[owner?.category ?? ""] ?? "Tourism company"}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="font-display text-2xl font-semibold leading-tight sm:text-3xl">{page.name}</h1>
@@ -196,7 +205,7 @@ const CompanyPage = () => {
 
             <section>
               <h2 className="font-display text-lg font-semibold">
-                Projects and stays{listings.length > 0 ? ` (${listings.length})` : ""}
+                {example ? "Example projects and stays" : "Projects and stays"}{listings.length > 0 ? ` (${listings.length})` : ""}
               </h2>
               {listingsLoading ? (
                 <div className="mt-4 grid gap-5 md:grid-cols-2">
