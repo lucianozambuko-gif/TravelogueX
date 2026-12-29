@@ -11,6 +11,7 @@ import {
   priceInZar,
 } from "../_shared/membershipPricing.ts";
 import { fetchEurRates, sessionZarPrice } from "../_shared/consultancyPayment.ts";
+import { checkoutSignatureInput } from "../_shared/payfastSignature.ts";
 
 /** Advertising orders, priced and settled by the database (create_ad_order, settle_ad_order). */
 const AD_PAYMENT_TYPE = "ad";
@@ -304,14 +305,7 @@ Deno.serve(async (req: Request) => {
       custom_str4: customStr4,
     };
 
-    const paramString = Object.keys(pfData)
-      .filter(k => pfData[k] !== "")
-      .map(k => `${k}=${encodeURIComponent(pfData[k]).replace(/%20/g, "+")}`)
-      .join("&");
-    const sigInput = passphrase
-      ? `${paramString}&passphrase=${encodeURIComponent(passphrase).replace(/%20/g, "+")}`
-      : paramString;
-    pfData.signature = md5(sigInput);
+    pfData.signature = md5(checkoutSignatureInput(pfData, passphrase));
 
     return new Response(
       JSON.stringify({ paymentId, paymentUrl, paymentData: pfData }),

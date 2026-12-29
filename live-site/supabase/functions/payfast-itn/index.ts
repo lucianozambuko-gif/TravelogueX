@@ -9,6 +9,7 @@ import {
   packageForPayment,
 } from "../_shared/membershipPricing.ts";
 import { legacySessionFloor } from "../_shared/consultancyPayment.ts";
+import { itnSignatureInput } from "../_shared/payfastSignature.ts";
 
 export function md5(input: string): string {
   const data = new TextEncoder().encode(input);
@@ -75,7 +76,8 @@ export async function handlePayfastItn(
     const pfData: Record<string, string> = {};
     params.forEach((value, key) => { pfData[key] = value; });
 
-    console.log("PayFast ITN received:", JSON.stringify(pfData));
+    // Only the reference and status: the rest is the buyer's personal data.
+    console.log(`PayFast ITN received: payment=${pfData.m_payment_id} status=${pfData.payment_status}`);
 
     const supabase = deps.supabaseClient ?? (() => {
       const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -93,10 +95,9 @@ export async function handlePayfastItn(
       dbSettings.forEach((row: any) => { settingsMap[row.setting_key] = row.setting_value; });
     }
 
+    // Same fallback as payfast-payment, so an empty setting doesn't hide the secret.
     const passphrase = deps.passphraseOverride
-      ?? settingsMap.passphrase
-      ?? Deno.env.get("PAYFAST_PASSPHRASE")
-      ?? "";
+      ?? (settingsMap.passphrase || Deno.env.get("PAYFAST_PASSPHRASE") || "");
 
     // Without a passphrase the signature is only a hash of the message itself, so
     // anyone could send a fake "paid" message and get a plan or an ad for free.
@@ -106,14 +107,7 @@ export async function handlePayfastItn(
     }
 
     // Verify signature
-    const sigString = Object.keys(pfData)
-      .filter(k => k !== "signature" && pfData[k] !== "")
-      .map(k => `${k}=${encodeURIComponent(pfData[k]).replace(/%20/g, "+")}`)
-      .join("&");
-    const sigInput = passphrase
-      ? `${sigString}&passphrase=${encodeURIComponent(passphrase).replace(/%20/g, "+")}`
-      : sigString;
-    const expectedSig = md5(sigInput);
+    const expectedSig = md5(itnSignatureInput(body, passphrase));
 
     if (expectedSig !== pfData.signature) {
       console.error("Invalid PayFast signature");
