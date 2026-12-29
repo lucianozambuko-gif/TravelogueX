@@ -10,18 +10,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { PostcardSlot } from "@/components/ads/AdSlots";
-import ArticleBody from "@/components/articles/ArticleBody";
+import SlideShow from "@/components/articles/SlideShow";
+import { MagazineHero, StoryText } from "@/components/articles/StoryLooks";
 import VideoPlayer from "@/components/articles/VideoPlayer";
 import { ArticleGrid } from "@/components/articles/ArticleCard";
 import CommentList from "@/components/share/CommentList";
 import ShareDialog from "@/components/share/ShareDialog";
 import SocialButton from "@/components/share/SocialButton";
 import { useAuth } from "@/contexts/AuthContext";
-import { useArticle, useArticleActions, useArticleCategories, useArticleComments, useArticleSearch, useArticleText } from "@/hooks/useArticles";
+import { useArticle, useArticleActions, useArticleCategories, useArticleComments, useArticleSearch, useArticleText, useStorySlides } from "@/hooks/useArticles";
 import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
 import { articlePhotoUrl, FREE_PERCENT, MIN_WORDS, readingMinutes, REPORT_REASONS } from "@/lib/articles";
 import { formatDay } from "@/lib/formatDay";
 import { errorText, rpc } from "@/lib/rpc";
+import { cn } from "@/lib/utils";
 import { parseVideoLink } from "@/lib/videoLinks";
 
 const recordEvent = (id: string, kind: "view" | "share") => rpc("record_article_event", { _id: id, _kind: kind }).catch(() => undefined);
@@ -67,6 +69,8 @@ const ArticlePage = () => {
   const { isPaid } = useIsViewerPaid();
   const { data: article, isLoading, error } = useArticle("slug", slug);
   const text = useArticleText(article?.id, isPaid);
+  const isShow = article?.look === "slides";
+  const slides = useStorySlides(isShow ? article?.id : undefined, isPaid);
   const { data: categories = [] } = useArticleCategories();
   const { me, mine, like, save, comment, uncomment } = useArticleActions(article?.id);
   const comments = useArticleComments(article?.id, !!article?.allow_comments);
@@ -122,9 +126,19 @@ const ArticlePage = () => {
   const authorName = article.author?.full_name || "A member";
   const category = categories.find((c) => c.id === article.category_id);
   const hasVideo = !!article.video_url && !!parseVideoLink(article.video_url);
-  // The few words next to a video are open to everyone, so there is nothing to unlock.
-  const shortVideo = hasVideo && article.word_count < MIN_WORDS;
+  // The few words next to a video or slide show are open to everyone, so there is nothing to unlock.
+  const shortText = (hasVideo || isShow) && article.word_count < MIN_WORDS;
   const others = (related.data ?? []).filter((a) => a.id !== article.id).slice(0, 3);
+
+  const magazine = article.look === "magazine" && !!photo;
+  const byline = (color: string, strong: string) => (
+    <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-sm", color)}>
+      <span>By <Link to={`/member/${article.author_id}`} className={cn("font-medium hover:text-accent", strong)}>{authorName}</Link></span>
+      {article.published_at && <span>· {formatDay(article.published_at)}</span>}
+      {place && <span>· {place}</span>}
+      {!shortText && <span>· {readingMinutes(article.word_count)} min read</span>}
+    </p>
+  );
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -140,14 +154,36 @@ const ArticlePage = () => {
               {article.hidden ? "Our team has hidden this story. Only you and our team can see it." : "This is a draft. Only you can see it."}
             </p>
           )}
-          <h1 className="mt-4 font-display text-3xl font-bold leading-tight md:text-5xl">{article.title || "Untitled"}</h1>
-          <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            <span>By <Link to={`/member/${article.author_id}`} className="font-medium text-foreground hover:text-accent">{authorName}</Link></span>
-            {article.published_at && <span>· {formatDay(article.published_at)}</span>}
-            {place && <span>· {place}</span>}
-            {!shortVideo && <span>· {readingMinutes(article.word_count)} min read</span>}
-          </p>
-          {hasVideo ? (
+          {magazine ? (
+            <MagazineHero photo={photo!} title={article.title || "Untitled"}>{byline("mt-4 text-white/85", "text-white")}</MagazineHero>
+          ) : (
+            <>
+              <h1 className="mt-4 font-display text-3xl font-bold leading-tight md:text-5xl">{article.title || "Untitled"}</h1>
+              {byline("mt-4 text-muted-foreground", "text-foreground")}
+            </>
+          )}
+          {magazine || (article.look === "diary" && !hasVideo) ? null : isShow ? (
+            slides.data?.slides.length ? (
+              <SlideShow
+                key={`${article.id}-${slides.data.access}`} slides={slides.data.slides} total={slides.data.total} title={article.title}
+                ending={slides.data.access === "full" || slides.data.slides.length === slides.data.total ? undefined : (
+                  <div>
+                    <Crown className="mx-auto h-6 w-6 text-accent" />
+                    <h2 className="mt-2 font-display text-lg font-bold md:text-2xl">{user ? "The rest comes with a plan" : "See the rest of this show"}</h2>
+                    <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+                      {user ? "Every plan opens all stories in full and lets you make your own." : "Join and your first week opens every story and slide show in full."}
+                    </p>
+                    <div className="mt-3 flex flex-wrap justify-center gap-2">
+                      <Button asChild size="sm" className="bg-accent text-accent-foreground hover:bg-gold-dark"><Link to={user ? "/subscription" : "/register"}>{user ? "See the plans" : "Join"}</Link></Button>
+                      {!user && <Button size="sm" variant="outline" onClick={signIn}>Sign in</Button>}
+                    </div>
+                  </div>
+                )}
+              />
+            ) : slides.isLoading ? <Skeleton className="mt-6 aspect-video w-full rounded-lg" /> : (
+              <p className="mt-6 text-sm text-muted-foreground">{slides.error ? "The slides couldn't be loaded. Please try again in a minute." : "This slide show has no slides yet."}</p>
+            )
+          ) : hasVideo ? (
             <VideoPlayer url={article.video_url!} liveAt={article.live_at} poster={photo} title={article.title} />
           ) : photo && <img src={photo} alt={place ? `Photo of ${place}` : ""} className="mt-6 max-h-[32rem] w-full rounded-lg object-cover" />}
 
@@ -177,14 +213,14 @@ const ArticlePage = () => {
               text.isLoading ? (
                 <div className="space-y-3">{[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-5 w-full" />)}</div>
               ) : text.data ? (
-                <ArticleBody text={text.data.content} />
+                <StoryText look={article.look} text={text.data.content} photo={photo} place={place} />
               ) : (
                 <p className="text-sm text-muted-foreground">The text couldn't be loaded. Please try again in a minute.</p>
               )
             ) : (
-              <p className="text-lg leading-9 text-foreground/90">{article.excerpt}</p>
+              <StoryText look={article.look} text={article.excerpt} photo={photo} place={place} />
             )}
-            {!user && !shortVideo && (
+            {!user && !shortText && (
               <aside className="mt-8 rounded-lg border border-border bg-card p-6 text-center">
                 <Lock className="mx-auto h-6 w-6 text-accent" />
                 <h2 className="mt-3 font-display text-xl font-bold">Keep reading with a free account</h2>
@@ -197,7 +233,7 @@ const ArticlePage = () => {
                 </div>
               </aside>
             )}
-            {text.data?.access === "preview" && !shortVideo && (
+            {text.data?.access === "preview" && !shortText && (
               <aside className="mt-8 rounded-lg border border-accent/50 bg-card p-6 text-center">
                 <Crown className="mx-auto h-6 w-6 text-accent" />
                 <h2 className="mt-3 font-display text-xl font-bold">The rest comes with a plan</h2>

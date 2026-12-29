@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import type { StoryLook } from "@/lib/articles";
+import { cn } from "@/lib/utils";
 
 const INLINE = /(\*\*[^*\n]+\*\*|\*[^*\n]+\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\))/g;
 
@@ -19,10 +21,10 @@ function inline(text: string): ReactNode[] {
 }
 
 /** Shows an article's simple formatting (headings, bold, italics, links, lists) as safe elements, never as raw HTML. */
-const ArticleBody = ({ text }: { text: string }) => {
+const ArticleBody = ({ text, look = "classic" }: { text: string; look?: StoryLook }) => {
   const blocks = text.replace(/\r/g, "").split(/\n[ \t]*\n+/).map((b) => b.trim()).filter(Boolean);
   return (
-    <div className="space-y-5 text-base leading-8 text-foreground/90 md:text-lg md:leading-9">
+    <div className={cn("space-y-5 text-base leading-8 text-foreground/90 md:text-lg md:leading-9", look === "magazine" && "story-magazine", look === "diary" && "story-diary")}>
       {blocks.map((block, i) => {
         const heading = /^(#{1,3})\s+(.*)$/.exec(block);
         if (heading && !block.includes("\n")) {

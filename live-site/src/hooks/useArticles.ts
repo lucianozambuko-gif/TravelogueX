@@ -6,6 +6,7 @@ import { useMyMember } from "@/hooks/useConnections";
 import { supabase } from "@/integrations/supabase/client";
 import { ARTICLE_COLUMNS, type Article, type ArticleSummary } from "@/lib/articles";
 import { errorText, rpc } from "@/lib/rpc";
+import type { Slide } from "@/lib/storySlides";
 
 // The article tables are newer than the generated types file.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -17,7 +18,7 @@ export interface ArticleFilters {
   author?: string;
   category?: string;
   featured?: boolean;
-  kind?: "text" | "video" | "live";
+  kind?: "text" | "slides" | "video" | "live";
   sort?: "recent" | "oldest" | "popular" | "alpha";
   limit?: number;
   offset?: number;
@@ -88,6 +89,17 @@ export function useArticleText(id: string | undefined, plan: boolean) {
   });
 }
 
+/** The slides of a slide show: all of them with a plan, the first 40% for everyone else. */
+export function useStorySlides(id: string | undefined, plan: boolean) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["articles", "slides", id, user?.id ?? null, plan],
+    enabled: !!id,
+    queryFn: async () =>
+      (await rpc<{ access: "full" | "preview"; total: number; slides: Slide[] }[] | null>("get_story_slides", { _id: id }))?.[0] ?? null,
+  });
+}
+
 /** Everything a signed-in reader can do with an article. */
 export function useArticleActions(id: string | undefined) {
   const { data: me } = useMyMember();
@@ -138,7 +150,7 @@ export function useSavedArticles() {
     enabled: !!me,
     queryFn: async () => {
       const { data, error } = await from("article_saves")
-        .select("created_at, article:articles(id, slug, title, excerpt, destination, country, cover_path, video_url, live_at, published_at, word_count)")
+        .select("created_at, article:articles(id, slug, title, excerpt, destination, country, cover_path, video_url, live_at, look, slide_count, published_at, word_count)")
         .eq("member_id", me!.id)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -149,5 +161,5 @@ export function useSavedArticles() {
 }
 
 export type ArticleCardData = Pick<
-  ArticleSummary, "id" | "slug" | "title" | "excerpt" | "destination" | "country" | "cover_path" | "video_url" | "live_at" | "published_at" | "word_count"
+  ArticleSummary, "id" | "slug" | "title" | "excerpt" | "destination" | "country" | "cover_path" | "video_url" | "live_at" | "look" | "slide_count" | "published_at" | "word_count"
 > & Partial<Pick<ArticleSummary, "author_name" | "category_name" | "allow_likes" | "likes_count">>;
