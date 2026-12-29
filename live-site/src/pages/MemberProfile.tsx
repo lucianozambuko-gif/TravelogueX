@@ -344,9 +344,9 @@ function MemberArticles({ memberId }: { memberId: string }) {
   return (
     <div className="mt-8">
       <div className="mb-4 flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-lg font-semibold text-foreground">Travel articles ({total})</h2>
+        <h2 className="font-display text-lg font-semibold text-foreground">Travel Stories ({total})</h2>
         {total > articles.length && (
-          <Link to={`/travel-articles?author=${memberId}`} className="text-sm text-accent hover:underline">See all</Link>
+          <Link to={`/travel-stories?author=${memberId}`} className="text-sm text-accent hover:underline">See all</Link>
         )}
       </div>
       <ArticleGrid articles={articles} />

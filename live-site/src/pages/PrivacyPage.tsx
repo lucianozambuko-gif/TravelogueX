@@ -41,7 +41,8 @@ const PrivacyPage = () => {
               <li>IP address and approximate location</li>
               <li>Pages visited and time spent on the Platform</li>
               <li>Referring website or source</li>
-              <li>Views and clicks on articles, shared trips and ads. To count each visitor once a day we keep a scrambled code made from your account or IP address, which is deleted within three days.</li>
+              <li>Views and clicks on stories, shared trips and ads. To count each visitor once a day we keep a scrambled code made from your account or IP address, which is deleted within three days.</li>
+              <li>Videos and live streams in Travel Stories come from YouTube, Facebook, TikTok, Vimeo or Twitch. Their player loads only when you press play, and that service then receives your IP address and may set its own cookies.</li>
             </ul>
           </section>
 

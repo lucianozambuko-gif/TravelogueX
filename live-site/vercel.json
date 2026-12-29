@@ -6,6 +6,11 @@
       "destination": "/api/preview?kind=trip&id=:id"
     },
     {
+      "source": "/travel-stories/:slug([a-z0-9-]+)",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|Pinterestbot).*" }],
+      "destination": "/api/preview?kind=article&id=:slug"
+    },
+    {
       "source": "/travel-articles/:slug([a-z0-9-]+)",
       "has": [{ "type": "header", "key": "user-agent", "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|Pinterestbot).*" }],
       "destination": "/api/preview?kind=article&id=:slug"

@@ -76,7 +76,7 @@ const NAV_ITEMS: { key: Section | "profile"; label: string; icon: any }[] = [
   { key: "business", label: "Business Members", icon: BadgeCheck },
   { key: "listings", label: "Company Listings", icon: Store },
   { key: "advertising", label: "Advertising", icon: BadgePercent },
-  { key: "articles", label: "Travel Articles", icon: PenLine },
+  { key: "articles", label: "Travel Stories", icon: PenLine },
   { key: "quotes", label: "Agent Quotes", icon: Receipt },
   { key: "support", label: "Support Inbox", icon: LifeBuoy },
   { key: "messages", label: "Chat", icon: Mail },
