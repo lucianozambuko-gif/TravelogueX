@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import ListingDetailsFields from "@/components/dashboard/ListingDetailsFields";
+import { saveListingDetails, validateDetails, type ListingDetails } from "@/lib/listingDetails";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
@@ -115,6 +117,8 @@ const rowToDraft = (r: ListingRow): ListingDraft => ({
   acceptsEnquiries: r.accepts_enquiries !== false,
   cuisine: r.cuisine ?? "",
   dietary: r.dietary ?? [],
+  // Read with "*", so details are here once migration 20261229110000 has run.
+  details: ((r as ListingRow & { details?: ListingDetails | null }).details ?? {}) as ListingDetails,
 });
 
 /** Any member: add, edit and hide their community tourism listings. Admins approve each one. */
@@ -375,6 +379,7 @@ type FormProps = {
 function ListingFormDialog({ userId, listingId, initial, wasLive, onClose, onSaved }: FormProps) {
   const [d, setD] = useState<ListingDraft>(initial);
   const [errors, setErrors] = useState<Partial<Record<keyof ListingDraft, string>>>({});
+  const [detailErrors, setDetailErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -454,16 +459,25 @@ function ListingFormDialog({ userId, listingId, initial, wasLive, onClose, onSav
   const save = async () => {
     const errs = validateListing(d);
     setErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+    const dErrs = validateDetails(d.category, d.details);
+    setDetailErrors(dErrs);
+    if (Object.keys(errs).length > 0 || Object.keys(dErrs).length > 0) return;
     setSaving(true);
     const row = toListingRow(d);
-    const { error } = listingId
-      ? await (supabase.from("cbt_listings") as any).update(row).eq("id", listingId)
-      : await (supabase.from("cbt_listings") as any).insert({ ...row, owner_id: userId });
-    setSaving(false);
+    const { data: saved, error } = listingId
+      ? await (supabase.from("cbt_listings") as any).update(row).eq("id", listingId).select("id").maybeSingle()
+      : await (supabase.from("cbt_listings") as any).insert({ ...row, owner_id: userId }).select("id").single();
     if (error) {
+      setSaving(false);
       toast({ title: "Could not save your listing", description: listingErrorMessage(error.message), variant: "destructive" });
       return;
+    }
+    // The extra details are saved on their own, so the listing still saves before their migration has run.
+    const savedId: string | undefined = listingId ?? saved?.id;
+    const detailsSave = savedId ? await saveListingDetails(savedId, d.category, d.details) : { error: null };
+    setSaving(false);
+    if (detailsSave.error) {
+      toast({ title: "Your listing was saved, but not its extra details", description: listingErrorMessage(detailsSave.error), variant: "destructive" });
     }
     toast({
       title: listingId ? "Changes sent for review" : "Listing sent for review",
@@ -557,6 +571,12 @@ function ListingFormDialog({ userId, listingId, initial, wasLive, onClose, onSav
             <Input id="cl-address" value={d.address} maxLength={300} onChange={(e) => set("address")(e.target.value)} />
             {err("address")}
           </div>
+          <ListingDetailsFields
+            category={d.category}
+            value={d.details}
+            onChange={(details) => setD((x) => ({ ...x, details }))}
+            errors={detailErrors}
+          />
           {food && (
             <>
               <div className="sm:col-span-2">
