@@ -4,6 +4,7 @@
  */
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { handlePayfastItn, md5 } from "./index.ts";
+import { itnSignatureInput } from "../_shared/payfastSignature.ts";
 
 const PASSPHRASE = "test-passphrase";
 const SESSION_ID = "d0000000-0000-0000-0000-000000000001";
@@ -49,11 +50,7 @@ function request(amount: number) {
     custom_str3: "member-consultant",
     custom_str4: JSON.stringify({ kind: "consultancy", id: SESSION_ID }),
   };
-  const sig = Object.keys(data)
-    .filter((k) => data[k] !== "")
-    .map((k) => `${k}=${encodeURIComponent(data[k]).replace(/%20/g, "+")}`)
-    .join("&");
-  data.signature = md5(`${sig}&passphrase=${encodeURIComponent(PASSPHRASE).replace(/%20/g, "+")}`);
+  data.signature = md5(itnSignatureInput(new URLSearchParams(data).toString(), PASSPHRASE));
   return new Request("https://example.test/payfast-itn", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
