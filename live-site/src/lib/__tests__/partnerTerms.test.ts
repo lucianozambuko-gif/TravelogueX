@@ -3,7 +3,7 @@ import {
   COBRAND_TERMS_VERSION, PARTNER_TERMS_VERSION, cobrandTermsSections, hasCurrentConsent, partnerTermsSections,
   termsSummaryLines,
 } from "@/lib/partnerTerms";
-import { COBRANDING_BONUS_PCT, CREATOR_TIERS, MAX_SHARE_PCT, shareFor } from "@/lib/creatorProgram";
+import { BOOKING_SHARE_PCT, COBRANDING_BONUS_PCT, CREATOR_TIERS, MAX_SHARE_PCT, shareFor } from "@/lib/creatorProgram";
 
 const payout = { minWithdrawal: 50, processingDays: 5, methods: ["eft", "paypal"] };
 const undecided = { holdingPeriod: null, payoutSchedule: null, fullTermsUrl: null };
@@ -20,6 +20,13 @@ describe("partner terms summary", () => {
   it("uses the same share range as the tiers", () => {
     const text = termsSummaryLines(partnerTermsSections(payout, undecided)).join("\n");
     expect(text).toContain(`${CREATOR_TIERS[0].basePct}% to ${CREATOR_TIERS[3].basePct}%`);
+  });
+
+  it("says partners get 80% of booking commission and TravelogueX keeps 20%", () => {
+    expect(BOOKING_SHARE_PCT).toBe(80);
+    const text = termsSummaryLines(partnerTermsSections(payout, undecided)).join("\n");
+    expect(text).toContain("you get 80% of the commission");
+    expect(text).toContain("TravelogueX keeps 20%");
   });
 
   it("does not promise payout timing that isn't decided", () => {
@@ -73,7 +80,7 @@ describe("partner terms summary", () => {
   });
 
   it("keeps versions in step with the migration", () => {
-    expect(PARTNER_TERMS_VERSION).toBe("2026-12-12");
-    expect(COBRAND_TERMS_VERSION).toBe("2026-12-12");
+    expect(PARTNER_TERMS_VERSION).toBe("2026-12-28");
+    expect(COBRAND_TERMS_VERSION).toBe("2026-12-28");
   });
 });

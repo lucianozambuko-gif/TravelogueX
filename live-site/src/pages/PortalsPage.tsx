@@ -6,7 +6,7 @@ import PageBanner from "@/components/PageBanner";
 import { Button } from "@/components/ui/button";
 import { PORTALS } from "@/lib/portals";
 import {
-  CREATOR_TIERS, COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, MAX_SHARE_PCT, REFERRAL_EARNING_MONTHS, formatFollowers, shareFor,
+  BOOKING_SHARE_PCT, CREATOR_TIERS, COBRANDING_BONUS_PCT, COMMUNITY_MEMBER_WEIGHT, MAX_SHARE_PCT, REFERRAL_EARNING_MONTHS, formatFollowers, shareFor,
 } from "@/lib/creatorProgram";
 import { usePortalCounts } from "@/hooks/useCreator";
 import { useAuth } from "@/contexts/AuthContext";
@@ -31,7 +31,6 @@ const PortalsPage = () => {
 
   // Worked example for bloggers, using the same rules as the database.
   const exampleGross = 10_000;
-  const examplePro = CREATOR_TIERS[2]; // 80K followers + R10,000 income meets Pro (50K + R5,000)
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -168,7 +167,7 @@ const PortalsPage = () => {
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground font-body">
             TravelogueX earns a commission when travellers book flights, transfers, tours, tickets and eSIMs through our partners,
             and when members buy Premium or priority listings. Bloggers who bring those travellers get a share of that income.
-            The bigger your verified audience and the more income you bring in, the bigger your share.
+            On bookings you keep {BOOKING_SHARE_PCT}% and we keep {100 - BOOKING_SHARE_PCT}%, from your very first booking.
           </p>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -184,7 +183,20 @@ const PortalsPage = () => {
             ))}
           </div>
 
-          <h3 className="mt-10 font-display text-xl font-bold text-foreground">Your share grows with you</h3>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 font-body">
+            <div className="rounded-xl border border-accent/40 bg-accent/5 p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Bookings through your links</p>
+              <p className="mt-1 font-display text-3xl font-bold text-accent">You get {BOOKING_SHARE_PCT}%</p>
+              <p className="mt-1 text-sm text-muted-foreground">of the commission our travel partners pay. The same for everyone, whatever your audience.</p>
+            </div>
+            <div className="rounded-xl border border-border bg-card p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Plans and listings by members you bring</p>
+              <p className="mt-1 font-display text-3xl font-bold text-foreground">You get {CREATOR_TIERS[0].basePct}% to {MAX_SHARE_PCT}%</p>
+              <p className="mt-1 text-sm text-muted-foreground">of what they pay TravelogueX in their first {REFERRAL_EARNING_MONTHS} months, depending on your tier.</p>
+            </div>
+          </div>
+
+          <h3 className="mt-8 font-display text-xl font-bold text-foreground">Your share of plans and listings grows with you</h3>
           <div className="mt-3 overflow-x-auto rounded-xl border border-border">
             <table className="w-full min-w-[560px] text-sm font-body">
               <thead className="bg-muted/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
@@ -192,7 +204,7 @@ const PortalsPage = () => {
                   <th className="p-3">Tier</th>
                   <th className="p-3">Reach needed</th>
                   <th className="p-3">And income brought in (last 90 days)</th>
-                  <th className="p-3">Your share</th>
+                  <th className="p-3">Share of plans and listings</th>
                 </tr>
               </thead>
               <tbody>
@@ -211,17 +223,17 @@ const PortalsPage = () => {
           </div>
           <ul className="mt-4 grid gap-2 md:grid-cols-2 text-xs text-muted-foreground font-body">
             <li className="flex gap-2"><BadgeCheck className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Reach</strong> = your verified followers on every platform, plus {COMMUNITY_MEMBER_WEIGHT} for each member you bring onto TravelogueX (a member who joins is worth more than a passive follower).</span></li>
-            <li className="flex gap-2"><TrendingUp className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Fair rule:</strong> you need both the reach and the income for a tier. A big following alone does not raise your share; it has to bring in bookings and members.</span></li>
-            <li className="flex gap-2"><Handshake className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Co-branding +{COBRANDING_BONUS_PCT}%:</strong> show the TravelogueX Partner badge and link in your bio, and we feature you as a partner on your profile. Your share is never more than {MAX_SHARE_PCT}% in total.</span></li>
-            <li className="flex gap-2"><Users className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Members you bring</strong> earn you your share of their TravelogueX plan and priority listing payments for {REFERRAL_EARNING_MONTHS} months.</span></li>
+            <li className="flex gap-2"><TrendingUp className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Fair rule:</strong> you need both the reach and the income for a tier. A big following alone does not raise your tier; it has to bring in bookings and members.</span></li>
+            <li className="flex gap-2"><Handshake className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Co-branding +{COBRANDING_BONUS_PCT}%:</strong> show the TravelogueX Partner badge and link in your bio, and we feature you as a partner on your profile. The bonus is on plans and listings only, up to {MAX_SHARE_PCT}% in total.</span></li>
+            <li className="flex gap-2"><Users className="h-4 w-4 shrink-0 text-accent" /><span><strong className="text-foreground">Members you bring</strong> earn you your tier's share of their TravelogueX plan and priority listing payments for {REFERRAL_EARNING_MONTHS} months.</span></li>
           </ul>
 
           <div className="mt-6 rounded-xl border border-accent/30 bg-accent/5 p-4 text-sm font-body">
             <p className="font-semibold text-foreground">Example</p>
             <p className="mt-1 text-muted-foreground">
-              A blogger with 80K verified Instagram followers whose links brought in {zar(exampleGross)} of commission last quarter sits in the{" "}
-              <strong className="text-foreground">{examplePro.name}</strong> tier. With co-branding on, they keep {shareFor(examplePro.basePct, true)}%:
-              {" "}{zar(exampleGross * shareFor(examplePro.basePct, true) / 100)} paid to their wallet, and TravelogueX keeps the rest to run the platform.
+              Bookings through your links bring in {zar(exampleGross)} of commission. You get {BOOKING_SHARE_PCT}%:{" "}
+              <strong className="text-foreground">{zar(exampleGross * BOOKING_SHARE_PCT / 100)}</strong> paid to your wallet.
+              TravelogueX keeps {zar(exampleGross * (100 - BOOKING_SHARE_PCT) / 100)} to run the platform.
             </p>
           </div>
 
