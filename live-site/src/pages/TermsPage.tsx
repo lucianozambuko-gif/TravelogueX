@@ -224,11 +224,12 @@ const TermsPage = () => {
           </section>
 
           <section>
-            <h2 className="font-display text-lg font-semibold text-foreground mb-2">19. Articles and Advertising</h2>
-            <p>Members may publish travel articles and buy advertisements on the platform. The rules on user content and prohibited activities above apply to both.</p>
+            <h2 className="font-display text-lg font-semibold text-foreground mb-2">19. Travel Stories and Advertising</h2>
+            <p>Members may publish Travel Stories and buy advertisements on the platform. The rules on user content and prohibited activities above apply to both.</p>
             <ul className="list-disc pl-6 mt-2 space-y-1">
-              <li>Authors and advertisers must own, or have permission to use, the text and pictures they publish.</li>
-              <li>TravelogueX.com may hide an article that breaks these terms.</li>
+              <li>Authors and advertisers must own, or have permission to use, the text, pictures, videos and live streams they publish.</li>
+              <li>Videos and live streams stay on the service that hosts them, such as YouTube, and that service's own terms also apply.</li>
+              <li>TravelogueX.com may hide a story that breaks these terms.</li>
               <li>Every advertisement is checked before it can run, is labelled as sponsored, and may be refused or stopped if it breaks these terms.</li>
               <li>An advertisement runs for the time or number of clicks paid for and then stops. It does not renew by itself.</li>
               <li>TravelogueX.com does not guarantee a number of views, clicks or bookings, and is not a party to any arrangement between an advertiser and a user.</li>

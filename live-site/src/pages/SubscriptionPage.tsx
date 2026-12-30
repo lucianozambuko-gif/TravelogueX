@@ -15,6 +15,7 @@ import { TRIP_CLASSIFICATIONS } from "@/lib/mockData";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { goToPayfast } from "@/lib/payfastCheckout";
+import { fetchEftDetails } from "@/lib/eftPayments";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
 import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
@@ -182,19 +183,12 @@ const SubscriptionPage = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const fetchEftSettings = async () => {
-      const { data } = await supabase.from("payment_settings").select("setting_key, setting_value");
-      if (data) {
-        const map: Record<string, string> = {};
-        data.forEach((row: any) => {
-          if (row.setting_key.startsWith("eft_")) map[row.setting_key] = row.setting_value;
-        });
-        setEftSettings(map);
-        setEftEnabled(map.eft_enabled === "true");
-      }
-    };
-    fetchEftSettings();
-  }, []);
+    if (!user) return;
+    fetchEftDetails().then((details) => {
+      setEftSettings(details);
+      setEftEnabled(details.eft_enabled === "true");
+    });
+  }, [user]);
 
   // Fetch user's EFT payments
   useEffect(() => {
@@ -245,7 +239,8 @@ const SubscriptionPage = () => {
       return;
     }
 
-    let proofUrl: string | null = null;
+    // The proof is private, so its path is saved (not a public link).
+    let proofPath: string | null = null;
     if (eftProofFile) {
       const ext = eftProofFile.name.split(".").pop();
       const path = `${user.id}/${Date.now()}.${ext}`;
@@ -255,8 +250,7 @@ const SubscriptionPage = () => {
         setIsSubmittingEft(false);
         return;
       }
-      const { data: urlData } = supabase.storage.from("eft-proofs").getPublicUrl(path);
-      proofUrl = urlData.publicUrl;
+      proofPath = path;
     }
 
     // Store EFT request in the visitor's active currency (converted from the
@@ -269,7 +263,7 @@ const SubscriptionPage = () => {
       amount: userCurrencyAmount,
       currency: activeCurrency,
       reference: eftReference.trim(),
-      proof_url: proofUrl,
+      proof_url: proofPath,
       slots: eftSlots,
     });
 

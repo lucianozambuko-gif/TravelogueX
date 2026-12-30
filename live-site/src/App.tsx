@@ -48,6 +48,7 @@ import NotFound from "./pages/NotFound";
 import NotFoundRoute from "./components/NotFoundRoute";
 import TravelpayoutsLoader from "./components/TravelpayoutsLoader";
 import ProtectedRoute from "./components/ProtectedRoute";
+import OldArticleLink from "./components/OldArticleLink";
 import RecoveryRouteGuard from "./components/RecoveryRouteGuard";
 import ScrollToTop from "./components/ScrollToTop";
 import HelpAssistant from "./components/HelpAssistant";
@@ -89,9 +90,10 @@ const App = () => (
               <Route path="/about" element={<AboutPage />} />
               <Route path="/portals" element={<PortalsPage />} />
               <Route path="/discover" element={<DiscoverPage />} />
-              <Route path="/travel-articles" element={<ArticlesPage />} />
-              <Route path="/travel-articles/write" element={<ProtectedRoute><ArticleEditorPage /></ProtectedRoute>} />
-              <Route path="/travel-articles/:slug" element={<ArticlePage />} />
+              <Route path="/travel-articles/*" element={<OldArticleLink />} />
+              <Route path="/travel-stories" element={<ArticlesPage />} />
+              <Route path="/travel-stories/write" element={<ProtectedRoute><ArticleEditorPage /></ProtectedRoute>} />
+              <Route path="/travel-stories/:slug" element={<ArticlePage />} />
               <Route path="/advertise" element={<AdvertisePage />} />
               <Route path="/go/:partner" element={<GoPage />} />
               <Route path="/out/:id" element={<OutLinkPage />} />

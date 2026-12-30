@@ -45,6 +45,9 @@ import AdminCreatorPayoutsSection from "@/components/admin/AdminCreatorPayoutsSe
 import AdminWhatsAppSettingsCard from "@/components/admin/AdminWhatsAppSettingsCard";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { addTripStats } from "@/lib/memberStats";
+import { PASSWORD_RESET_REDIRECT_URL } from "@/lib/authConfig";
+import { getEdgeFunctionErrorMessage } from "@/lib/edgeFunctionError";
+import { openEftProof } from "@/lib/eftPayments";
 
 
 type Section = "overview" | "members" | "trips" | "payments" | "wallets" | "creators" | "creatorpayouts" | "business" | "listings" | "advertising" | "articles" | "quotes" | "support" | "messages" | "packages" | "gateway" | "eft" | "diagnostics";
@@ -73,7 +76,7 @@ const NAV_ITEMS: { key: Section | "profile"; label: string; icon: any }[] = [
   { key: "business", label: "Business Members", icon: BadgeCheck },
   { key: "listings", label: "Company Listings", icon: Store },
   { key: "advertising", label: "Advertising", icon: BadgePercent },
-  { key: "articles", label: "Travel Articles", icon: PenLine },
+  { key: "articles", label: "Travel Stories", icon: PenLine },
   { key: "quotes", label: "Agent Quotes", icon: Receipt },
   { key: "support", label: "Support Inbox", icon: LifeBuoy },
   { key: "messages", label: "Chat", icon: Mail },
@@ -337,7 +340,7 @@ export default function AdminDashboard() {
       const { data, error } = await supabase.functions.invoke("admin-reset-password", {
         body: {
           userId: member.user_id,
-          redirectUrl: `${window.location.origin}/reset-password`,
+          redirectUrl: PASSWORD_RESET_REDIRECT_URL,
         },
       });
       if (error) throw error;
@@ -345,7 +348,7 @@ export default function AdminDashboard() {
       toast({ title: "Password reset sent", description: data.message || `Reset email sent to ${member.contact_email || "user"}` });
     } catch (err: any) {
       console.error("Reset password error:", err);
-      toast({ title: "Reset failed", description: err.message || "Failed to send password reset", variant: "destructive" });
+      toast({ title: "Reset failed", description: await getEdgeFunctionErrorMessage(err, "Failed to send password reset"), variant: "destructive" });
     }
   };
 
@@ -1562,64 +1565,23 @@ function EftSettingsSection({ userId, members, memberMap, formatDate }: { userId
     toast({ title: "EFT settings saved" });
   };
 
-  const handleUpdatePaymentStatus = async (paymentId: string, status: string, adminNotes?: string) => {
-    const updatePayload: any = { status };
-    if (adminNotes !== undefined) updatePayload.admin_notes = adminNotes;
-    const { error } = await supabase.from("eft_payments").update(updatePayload).eq("id", paymentId);
+  const viewProof = async (proof: string) => {
+    const problem = await openEftProof(proof);
+    if (problem) toast({ title: "Couldn't open the proof of payment", description: problem, variant: "destructive" });
+  };
+
+  // One database step: the plan or slots start and the payment is marked, or nothing changes.
+  const handleUpdatePaymentStatus = async (paymentId: string, status: "approved" | "rejected", adminNotes?: string) => {
+    const { error } = await (supabase.rpc as any)("admin_review_eft_payment", {
+      _payment: paymentId,
+      _approve: status === "approved",
+      _notes: adminNotes ?? null,
+    });
     if (error) {
       toast({ title: "Update failed", description: error.message, variant: "destructive" });
       return;
     }
-    // If approved, create actual subscription
-    if (status === "approved") {
-      const payment = eftPayments.find((p) => p.id === paymentId);
-      if (payment) {
-        // For "agent" (monthly), the database sets the month's start and end.
-        if (["premium", "bundle", "business", "agent"].includes(payment.package_type)) {
-          await (supabase.from("member_subscriptions") as any).insert({
-            user_id: payment.user_id,
-            member_id: payment.member_id,
-            package_id: null,
-            plan: payment.package_type,
-            status: "active",
-            amount_paid: payment.amount,
-            currency: payment.currency,
-            payment_id: `eft_${payment.id}`,
-          });
-        }
-        if (["priority", "bundle", "business"].includes(payment.package_type) && payment.slots) {
-          const slotsArr = Array.isArray(payment.slots) ? payment.slots : [payment.slots];
-          for (const slot of slotsArr) {
-            await (supabase.from("priority_subscriptions") as any).insert({
-              member_id: payment.member_id,
-              countries: slot.countries || [],
-              classifications: slot.classifications || [],
-              amount_paid: payment.amount / slotsArr.length,
-              currency: payment.currency,
-              payment_id: `eft_${payment.id}`,
-              payment_status: "completed",
-            });
-          }
-        }
-        if (payment.package_type === "consultancy_session" && (payment as any).consultancy_session_id) {
-          // Marking the session paid triggers the wallet credit via the
-          // credit_wallet_on_session_paid trigger.
-          await (supabase.from("consultancy_sessions") as any)
-            .update({ status: "paid", payment_id: `eft_${payment.id}`, paid_at: new Date().toISOString() })
-            .eq("id", (payment as any).consultancy_session_id);
-        }
-      }
-    }
-    // If rejected, cancel any linked consultancy session so the consultant's slot is freed.
-    if (status === "rejected") {
-      const payment = eftPayments.find((p) => p.id === paymentId);
-      if (payment && payment.package_type === "consultancy_session" && (payment as any).consultancy_session_id) {
-        await (supabase.from("consultancy_sessions") as any)
-          .update({ status: "cancelled" })
-          .eq("id", (payment as any).consultancy_session_id);
-      }
-    }
-    setEftPayments((prev) => prev.map((p) => p.id === paymentId ? { ...p, ...updatePayload } : p));
+    setEftPayments((prev) => prev.map((p) => p.id === paymentId ? { ...p, status, admin_notes: adminNotes?.trim() || p.admin_notes } : p));
     toast({ title: `Payment ${status}` });
   };
 
@@ -1740,9 +1702,9 @@ function EftSettingsSection({ userId, members, memberMap, formatDate }: { userId
                   <TableCell className="text-xs font-mono">{p.reference}</TableCell>
                   <TableCell>
                     {p.proof_url ? (
-                      <a href={p.proof_url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline text-xs flex items-center gap-1">
+                      <button type="button" onClick={() => viewProof(p.proof_url)} className="text-accent hover:underline text-xs flex items-center gap-1">
                         <Download className="h-3 w-3" /> View
-                      </a>
+                      </button>
                     ) : (
                       <span className="text-xs text-muted-foreground">None</span>
                     )}
