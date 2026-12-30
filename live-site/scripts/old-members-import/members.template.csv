@@ -1,0 +1,3 @@
+email,full_name,account_type,company_type,description,current_country,countries_visited,cities_visited,classifications,languages,website,whatsapp_number,contact_email,contact_phone,consultancy,consultancy_rate,consultancy_currency,consultancy_description,avatar_url,joined_on
+thandi@example.com,Thandi Example,traveler,,Weekend hiker who loves the Drakensberg,South Africa,South Africa; Lesotho,Durban; Maseru,Adventure Tourism; Ecotourism,English; isiZulu,,,,,no,,USD,,,2026-05-14
+mekong@example.com,Example Mekong Tours,tourism_company,tour_operator,"Small group tours, run by local guides",Vietnam,Vietnam,Can Tho,Community-based Tourism,Vietnamese; English,https://example.com,,,,yes,50,USD,One-hour planning call,https://example.com/photo.jpg,2026-06-02

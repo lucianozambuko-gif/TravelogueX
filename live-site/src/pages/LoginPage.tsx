@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -16,8 +16,16 @@ const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [forgotMode, setForgotMode] = useState(false);
+  const [searchParams] = useSearchParams();
+  // /login?moved=1 (or /moved): members whose accounts came over from the old
+  // TravelogueX site set their first password here, through the reset email.
+  const movedMode = searchParams.get("moved") === "1";
+  const [forgotMode, setForgotMode] = useState(movedMode);
   const [forgotLoading, setForgotLoading] = useState(false);
+  const [linkSent, setLinkSent] = useState(false);
+  useEffect(() => {
+    if (movedMode) setForgotMode(true);
+  }, [movedMode]);
   // Shown under the form so a failed sign-in stays visible after the toast goes.
   const [signInError, setSignInError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -58,7 +66,7 @@ const LoginPage = () => {
 
     if (error) {
       const friendly = /invalid login credentials/i.test(error.message)
-        ? "That email and password don't match an account. Check both, or reset your password below."
+        ? "That email and password don't match an account. Check both, or reset your password below. Moved from the old TravelogueX site? Set a new password first."
         : /email not confirmed/i.test(error.message)
           ? "Please confirm your email first. Check your inbox for the link we sent."
           : error.message;
@@ -115,7 +123,12 @@ const LoginPage = () => {
     setForgotLoading(false);
 
     if (error) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      const friendly = /rate limit|too many|seconds/i.test(error.message)
+        ? "Too many links were asked for just now. Please wait a few minutes and try again."
+        : error.message;
+      toast({ title: "Could not send the link", description: friendly, variant: "destructive" });
+    } else if (movedMode) {
+      setLinkSent(true);
     } else {
       toast({ title: "Check your email", description: "A password reset link has been sent to your email." });
       setForgotMode(false);
@@ -130,10 +143,25 @@ const LoginPage = () => {
         <div className="bg-card border border-border rounded-lg p-8 w-full max-w-sm">
           {forgotMode ? (
             <>
-              <h1 className="font-display text-xl font-bold text-foreground mb-1">Reset Password</h1>
-              <p className="text-sm text-muted-foreground font-body mb-6">
-                Enter your email and we'll send you a reset link.
-              </p>
+              <h1 className="font-display text-xl font-bold text-foreground mb-1">
+                {movedMode ? "Welcome to the new TravelogueX" : "Reset Password"}
+              </h1>
+              {movedMode ? (
+                <p className="text-sm text-muted-foreground font-body mb-6">
+                  Your account, profile and trips have moved to our new site. Enter the email you used on the old site
+                  and we'll send you a link to set a new password.
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground font-body mb-6">
+                  Enter your email and we'll send you a reset link.
+                </p>
+              )}
+              {linkSent ? (
+                <p role="status" className="rounded-md border border-border bg-muted/40 px-3 py-3 text-sm text-foreground font-body">
+                  If that email has a TravelogueX account, a link to set your password is on its way. Check your spam
+                  folder too. The link works once, so open the newest email.
+                </p>
+              ) : (
               <form onSubmit={handleForgotPassword} className="space-y-4">
                 <div>
                   <Label htmlFor="email" className="text-xs font-medium">Email</Label>
@@ -151,11 +179,12 @@ const LoginPage = () => {
                   disabled={forgotLoading}
                   className="w-full bg-accent text-accent-foreground hover:bg-gold-dark font-body"
                 >
-                  {forgotLoading ? "Sending…" : "Send Reset Link"}
+                  {forgotLoading ? "Sending…" : movedMode ? "Send my link" : "Send Reset Link"}
                 </Button>
               </form>
+              )}
               <p className="text-xs text-muted-foreground text-center mt-4 font-body">
-                <button onClick={() => setForgotMode(false)} className="text-accent hover:underline">
+                <button onClick={() => { setForgotMode(false); setLinkSent(false); }} className="text-accent hover:underline">
                   Back to Sign In
                 </button>
               </p>
@@ -214,6 +243,10 @@ const LoginPage = () => {
               <p className="text-xs text-muted-foreground text-center mt-4 font-body">
                 Don't have an account?{" "}
                 <Link to="/register" className="text-accent hover:underline">Register</Link>
+              </p>
+              <p className="text-xs text-muted-foreground text-center mt-2 font-body">
+                Had an account on the old TravelogueX site?{" "}
+                <Link to="/moved" className="text-accent hover:underline">Set your new password</Link>
               </p>
             </>
           )}

@@ -24,3 +24,8 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Member exports for the old-site import hold personal details: never commit them.
+scripts/old-members-import/*.csv
+!scripts/old-members-import/*.template.csv
+moved-members-report.csv
