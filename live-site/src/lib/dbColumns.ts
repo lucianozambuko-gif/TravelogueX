@@ -11,6 +11,23 @@ export const MEMBER_COLUMNS =
   "consultancy_description, avatar_url, status, cities_visited, current_country, languages, profile_category, " +
   "category_consent, category_consent_at";
 
+/** The member columns plus the company type (migration 20261229100000_company_types.sql). */
+export const MEMBER_COLUMNS_WITH_COMPANY = `${MEMBER_COLUMNS}, company_type, company_type_other`;
+
+/**
+ * Runs a members query with the company type columns, and once more without them
+ * if the database doesn't have them yet.
+ */
+type QueryError = { code?: string; message?: string } | null;
+export async function withCompanyTypeColumns<T, E extends QueryError = QueryError>(
+  run: (columns: string) => PromiseLike<{ data: T | null; error: E }>,
+): Promise<{ data: T | null; error: E }> {
+  const first = await run(MEMBER_COLUMNS_WITH_COMPANY);
+  const e: QueryError = first.error;
+  if (!e || !(/company_type/.test(e.message ?? "") || e.code === "42703" || e.code === "PGRST204")) return first;
+  return run(MEMBER_COLUMNS);
+}
+
 /**
  * Listing columns everyone may read. Email and phone are for signed-in members
  * only (migration 20261219110000_listing_contacts_for_members.sql).

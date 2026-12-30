@@ -198,8 +198,9 @@ export const HELP_GUIDE = `
 # TravelogueX in short
 TravelogueX is a community of travellers, travel bloggers, travel agents and tourism companies. Members share real trips they've taken (route, costs, tips, photos), plan new trips with AI, find people who know a place, and book through partner links. The site shows prices in the currency picked in the header (for example ZAR).
 
-# Joining and the four portals
-- Join on the Join page (/register). Everyone picks one of four portals: Traveler, Travel Blogger, Travel Agent or Tourism Company. The portal decides the dashboard, tools and how you can earn. The Portals page (/portals) explains each one.
+# Joining and the five portals
+- Join on the Join page (/register). Everyone picks one of five portals: Traveler, Travel Blogger, Travel Agent (individual agents), Tourism Company or Community-Based Tourism (a project, business or enterprise run by a local community). The portal decides the dashboard, tools and how you can earn. The Portals page (/portals) explains each one.
+- Tourism companies also pick their kind of business: accommodation; transportation; food and beverage; travel agency or tour operator (general local and international, general local only, specialised in food and beverage tourism, or specialised in community-based tourism); attractions and entertainment; tour guiding and excursions; or other (they type what it is). Community-Based Tourism members get the same tools as tourism companies. The kind of business can be changed in Dashboard > Profile.
 - Your dashboard menu starts with a group named after your portal, holding its main tools; the rest of the menu (My travels, Explore, Connect, My account) follows.
 - The portal is fixed once you sign up. If it's wrong, ask the team from Dashboard > Help & support and they change it.
 - After signing up, finish your profile (country, cities, travel types). Edit it later in Dashboard > Profile.

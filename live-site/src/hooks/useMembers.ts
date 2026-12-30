@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { MEMBER_COLUMNS } from "@/lib/dbColumns";
+import { withCompanyTypeColumns } from "@/lib/dbColumns";
 import { addTripStats } from "@/lib/memberStats";
 
 export interface DbMember {
@@ -29,6 +29,9 @@ export interface DbMember {
   profile_category: string;
   category_consent: boolean;
   category_consent_at: string | null;
+  /** Tourism companies only (portals 4 and 5); missing until migration 20261229100000 runs. */
+  company_type?: string | null;
+  company_type_other?: string | null;
 }
 
 /** Member statuses shown in the directory, search, leaderboard and member counts. */
@@ -38,12 +41,14 @@ export function usePublicMembers() {
   return useQuery({
     queryKey: ["public-members"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("members")
-        .select(MEMBER_COLUMNS)
-        // Verified members are active members with a check mark, so they count too.
-        .in("status", PUBLIC_MEMBER_STATUSES)
-        .order("created_at", { ascending: false });
+      const { data, error } = await withCompanyTypeColumns((cols) =>
+        supabase
+          .from("members")
+          .select(cols)
+          // Verified members are active members with a check mark, so they count too.
+          .in("status", PUBLIC_MEMBER_STATUSES)
+          .order("created_at", { ascending: false }),
+      );
       if (error) throw error;
       return addTripStats(data as unknown as DbMember[]);
     },
@@ -55,11 +60,9 @@ export function useMemberById(id: string | undefined) {
     queryKey: ["member", id],
     enabled: !!id,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("members")
-        .select(MEMBER_COLUMNS)
-        .eq("id", id!)
-        .single();
+      const { data, error } = await withCompanyTypeColumns((cols) =>
+        supabase.from("members").select(cols).eq("id", id!).single(),
+      );
       if (error) throw error;
       const [withStats] = await addTripStats([data as unknown as DbMember]);
       return withStats;

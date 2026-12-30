@@ -24,6 +24,8 @@ import {
   EMPTY_DRAFT,
   FOOD_CATEGORIES,
   LISTING_CATEGORIES,
+  LISTING_GROUP_LABELS,
+  type ListingGroup,
   LISTING_CURRENCIES,
   MAX_CANCELLATION,
   MAX_CUISINE,
@@ -501,11 +503,13 @@ function ListingFormDialog({ userId, listingId, initial, wasLive, onClose, onSav
               }}
               className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
             >
-              <optgroup label="Stays, tours and community projects">
-                {LISTING_CATEGORIES.map((c) => (
-                  <option key={c.id} value={c.id}>{c.label}</option>
-                ))}
-              </optgroup>
+              {(Object.keys(LISTING_GROUP_LABELS) as ListingGroup[]).map((g) => (
+                <optgroup key={g} label={LISTING_GROUP_LABELS[g]}>
+                  {LISTING_CATEGORIES.filter((c) => c.group === g).map((c) => (
+                    <option key={c.id} value={c.id}>{c.label}</option>
+                  ))}
+                </optgroup>
+              ))}
               <optgroup label="Food and drink">
                 {FOOD_CATEGORIES.map((c) => (
                   <option key={c.id} value={c.id}>{c.label}</option>

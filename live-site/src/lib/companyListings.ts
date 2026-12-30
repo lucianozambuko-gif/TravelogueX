@@ -6,16 +6,42 @@ export type FoodCategory =
   | "restaurant" | "cafe_bakery" | "food_market" | "winery" | "food_producer"
   | "cooking_class" | "food_tour" | "food_festival" | "community_food";
 export type ListingCategory =
-  | "homestay" | "guesthouse" | "eco_lodge" | "tour" | "experience" | "cultural" | "other" | FoodCategory;
+  | "homestay" | "guesthouse" | "eco_lodge" | "hotel" | "resort" | "hostel" | "campsite"
+  | "tour" | "experience" | "cultural" | "excursion" | "attraction" | "museum_heritage" | "entertainment"
+  | "travel_package"
+  | "car_rental" | "transfer" | "bus_coach" | "rail" | "boat_ferry" | "flight"
+  | "other" | FoodCategory;
 
-export const LISTING_CATEGORIES: { id: ListingCategory; label: string }[] = [
-  { id: "homestay", label: "Homestay" },
-  { id: "guesthouse", label: "Guesthouse" },
-  { id: "eco_lodge", label: "Eco-lodge or camp" },
-  { id: "tour", label: "Guided tour or trek" },
-  { id: "experience", label: "Local experience" },
-  { id: "cultural", label: "Cultural or craft project" },
-  { id: "other", label: "Other" },
+export type ListingGroup = "stay" | "do" | "transport";
+export const LISTING_GROUP_LABELS: Record<ListingGroup, string> = {
+  stay: "Places to stay",
+  do: "Tours, attractions and community projects",
+  transport: "Transport",
+};
+
+export const LISTING_CATEGORIES: { id: ListingCategory; label: string; group: ListingGroup }[] = [
+  { id: "hotel", label: "Hotel", group: "stay" },
+  { id: "resort", label: "Resort", group: "stay" },
+  { id: "guesthouse", label: "Guesthouse or B&B", group: "stay" },
+  { id: "hostel", label: "Hostel or backpackers", group: "stay" },
+  { id: "homestay", label: "Homestay", group: "stay" },
+  { id: "eco_lodge", label: "Lodge, eco-lodge or camp", group: "stay" },
+  { id: "campsite", label: "Campsite or caravan park", group: "stay" },
+  { id: "tour", label: "Guided tour or trek", group: "do" },
+  { id: "excursion", label: "Day trip or adventure excursion", group: "do" },
+  { id: "travel_package", label: "Travel package or holiday", group: "do" },
+  { id: "experience", label: "Local experience", group: "do" },
+  { id: "cultural", label: "Cultural or craft project", group: "do" },
+  { id: "attraction", label: "Attraction, park or nature site", group: "do" },
+  { id: "museum_heritage", label: "Museum or heritage site", group: "do" },
+  { id: "entertainment", label: "Entertainment venue or event", group: "do" },
+  { id: "car_rental", label: "Car hire", group: "transport" },
+  { id: "transfer", label: "Taxi, shuttle or airport transfer", group: "transport" },
+  { id: "bus_coach", label: "Bus or coach", group: "transport" },
+  { id: "rail", label: "Train or railway", group: "transport" },
+  { id: "boat_ferry", label: "Ferry, boat or cruise", group: "transport" },
+  { id: "flight", label: "Flight or air charter", group: "transport" },
+  { id: "other", label: "Other", group: "do" },
 ];
 
 /** Food tourism: places to eat and drink show on /restaurants, things to do on /food-experiences. */
@@ -138,7 +164,7 @@ export const EMPTY_DRAFT: ListingDraft = {
 };
 
 /** Stays are booked by the night (check-in and check-out); everything else by the day. */
-export const STAY_CATEGORIES: ListingCategory[] = ["homestay", "guesthouse", "eco_lodge"];
+export const STAY_CATEGORIES: ListingCategory[] = LISTING_CATEGORIES.filter((c) => c.group === "stay").map((c) => c.id);
 export const isStayCategory = (c?: string | null) => STAY_CATEGORIES.includes((c ?? "") as ListingCategory);
 
 export type PriceUnit = "night" | "person_night" | "person" | "group" | "day";
@@ -150,8 +176,9 @@ export const PRICE_UNITS: { id: PriceUnit; label: string }[] = [
   { id: "day", label: "per day" },
 ];
 export const priceUnitLabel = (u?: string | null) => PRICE_UNITS.find((p) => p.id === u)?.label ?? "";
-/** The unit a new listing of this type starts with. */
-export const defaultPriceUnit = (category: string): PriceUnit => (isStayCategory(category) ? "night" : "person");
+/** The unit a new listing of this type starts with: car hire by the day, stays by the night. */
+export const defaultPriceUnit = (category: string): PriceUnit =>
+  isStayCategory(category) ? "night" : category === "car_rental" ? "day" : "person";
 
 export const LISTING_CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "BWP", "NAD", "ZMW", "KES", "TZS", "UGX", "MZN", "LSL", "SZL"];
 

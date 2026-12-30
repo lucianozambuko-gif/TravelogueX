@@ -63,7 +63,7 @@ import { useMyTrips, useDeleteTrip } from "@/hooks/useTrips";
 import { useMyFavoriteTrips } from "@/hooks/useFavoriteTrips";
 import { useUnreadInquiriesCount } from "@/hooks/useMessages";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
-import { MEMBER_COLUMNS } from "@/lib/dbColumns";
+import { withCompanyTypeColumns } from "@/lib/dbColumns";
 import { useMyPlan } from "@/hooks/usePlan";
 import SupportTab from "@/components/dashboard/SupportTab";
 import BusinessTab from "@/components/dashboard/BusinessTab";
@@ -469,11 +469,9 @@ const DashboardPage = () => {
     if (!user) return;
     const fetchAll = async () => {
       // Fetch member
-      const { data: memberRow } = await supabase
-        .from("members")
-        .select(MEMBER_COLUMNS)
-        .eq("user_id", user.id)
-        .maybeSingle();
+      const { data: memberRow } = await withCompanyTypeColumns((cols) =>
+        supabase.from("members").select(cols).eq("user_id", user.id).maybeSingle(),
+      );
       // Contact details aren't readable directly; the owner gets them from get_member_contact.
       let memberData: any = memberRow ? (await addTripStats([memberRow as unknown as DbMember]))[0] : memberRow;
       if (memberRow) {

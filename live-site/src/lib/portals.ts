@@ -1,10 +1,12 @@
 import type { LucideIcon } from "lucide-react";
-import { Compass, Megaphone, Briefcase, Building2 } from "lucide-react";
+import { Compass, Megaphone, Briefcase, Building2, Users } from "lucide-react";
 import type { ProfileCategory } from "@/lib/profileCategories";
 
 /**
- * The four TravelogueX portals. A member's portal is their profile category
+ * The five TravelogueX portals. A member's portal is their profile category
  * (members.profile_category), chosen at sign-up and fixed from then on.
+ * Portal 5, community-based tourism, is a tourism company account with
+ * company_type "community_based" (see companyTypes.ts): COMMUNITY_PORTAL below.
  */
 export interface Portal {
   id: ProfileCategory;
@@ -70,7 +72,7 @@ export const PORTALS: Portal[] = [
     id: "travel_agent",
     name: "Travel Agent",
     tagline: "Arrange travel for others",
-    who: "Independent agents and agencies who plan and book trips for clients.",
+    who: "Individual travel agents and consultants who plan and book trips for clients. Agencies and tour operators join as a Tourism Company.",
     gets: [
       "Showcase organised trips to travellers searching your countries",
       "Priority listing to appear at the top of search results",
@@ -96,7 +98,7 @@ export const PORTALS: Portal[] = [
     id: "tourism_company",
     name: "Tourism Company",
     tagline: "Local operators and hosts",
-    who: "Tour operators, eco-tourism and community-based tourism projects, guesthouses and local experience providers.",
+    who: "Accommodation, transport, food and drink, travel agencies and tour operators, attractions and entertainment, tour guides and any other tourism business. You pick your kind of business when you join.",
     gets: [
       "A company page with your stays, tours and photos",
       "Priced stays, tours and offers, with the dates you're already full",
@@ -117,3 +119,26 @@ export const PORTALS: Portal[] = [
 ];
 
 export const getPortal = (id?: string | null) => PORTALS.find((p) => p.id === id) ?? PORTALS[0];
+
+/**
+ * Portal 5: community-based tourism projects, businesses and enterprises. They sign up
+ * through /register?portal=community_tourism and get every Tourism Company tool.
+ */
+export const COMMUNITY_PORTAL: Omit<Portal, "id"> & { id: "community_tourism" } = {
+  id: "community_tourism",
+  name: "Community-Based Tourism",
+  tagline: "Run by and for a community",
+  who: "Community-based tourism projects, businesses and enterprises: village tours, homestays, crafts, cultural centres and conservation projects owned by local people.",
+  gets: [
+    "Everything a Tourism Company gets: a company page, priced stays, tours and offers, and enquiries in Messages",
+    "Shown as Community-Based Tourism on your profile and in the member directory",
+    "Listed in the Community-Based Tourism directory that travellers search",
+  ],
+  earns: [
+    "Bookings and enquiries straight from travellers, with no commission taken on your own deals",
+  ],
+  cta: "Join as Community-Based Tourism",
+  icon: Users,
+  color: "#A855F7",
+  image: "/images/forest.jpg",
+};

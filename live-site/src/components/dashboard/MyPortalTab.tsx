@@ -107,7 +107,7 @@ const MyPortalTab = ({ category, goTo, adminSwitch }: Props) => {
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" onClick={() => goTo("support")} className="bg-accent text-accent-foreground hover:bg-gold-dark">Contact support</Button>
-          <Link to="/portals"><Button size="sm" variant="outline">Compare all four portals</Button></Link>
+          <Link to="/portals"><Button size="sm" variant="outline">Compare all five portals</Button></Link>
         </div>
       </div>
     </div>

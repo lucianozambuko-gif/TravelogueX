@@ -512,6 +512,8 @@ export type Database = {
           avatar_url: string | null
           category_consent: boolean
           category_consent_at: string | null
+          company_type: string | null
+          company_type_other: string | null
           cities_visited: string[]
           classifications: string[] | null
           consultancy_available: boolean
@@ -540,6 +542,8 @@ export type Database = {
           avatar_url?: string | null
           category_consent?: boolean
           category_consent_at?: string | null
+          company_type?: string | null
+          company_type_other?: string | null
           cities_visited?: string[]
           classifications?: string[] | null
           consultancy_available?: boolean
@@ -568,6 +572,8 @@ export type Database = {
           avatar_url?: string | null
           category_consent?: boolean
           category_consent_at?: string | null
+          company_type?: string | null
+          company_type_other?: string | null
           cities_visited?: string[]
           classifications?: string[] | null
           consultancy_available?: boolean
