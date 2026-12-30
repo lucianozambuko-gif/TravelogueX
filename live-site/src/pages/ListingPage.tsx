@@ -30,6 +30,7 @@ import { categoryLabel, dietaryLabel, directoryFor, formatListingPriceForVisitor
 import { companyPagePath } from "@/lib/companyPages";
 import { formatBusyRange, formatIsoDay } from "@/lib/listingEnquiries";
 import { countryName } from "@/lib/listingCountry";
+import ListingDetailsSection from "@/components/community/ListingDetailsSection";
 
 /** Public page for one stay, tour or experience: photos, price, what's included, dates taken and Enquire. */
 const ListingPage = () => {
@@ -182,6 +183,8 @@ const ListingPage = () => {
                 The host told us which diets they cater for. If you have an allergy, check with them before you eat.
               </p>
             )}
+
+            <ListingDetailsSection listingId={listing.id} category={listing.category} />
 
             {listing.inclusions.length > 0 && (
               <section className="mt-6">

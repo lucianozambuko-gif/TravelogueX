@@ -55,6 +55,7 @@ import HelpAssistant from "./components/HelpAssistant";
 import InstallPrompt from "./components/InstallPrompt";
 import AppErrorBoundary from "./components/AppErrorBoundary";
 import ReferralCapture from "./components/ReferralCapture";
+import { TransportPage, ThingsToDoPage } from "./pages/ListingDirectoryPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -102,6 +103,8 @@ const App = () => (
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/accommodation" element={<AccommodationPage />} />
               <Route path="/community-tourism" element={<CommunityTourismPage />} />
+              <Route path="/transport" element={<TransportPage />} />
+              <Route path="/things-to-do" element={<ThingsToDoPage />} />
               <Route path="/food-tourism" element={<FoodTourismPage />} />
               <Route path="/restaurants" element={<RestaurantsPage />} />
               <Route path="/food-experiences" element={<FoodExperiencesPage />} />

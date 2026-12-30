@@ -59,17 +59,38 @@ export const FOOD_CATEGORIES: { id: FoodCategory; label: string; group: "eat" | 
 
 export const isFoodCategory = (c?: string | null) => FOOD_CATEGORIES.some((f) => f.id === c);
 export const foodGroup = (c?: string | null) => FOOD_CATEGORIES.find((f) => f.id === c)?.group ?? null;
-/** The community tourism directory leaves food businesses to the food pages, except community food projects. */
-export const inCommunityDirectory = (c?: string | null) => !isFoodCategory(c) || c === "community_food";
+/** Transport listings have their own page, /transport. */
+export const TRANSPORT_CATEGORIES: ListingCategory[] = ["car_rental", "transfer", "bus_coach", "rail", "boat_ferry", "flight"];
+/** Attractions, museums, entertainment, excursions and packages show on /things-to-do. */
+export const THINGS_TO_DO_CATEGORIES: ListingCategory[] = ["attraction", "museum_heritage", "entertainment", "excursion", "travel_package"];
+/** Hotels, resorts and hostels show with stays on /accommodation, not in the community directory. */
+export const BUSINESS_STAY_CATEGORIES: ListingCategory[] = ["hotel", "resort", "hostel"];
+export const isTransportCategory = (c?: string | null) => TRANSPORT_CATEGORIES.includes((c ?? "") as ListingCategory);
+export const isThingToDoCategory = (c?: string | null) => THINGS_TO_DO_CATEGORIES.includes((c ?? "") as ListingCategory);
+
+/**
+ * The community tourism directory leaves food businesses to the food pages (except community
+ * food projects), transport to /transport, attractions and packages to /things-to-do, and
+ * hotels, resorts and hostels to /accommodation.
+ */
+export const inCommunityDirectory = (c?: string | null) =>
+  (!isFoodCategory(c) || c === "community_food") &&
+  !isTransportCategory(c) &&
+  !isThingToDoCategory(c) &&
+  !BUSINESS_STAY_CATEGORIES.includes((c ?? "") as ListingCategory);
 /** The directory a listing shows in. */
 export const directoryFor = (c?: string | null): { path: string; label: string } =>
   isStayCategory(c)
     ? { path: "/accommodation", label: "All stays" }
-    : foodGroup(c) === "eat"
-      ? { path: "/restaurants", label: "Restaurants and places to eat" }
-      : foodGroup(c) === "do"
-        ? { path: "/food-experiences", label: "Food experiences" }
-        : { path: "/community-tourism", label: "Community tourism" };
+    : isTransportCategory(c)
+      ? { path: "/transport", label: "Transport" }
+      : isThingToDoCategory(c)
+        ? { path: "/things-to-do", label: "Things to do" }
+        : foodGroup(c) === "eat"
+          ? { path: "/restaurants", label: "Restaurants and places to eat" }
+          : foodGroup(c) === "do"
+            ? { path: "/food-experiences", label: "Food experiences" }
+            : { path: "/community-tourism", label: "Community tourism" };
 
 export type DietaryId = "vegetarian" | "vegan" | "halal" | "kosher" | "gluten_free" | "dairy_free" | "nut_free";
 export const DIETARY_OPTIONS: { id: DietaryId; label: string }[] = [
@@ -133,6 +154,8 @@ export type ListingDraft = {
   /** Food listings only. */
   cuisine: string;
   dietary: string[];
+  /** Extra fields for this kind of listing (src/lib/listingDetails.ts). Saved in their own write. */
+  details: Record<string, string | string[]>;
 };
 
 export const EMPTY_DRAFT: ListingDraft = {
@@ -161,6 +184,7 @@ export const EMPTY_DRAFT: ListingDraft = {
   acceptsEnquiries: true,
   cuisine: "",
   dietary: [],
+  details: {},
 };
 
 /** Stays are booked by the night (check-in and check-out); everything else by the day. */

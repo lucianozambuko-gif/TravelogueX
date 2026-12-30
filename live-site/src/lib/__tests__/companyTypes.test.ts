@@ -79,3 +79,71 @@ describe("listing types", () => {
     for (const id of STAY_CATEGORIES) expect(body).toContain(`'${id}'`);
   });
 });
+
+import { fieldsFor, cleanDetails, validateDetails, detailLines } from "@/lib/listingDetails";
+import { directoryFor, inCommunityDirectory } from "@/lib/companyListings";
+
+const detailsMigration = readFileSync(resolve(__dirname, "../../../supabase/migrations/20261229110000_listing_details.sql"), "utf8");
+
+describe("fields for each kind of listing", () => {
+  it("asks transport for a route, stays for rooms and check-in, attractions for opening hours", () => {
+    expect(fieldsFor("bus_coach").map((f) => f.key)).toEqual(expect.arrayContaining(["route_from", "route_to", "schedule"]));
+    expect(fieldsFor("hotel").map((f) => f.key)).toEqual(expect.arrayContaining(["room_types", "check_in", "check_out", "amenities", "star_rating"]));
+    // A campsite lists its own facilities in place of the hotel amenities.
+    const camp = fieldsFor("campsite").filter((f) => f.key === "amenities");
+    expect(camp).toHaveLength(1);
+    expect(camp[0].options).toContain("Hot showers");
+    expect(fieldsFor("attraction").map((f) => f.key)).toContain("opening_hours");
+    expect(fieldsFor("restaurant").map((f) => f.key)).toContain("reservations");
+    expect(fieldsFor("car_rental").map((f) => f.key)).toContain("transmission");
+    expect(fieldsFor("other")).toEqual([]);
+  });
+
+  it("keeps only this kind's fields, with choices from their lists", () => {
+    const clean = cleanDetails("hotel", {
+      check_in: "14:00",
+      check_out: "25:99",
+      star_rating: "9 stars",
+      amenities: ["Wi-Fi", "Helipad", "Wi-Fi"],
+      route_from: "Nowhere",
+      room_types: "  ",
+    });
+    expect(clean).toEqual({ check_in: "14:00", amenities: ["Wi-Fi"] });
+  });
+
+  it("checks numbers and lengths", () => {
+    expect(validateDetails("transfer", { seats: "7" })).toEqual({});
+    expect(validateDetails("transfer", { seats: "seven" })).toHaveProperty("seats");
+    expect(validateDetails("transfer", { vehicle: "x".repeat(200) })).toHaveProperty("vehicle");
+  });
+
+  it("turns details into lines for the listing page", () => {
+    const lines = detailLines("bus_coach", { route_from: "Johannesburg", route_to: "Durban", seats: "60" });
+    expect(lines).toEqual([
+      { label: "From", value: "Johannesburg", list: false },
+      { label: "To", value: "Durban", list: false },
+      { label: "Seats", value: "60 seats", list: false },
+    ]);
+  });
+
+  it("counts details as content the team checks", () => {
+    expect(detailsMigration).toMatch(/OR NEW\.details IS DISTINCT FROM OLD\.details/);
+    expect(detailsMigration).toMatch(/GRANT SELECT \(details\) ON public\.cbt_listings TO anon/);
+  });
+});
+
+describe("where each kind of listing shows", () => {
+  it("sends transport and attractions to their own pages, and keeps community projects in the directory", () => {
+    expect(directoryFor("ferry_unknown").path).toBe("/community-tourism");
+    expect(directoryFor("boat_ferry").path).toBe("/transport");
+    expect(directoryFor("museum_heritage").path).toBe("/things-to-do");
+    expect(directoryFor("hotel").path).toBe("/accommodation");
+    expect(inCommunityDirectory("homestay")).toBe(true);
+    expect(inCommunityDirectory("cultural")).toBe(true);
+    expect(inCommunityDirectory("community_food")).toBe(true);
+    expect(inCommunityDirectory("hotel")).toBe(false);
+    expect(inCommunityDirectory("car_rental")).toBe(false);
+    expect(inCommunityDirectory("attraction")).toBe(false);
+    expect(inCommunityDirectory("restaurant")).toBe(false);
+  });
+});

@@ -3,7 +3,7 @@ import TrialBanner from "@/components/TrialBanner";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Search, User, LogOut, Shield, Menu, MessageSquare, ChevronDown, Compass, HandHeart, Newspaper, Users, Trophy,
-  LayoutDashboard, MapPin, PenLine, BadgePercent, Crown, Sparkles, Building2, Store, UtensilsCrossed, type LucideIcon,
+  LayoutDashboard, MapPin, PenLine, BadgePercent, Crown, Sparkles, Building2, Store, UtensilsCrossed, Bus, Ticket, type LucideIcon,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -76,6 +76,8 @@ const SiteHeader = () => {
     { label: "Search trips", href: "/search", icon: Search, desc: "Real trips shared by members" },
     { label: "Community-based tourism", href: "/community-tourism", icon: HandHeart, desc: "Stays and tours run by local communities" },
     { label: "Food tourism", href: "/food-tourism", icon: UtensilsCrossed, desc: "Restaurants, markets, wineries and cooking classes" },
+    { label: "Things to do", href: "/things-to-do", icon: Ticket, desc: "Attractions, museums, shows, day trips and packages" },
+    { label: "Transport", href: "/transport", icon: Bus, desc: "Car hire, transfers, buses, trains, ferries and flights" },
     { label: "Travel Stories", href: "/travel-stories", icon: Newspaper, desc: "Stories, videos and live streams by members" },
   ];
   const communityItems: NavItem[] = [
