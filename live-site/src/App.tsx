@@ -109,6 +109,7 @@ const App = () => (
               <Route path="/company/:slug" element={<CompanyPage />} />
               <Route path="/listing/:id" element={<ListingPage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/moved" element={<Navigate to="/login?moved=1" replace />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/reset-password" element={<RecoveryRouteGuard><ResetPasswordPage /></RecoveryRouteGuard>} />
               {import.meta.env.DEV && (
