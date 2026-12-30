@@ -139,6 +139,11 @@ const SiteFooter = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/contact" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Contact
+                </Link>
+              </li>
+              <li>
                 <Link to="/privacy" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
                   Privacy Policy
                 </Link>
@@ -146,6 +151,11 @@ const SiteFooter = () => {
               <li>
                 <Link to="/terms" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
                   Terms of Service
+                </Link>
+              </li>
+              <li>
+                <Link to="/terms#payments" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Refunds &amp; Payments
                 </Link>
               </li>
             </ul>

@@ -1,7 +1,17 @@
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 
 const TermsPage = () => {
+  const { hash } = useLocation();
+
+  // Links such as /terms#payments open at that section.
+  useEffect(() => {
+    if (!hash) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
+
   return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
@@ -234,6 +244,44 @@ const TermsPage = () => {
               <li>An advertisement runs for the time or number of clicks paid for and then stops. It does not renew by itself.</li>
               <li>TravelogueX.com does not guarantee a number of views, clicks or bookings, and is not a party to any arrangement between an advertiser and a user.</li>
             </ul>
+          </section>
+
+          <section id="payments" className="scroll-mt-24">
+            <h2 className="font-display text-lg font-semibold text-foreground mb-2">20. Payments, Subscriptions and Refunds</h2>
+            <p>
+              <strong>Plans and priority listings.</strong> Membership plans and priority listing slots are paid in
+              advance, once a year, or month by month for the Travel Agent plan. They do not renew automatically: when
+              your period ends, you choose whether to pay again.
+            </p>
+            <p className="mt-2">
+              <strong>Free days.</strong> New members get 7 days free on the plan that matches their account type. You
+              are not charged for the free days.
+            </p>
+            <p className="mt-2">
+              <strong>How payments work.</strong> Card and Instant EFT payments are processed by PayFast in South African
+              rand (ZAR); where offered, you may also pay by bank transfer (EFT). TravelogueX.com does not see or store
+              your card details. Prices shown in other currencies are estimates; the ZAR amount on the PayFast page is
+              what you pay.
+            </p>
+            <p className="mt-2">
+              <strong>Refunds.</strong> You may cancel a membership plan or priority listing and receive a full refund if
+              you ask within 7 days of paying. After 7 days, payments are not refundable for the rest of the period,
+              except where the law requires otherwise. An advertisement that has not started running can be cancelled
+              for a full refund. If you were charged twice or charged the wrong amount, we refund the difference.
+            </p>
+            <p className="mt-2">
+              Approved refunds are paid back to the original payment method, usually within 10 business days.
+            </p>
+            <p className="mt-2">
+              <strong>Arrangements with other members.</strong> TravelogueX.com does not take payments between members.
+              Consultancy, quotes and bookings with another member are arranged and paid directly with that member, and
+              any refund is between you and them.
+            </p>
+            <p className="mt-2">
+              <strong>Asking for a refund.</strong> Please{" "}
+              <Link to="/contact" className="text-accent hover:underline">contact us</Link> with the email address on
+              your account and your payment reference.
+            </p>
           </section>
 
           <section className="border-t border-border pt-6">

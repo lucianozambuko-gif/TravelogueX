@@ -11,6 +11,7 @@ import TripDetail from "./pages/TripDetail";
 import MemberProfile from "./pages/MemberProfile";
 import DirectoryPage from "./pages/DirectoryPage";
 import AboutPage from "./pages/AboutPage";
+import ContactPage from "./pages/ContactPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
@@ -87,6 +88,7 @@ const App = () => (
               <Route path="/member/:id" element={<MemberProfile />} />
               <Route path="/directory" element={<DirectoryPage />} />
               <Route path="/about" element={<AboutPage />} />
+              <Route path="/contact" element={<ContactPage />} />
               <Route path="/portals" element={<PortalsPage />} />
               <Route path="/discover" element={<DiscoverPage />} />
               <Route path="/travel-articles/*" element={<OldArticleLink />} />
