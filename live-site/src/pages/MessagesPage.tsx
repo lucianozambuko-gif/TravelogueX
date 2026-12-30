@@ -179,16 +179,26 @@ const MessagesPage = () => {
           </p>
         </div>
 
-        <div className="rounded-xl border border-accent/30 bg-accent/5 p-4" data-testid="portal-messaging-guide">
-          <p className="font-display text-sm font-semibold text-foreground">{guide.title}</p>
-          <ul className="mt-1 space-y-0.5">
-            {guide.points.map((p) => (
-              <li key={p} className="flex gap-1.5 text-xs text-muted-foreground"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />{p}</li>
-            ))}
-          </ul>
-        </div>
+        {/* Folded by default so the inbox is near the top, above all on phones. */}
+        <details className="group rounded-xl border border-border bg-card/50 p-3 sm:p-4">
+          <summary className="cursor-pointer list-none font-display text-sm font-semibold text-foreground flex items-center justify-between gap-2">
+            How messages work on your plan
+            <span className="text-xs font-body font-normal text-accent group-open:hidden">Show</span>
+            <span className="text-xs font-body font-normal text-accent hidden group-open:inline">Hide</span>
+          </summary>
+          <div className="mt-3 space-y-4">
+          <div className="rounded-xl border border-accent/30 bg-accent/5 p-4" data-testid="portal-messaging-guide">
+            <p className="font-display text-sm font-semibold text-foreground">{guide.title}</p>
+            <ul className="mt-1 space-y-0.5">
+              {guide.points.map((p) => (
+                <li key={p} className="flex gap-1.5 text-xs text-muted-foreground"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />{p}</li>
+              ))}
+            </ul>
+          </div>
 
-        <HowItWorksGuide />
+          <HowItWorksGuide />
+          </div>
+        </details>
 
         {/* Pending connection requests */}
         {pendingReceived.length > 0 && (

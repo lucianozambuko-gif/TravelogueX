@@ -9,7 +9,8 @@ import SiteFooter from "@/components/SiteFooter";
 import MemberShieldRating from "@/components/MemberShieldRating";
 import MemberAvatar from "@/components/MemberAvatar";
 import TripInquiryDialog from "@/components/TripInquiryDialog";
-import { getClassificationLabel, getLocalizedCostRange } from "@/lib/mockData";
+import { getClassificationLabel } from "@/lib/mockData";
+import { formatTripCost } from "@/lib/tripCost";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { usePublicTrips } from "@/hooks/useTrips";
 import { usePublicMembers } from "@/hooks/useMembers";
@@ -54,7 +55,9 @@ const SmallTripCard = ({ trip }: { trip: DisplayTrip }) => {
             </p>
             <div className="flex items-center gap-3 text-[10px] text-muted-foreground font-body">
               <span>{trip.totalDays} days</span>
-              <span>{getLocalizedCostRange(trip.totalCost, convert, format)}</span>
+              {formatTripCost(trip.totalCost, trip.costCurrency, convert, format) && (
+                <span>{formatTripCost(trip.totalCost, trip.costCurrency, convert, format)}</span>
+              )}
             </div>
           </div>
           <div onClick={(e) => { e.preventDefault(); e.stopPropagation(); }} className="shrink-0">

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Check, Star, CreditCard, Plus, Trash2, Users, Landmark, Upload, Clock, ArrowLeft } from "lucide-react";
+import { Check, Star, CreditCard, Plus, Trash2, Users, Landmark, Upload, Clock, ArrowLeft, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -14,6 +14,8 @@ import SiteFooter from "@/components/SiteFooter";
 import { TRIP_CLASSIFICATIONS } from "@/lib/mockData";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { goToPayfast } from "@/lib/payfastCheckout";
+import { fetchEftDetails } from "@/lib/eftPayments";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
 import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
@@ -21,7 +23,7 @@ import ClassificationPicker from "@/components/ClassificationPicker";
 import CountryPicker from "@/components/CountryPicker";
 import PackageUpgradeConfirmDialog, { type UpgradeLineItem } from "@/components/PackageUpgradeConfirmDialog";
 import { useCurrency } from "@/contexts/CurrencyContext";
-import { MEMBERSHIP_PLANS, getPlan, planTotal, type MembershipPlan } from "@/lib/plans";
+import { MEMBERSHIP_PLANS, SLOT_BILLING, getPlan, perPeriod, planForPortal, planTotal, type MembershipPlan } from "@/lib/plans";
 import { formatDay } from "@/lib/formatDay";
 
 const AVAILABLE_COUNTRIES = [
@@ -41,20 +43,20 @@ interface Slot {
   classifications: string[];
 }
 
-// Tabs: the three plans (Traveler, Creator & Agent, Business) plus the
+// Tabs: the plans (Traveler, Creator, Business, monthly Travel Agent) plus the
 // "priority" add-on for extra slots. Old ?plan=subscription|priority|both
 // deep links keep working.
-const VALID_PLANS = ["subscription", "both", "business", "priority"] as const;
+const VALID_PLANS = ["subscription", "both", "agent", "business", "priority"] as const;
 type PlanTab = (typeof VALID_PLANS)[number];
 
 const SubscriptionPage = () => {
   const { user } = useAuth();
   const { isPaid: alreadySubscribed, subscription: existingSub, loading: subLoading } = useSubscriptionStatus();
   const { currency: activeCurrency, convert, format, toZar } = useCurrency();
-  // Helper: format an EUR-priced amount in the visitor's active currency.
-  // Until the real prices have loaded, show a placeholder instead of the
-  // hook's starting numbers (which don't match the real prices).
-  const eur = (amount: number) => (packagesReady ? format(convert(amount, "EUR")) : "…");
+  // Helper: format a plan or slot price (priced in planCurrency, rand since
+  // 22 Dec 2026) in the visitor's active currency. Until the real prices have
+  // loaded, show a placeholder instead of the hook's starting numbers.
+  const eur = (amount: number) => (packagesReady ? format(convert(amount, planCurrency)) : "…");
   const [searchParams] = useSearchParams();
 
   // Deep-link: ?plan=subscription|priority|both pre-selects the tab and
@@ -92,8 +94,27 @@ const SubscriptionPage = () => {
     priority: costPerSlot,
     bundle: bundleCost,
     business: businessCost,
+    agent: agentCost,
+    agentCurrency,
+    agentOnSale,
+    planCurrency,
     ready: packagesReady,
   } = useSubscriptionPackages();
+  // The monthly Travel Agent plan has its own currency (usually ZAR).
+  const agentPrice = (amount: number) => (packagesReady ? format(convert(amount, agentCurrency)) : "…");
+
+  // Which portal the signed-in member has: the Travel Agent plan is only for Travel Agents.
+  const [myPortal, setMyPortal] = useState<string | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("members").select("profile_category").eq("user_id", user.id).maybeSingle()
+      .then(({ data }) => setMyPortal((data as { profile_category?: string } | null)?.profile_category ?? null));
+  }, [user]);
+  // With no ?plan= in the address, open on the plan that fits the member's portal.
+  useEffect(() => {
+    if (!myPortal || searchParams.get("plan")) return;
+    setActivePlan(planForPortal(myPortal).tab);
+  }, [myPortal, searchParams]);
 
   const SUBSCRIPTION_COST = subscriptionCost;
   const COST_PER_SLOT = costPerSlot;
@@ -112,7 +133,7 @@ const SubscriptionPage = () => {
   const [isProcessingPriority, setIsProcessingPriority] = useState(false);
   const [isPriorityActive, setIsPriorityActive] = useState(false);
 
-  // Plans 2 and 3 (Creator & Agent, Business) include priority slots, so
+  // Plans 2 and 3 (Creator, Business) include priority slots, so
   // each keeps its own slot picker. Business starts with its 3 included slots.
   const emptySlot = (): Slot => ({ countries: [], classifications: [] });
   const [isProcessingBoth, setIsProcessingBoth] = useState(false);
@@ -129,7 +150,9 @@ const SubscriptionPage = () => {
   // the dialog can render an accurate breakdown + immediate-vs-renewal
   // explanation regardless of which tab the user came from.
   interface PendingConfirm {
-    planType: "subscription" | "priority" | "bundle" | "business";
+    planType: "subscription" | "priority" | "bundle" | "business" | "agent";
+    period?: "year" | "month";
+    amountCurrency?: string;
     planName: string;
     lineItems: UpgradeLineItem[];
     total: number;
@@ -139,9 +162,10 @@ const SubscriptionPage = () => {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const nextBillingDate = useMemo(() => {
     const d = new Date();
-    d.setFullYear(d.getFullYear() + 1);
+    if (pendingConfirm?.period === "month") d.setDate(d.getDate() + 30);
+    else d.setFullYear(d.getFullYear() + 1);
     return d;
-  }, [confirmOpen]);
+  }, [confirmOpen, pendingConfirm?.period]);
 
   // EFT state
   const [eftEnabled, setEftEnabled] = useState(false);
@@ -149,6 +173,7 @@ const SubscriptionPage = () => {
   const [eftDialogOpen, setEftDialogOpen] = useState(false);
   const [eftPaymentType, setEftPaymentType] = useState("");
   const [eftAmount, setEftAmount] = useState(0);
+  const [eftAmountCurrency, setEftAmountCurrency] = useState("EUR");
   const [eftItemName, setEftItemName] = useState("");
   const [eftSlots, setEftSlots] = useState<Slot[] | null>(null);
   const [eftReference, setEftReference] = useState("");
@@ -158,19 +183,12 @@ const SubscriptionPage = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const fetchEftSettings = async () => {
-      const { data } = await supabase.from("payment_settings").select("setting_key, setting_value");
-      if (data) {
-        const map: Record<string, string> = {};
-        data.forEach((row: any) => {
-          if (row.setting_key.startsWith("eft_")) map[row.setting_key] = row.setting_value;
-        });
-        setEftSettings(map);
-        setEftEnabled(map.eft_enabled === "true");
-      }
-    };
-    fetchEftSettings();
-  }, []);
+    if (!user) return;
+    fetchEftDetails().then((details) => {
+      setEftSettings(details);
+      setEftEnabled(details.eft_enabled === "true");
+    });
+  }, [user]);
 
   // Fetch user's EFT payments
   useEffect(() => {
@@ -180,7 +198,7 @@ const SubscriptionPage = () => {
     });
   }, [user]);
 
-  const openEftDialog = (paymentType: string, amount: number, itemName: string, paymentSlots?: Slot[]) => {
+  const openEftDialog = (paymentType: string, amount: number, itemName: string, paymentSlots?: Slot[], amountCurrency = planCurrency) => {
     if (!packagesReady) {
       toast({ title: "Prices are still loading", description: "Please wait a moment and try again.", variant: "destructive" });
       return;
@@ -191,6 +209,7 @@ const SubscriptionPage = () => {
     }
     setEftPaymentType(paymentType);
     setEftAmount(amount);
+    setEftAmountCurrency(amountCurrency);
     setEftItemName(itemName);
     setEftSlots(paymentSlots || null);
     setEftReference("");
@@ -220,7 +239,8 @@ const SubscriptionPage = () => {
       return;
     }
 
-    let proofUrl: string | null = null;
+    // The proof is private, so its path is saved (not a public link).
+    let proofPath: string | null = null;
     if (eftProofFile) {
       const ext = eftProofFile.name.split(".").pop();
       const path = `${user.id}/${Date.now()}.${ext}`;
@@ -230,13 +250,12 @@ const SubscriptionPage = () => {
         setIsSubmittingEft(false);
         return;
       }
-      const { data: urlData } = supabase.storage.from("eft-proofs").getPublicUrl(path);
-      proofUrl = urlData.publicUrl;
+      proofPath = path;
     }
 
     // Store EFT request in the visitor's active currency (converted from the
-    // EUR list price). Admin sees what the visitor actually transferred.
-    const userCurrencyAmount = Number(convert(eftAmount, "EUR").toFixed(2));
+    // list price). Admin sees what the visitor actually transferred.
+    const userCurrencyAmount = Number(convert(eftAmount, eftAmountCurrency).toFixed(2));
     const { error } = await (supabase.from("eft_payments") as any).insert({
       user_id: user.id,
       member_id: memberData.id,
@@ -244,7 +263,7 @@ const SubscriptionPage = () => {
       amount: userCurrencyAmount,
       currency: activeCurrency,
       reference: eftReference.trim(),
-      proof_url: proofUrl,
+      proof_url: proofPath,
       slots: eftSlots,
     });
 
@@ -293,7 +312,13 @@ const SubscriptionPage = () => {
     setSlots((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const initiatePayFastPayment = async (paymentType: string, amount: number, itemName: string, paymentSlots?: Slot[]) => {
+  const initiatePayFastPayment = async (
+    paymentType: string,
+    amount: number,
+    itemName: string,
+    paymentSlots?: Slot[],
+    amountCurrency = planCurrency,
+  ) => {
     if (!packagesReady) {
       toast({ title: "Prices are still loading", description: "Please wait a moment and try again.", variant: "destructive" });
       return;
@@ -317,41 +342,20 @@ const SubscriptionPage = () => {
 
     try {
       const currentUrl = window.location.origin;
-      // PayFast is a ZAR-only merchant. We convert the EUR list price to its
-      // ZAR equivalent at live rates. For plans and priority slots this is
+      // PayFast is a ZAR-only merchant. A list price in another currency is
+      // converted to rand at live rates. For plans and priority slots this is
       // only a hint: payfast-payment prices them itself from the database.
-      const zarAmount = Number(toZar(amount, "EUR").toFixed(2));
-      const { data, error } = await supabase.functions.invoke("payfast-payment", {
-        body: {
-          paymentType,
-          amount: zarAmount,
-          itemName,
-          userId: user.id,
-          memberId: memberData.id,
-          slots: paymentSlots || null,
-          returnUrl: `${currentUrl}/subscription?payment=success&type=${paymentType}`,
-          cancelUrl: `${currentUrl}/subscription?payment=cancelled`,
-        },
+      const zarAmount = Number(toZar(amount, amountCurrency).toFixed(2));
+      await goToPayfast({
+        paymentType,
+        amount: zarAmount,
+        itemName,
+        userId: user.id,
+        memberId: memberData.id,
+        slots: paymentSlots || null,
+        returnUrl: `${currentUrl}/subscription?payment=success&type=${paymentType}`,
+        cancelUrl: `${currentUrl}/subscription?payment=cancelled`,
       });
-
-      if (error) throw error;
-
-      // Create a hidden form and submit to PayFast
-      const form = document.createElement("form");
-      form.method = "POST";
-      form.action = data.paymentUrl;
-      form.target = "_self";
-
-      Object.entries(data.paymentData).forEach(([key, value]) => {
-        const input = document.createElement("input");
-        input.type = "hidden";
-        input.name = key;
-        input.value = value as string;
-        form.appendChild(input);
-      });
-
-      document.body.appendChild(form);
-      form.submit();
     } catch (error: any) {
       console.error("Payment error:", error);
       toast({ title: "Payment error", description: error.message || "Failed to initiate payment.", variant: "destructive" });
@@ -366,6 +370,8 @@ const SubscriptionPage = () => {
   const handleSubscriptionPayment = () => {
     openConfirm({
       planType: "subscription",
+      period: "year",
+      amountCurrency: planCurrency,
       planName: "Plan 1: Traveler",
       lineItems: [
         {
@@ -395,9 +401,11 @@ const SubscriptionPage = () => {
     }
     openConfirm({
       planType: "priority",
+      period: SLOT_BILLING,
+      amountCurrency: planCurrency,
       planName: "Priority Listing",
       lineItems: slots.map((s, i) => ({
-        label: `Priority slot ${i + 1}`,
+        label: `Priority slot ${i + 1} — 1 month`,
         amount: COST_PER_SLOT,
         detail:
           [
@@ -416,11 +424,126 @@ const SubscriptionPage = () => {
     });
   };
 
+  /** Checkout for the monthly Travel Agent plan (package "agent"). */
+  const handleAgentPayment = () => {
+    if (!agentOnSale) return;
+    openConfirm({
+      planType: "agent",
+      period: "month",
+      amountCurrency: agentCurrency,
+      planName: "Travel Agent (monthly)",
+      lineItems: [
+        {
+          label: "Travel Agent plan — 1 month",
+          amount: agentCost,
+          detail: "Organised trips, enquiries, quotes and your own booking links",
+        },
+      ],
+      total: agentCost,
+      onProceed: async () => {
+        setIsProcessingBoth(true);
+        await initiatePayFastPayment("agent", agentCost, "Travel Agent Plan — 1 Month", undefined, agentCurrency);
+        setIsProcessingBoth(false);
+      },
+    });
+  };
+
+  const renderAgentPlan = () => {
+    const plan = getPlan("agent");
+    const notAgent = !!myPortal && myPortal !== "travel_agent";
+    const agentSub = existingSub?.plan === "agent" && existingSub?.expires_at ? new Date(existingSub.expires_at) : null;
+    return (
+      <div className="space-y-6">
+        <div className="bg-card border-2 border-accent/30 rounded-lg p-6">
+          <div className="flex items-center gap-2 mb-1">
+            <Briefcase className="h-5 w-5 text-accent" />
+            <span className="font-display text-lg font-semibold text-foreground">Plan {plan.number}: {plan.name}</span>
+          </div>
+          <p className="text-sm text-muted-foreground font-body mb-4">
+            {plan.forWho}. {plan.summary}
+          </p>
+
+          <div className="text-center p-4 bg-secondary/50 rounded-lg mb-4">
+            <p className="font-display text-3xl font-bold text-foreground">
+              {agentOnSale ? agentPrice(agentCost) : packagesReady ? "Coming soon" : "…"}
+            </p>
+            <p className="text-xs text-muted-foreground font-body">
+              {agentOnSale ? "/month · Pay month by month · No auto-renewal" : "The monthly price will be published here shortly."}
+            </p>
+          </div>
+
+          <ul className="text-xs text-muted-foreground font-body space-y-1.5 mb-4">
+            {plan.features.map((f) => (
+              <li key={f} className="flex items-start gap-2">
+                <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
+                {f}
+              </li>
+            ))}
+          </ul>
+          <p className="text-[11px] text-muted-foreground font-body mb-4">
+            TravelogueX doesn't sell flights, stays or tours and takes no deposits. Your quotes are offers between you
+            and your client, who book and pay as you agree. Need a top spot in search? Add priority slots any time.
+          </p>
+          <p className="text-[11px] text-foreground font-body mb-4 rounded-md border border-border p-2.5">
+            <span className="font-semibold">Free Starter plan:</span> every Travel Agent account keeps its profile in
+            the directory, receives enquiries, and can send 3 quotes a month with up to 3 booking links, without paying.
+          </p>
+
+          {agentSub && agentSub > new Date() && (
+            <p className="text-xs font-body text-foreground bg-accent/10 border border-accent/30 rounded-md p-2.5 mb-4">
+              Your current month runs until {formatDay(agentSub.toISOString())}. Paying now adds the next month after that.
+            </p>
+          )}
+          {notAgent && (
+            <p className="text-xs font-body text-foreground bg-muted rounded-md p-2.5 mb-4">
+              This plan is for Travel Agent accounts. Your account is a different portal, so choose the plan for your portal.
+            </p>
+          )}
+
+          {eftEnabled && agentOnSale && !notAgent && (
+            <p className="text-xs font-body font-semibold uppercase tracking-wider text-muted-foreground text-center mb-2">
+              Choose your payment method
+            </p>
+          )}
+          <Button
+            onClick={handleAgentPayment}
+            disabled={isProcessingBoth || !agentOnSale || notAgent}
+            className="w-full bg-accent text-accent-foreground hover:bg-gold-dark font-body text-sm h-11"
+          >
+            {isProcessingBoth ? (
+              "Processing payment..."
+            ) : (
+              <>
+                <CreditCard className="h-4 w-4 mr-2" />
+                {agentOnSale ? `Pay ${agentPrice(agentCost)} for one month with PayFast` : "Not on sale yet"}
+              </>
+            )}
+          </Button>
+          {eftEnabled && agentOnSale && !notAgent && (
+            <>
+              <Button
+                variant="outline"
+                onClick={() => openEftDialog("agent", agentCost, "Travel Agent Plan — 1 Month", undefined, agentCurrency)}
+                className="w-full font-body text-sm h-11 mt-2 border-accent/30"
+              >
+                <Landmark className="h-4 w-4 mr-2" />
+                Pay {agentPrice(agentCost)} via EFT
+              </Button>
+              <p className="text-[11px] text-accent font-body text-center mt-2">
+                EFT: you'll need to upload proof of payment on the next step.
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   const planPrice = (plan: MembershipPlan) => (plan.id === "business" ? businessCost : bundleCost);
   const planSlots = (plan: MembershipPlan) => (plan.id === "business" ? businessSlots : creatorSlots);
   const setPlanSlots = (plan: MembershipPlan) => (plan.id === "business" ? setBusinessSlots : setCreatorSlots);
   const planCheckoutName = (plan: MembershipPlan, n: number) =>
-    `${plan.name} Plan — ${n} Priority Slot${n > 1 ? "s" : ""}`;
+    `${plan.name} Plan — 1 ${plan.billing === "month" ? "Month" : "Year"}, ${n} Priority Slot${n > 1 ? "s" : ""}`;
 
   const slotDetail = (s: Slot) =>
     [
@@ -451,15 +574,17 @@ const SubscriptionPage = () => {
     const extra = list.slice(plan.includedSlots);
     openConfirm({
       planType: plan.packageType as "bundle" | "business",
+      period: plan.billing,
+      amountCurrency: planCurrency,
       planName: `Plan ${plan.number}: ${plan.name}`,
       lineItems: [
         {
-          label: `${plan.name} plan — 1 year`,
+          label: `${plan.name} plan — 1 ${plan.billing}`,
           amount: price,
           detail: `Includes ${plan.includedSlots} priority slot${plan.includedSlots > 1 ? "s" : ""}`,
         },
         ...extra.map((s, i) => ({
-          label: `Extra priority slot ${plan.includedSlots + i + 1}`,
+          label: `Extra priority slot ${plan.includedSlots + i + 1} — 1 ${SLOT_BILLING}`,
           amount: COST_PER_SLOT,
           detail: slotDetail(s),
         })),
@@ -537,7 +662,8 @@ const SubscriptionPage = () => {
           <div className="text-center p-4 bg-secondary/50 rounded-lg mb-4">
             <p className="font-display text-3xl font-bold text-foreground">{eur(price)}</p>
             <p className="text-xs text-muted-foreground font-body">
-              /year · includes {plan.includedSlots} priority slot{plan.includedSlots > 1 ? "s" : ""} · No auto-renewal
+              {perPeriod(plan)} · includes {plan.includedSlots} priority slot{plan.includedSlots > 1 ? "s" : ""} ·{" "}
+              {plan.billing === "month" ? "Pay month by month" : "One payment a year"} · No auto-renewal
             </p>
           </div>
 
@@ -571,7 +697,7 @@ const SubscriptionPage = () => {
                   <h2 className="font-display text-base font-semibold text-foreground">
                     Slot {slotIndex + 1}
                     <span className="text-sm font-normal text-muted-foreground ml-2">
-                      — {included ? "included" : `+${eur(COST_PER_SLOT)}/year`}
+                      — {included ? "included" : `+${eur(COST_PER_SLOT)}/month`}
                     </span>
                   </h2>
                   {!included && (
@@ -628,7 +754,7 @@ const SubscriptionPage = () => {
             className="font-body text-sm"
           >
             <Plus className="h-3.5 w-3.5 mr-1.5" />
-            Add an extra slot (+{eur(COST_PER_SLOT)}/year)
+            Add an extra slot (+{eur(COST_PER_SLOT)}/month)
           </Button>
         </div>
 
@@ -653,7 +779,7 @@ const SubscriptionPage = () => {
               <span className="text-sm font-body font-medium text-foreground">Total</span>
               <p className="font-display text-xl font-bold text-foreground">
                 {eur(total)}
-                <span className="text-sm font-normal text-muted-foreground">/year</span>
+                <span className="text-sm font-normal text-muted-foreground">{perPeriod(plan)}</span>
               </p>
             </div>
           </div>
@@ -717,9 +843,9 @@ const SubscriptionPage = () => {
               Choose the plan that fits your portal
             </h1>
             <p className="text-sm text-muted-foreground font-body max-w-md mx-auto">
-              Plan 1 for travellers, Plan 2 for travel bloggers and new travel agents, Plan 3 for tourism companies
-              and agencies who want our help with marketing. New members get 7 days free; after that, one yearly
-              payment, no auto-renewal.
+              Plan 1 for travellers, Plan 2 for travel bloggers, Plan 3 for tourism companies and agencies who want our
+              help with marketing, and Plan 4 for travel agents, paid monthly. New members get 7 days free. No plan
+              renews by itself.
             </p>
           </div>
 
@@ -734,7 +860,7 @@ const SubscriptionPage = () => {
                 <ArrowLeft className="h-3.5 w-3.5" /> Back to the plans
               </button>
             ) : (
-              <TabsList className="grid w-full grid-cols-3 mb-2 h-auto">
+              <TabsList className="grid w-full grid-cols-4 mb-2 h-auto">
                 {MEMBERSHIP_PLANS.map((plan) => {
                   const Icon = plan.icon;
                   return (
@@ -858,14 +984,14 @@ const SubscriptionPage = () => {
                     Priority Listing Active
                   </h2>
                   <p className="text-sm text-muted-foreground font-body mb-6">
-                    Your trips are now prioritised in search results for the selected criteria. Valid for one year.
+                    Your trips are now prioritised in search results for the selected criteria. Valid for one month.
                   </p>
 
                   <div className="space-y-4 text-left mb-6">
                     {slots.map((slot, i) => (
                       <div key={i} className="bg-card border border-border rounded-lg p-5">
                         <h3 className="font-display text-sm font-semibold text-foreground mb-2">
-                          Slot {i + 1} — {eur(COST_PER_SLOT)}/year
+                          Slot {i + 1} — {eur(COST_PER_SLOT)}/month
                         </h3>
                         {slot.countries.length > 0 && (
                           <div className="mb-2">
@@ -894,7 +1020,7 @@ const SubscriptionPage = () => {
                   </div>
 
                   <p className="text-sm text-muted-foreground font-body">
-                    Total paid: <span className="font-semibold text-foreground">{eur(priorityCost)}</span> · {slots.length} slot{slots.length > 1 ? "s" : ""} × {eur(COST_PER_SLOT)} · Valid for 1 year
+                    Total paid: <span className="font-semibold text-foreground">{eur(priorityCost)}</span> · {slots.length} slot{slots.length > 1 ? "s" : ""} × {eur(COST_PER_SLOT)} · Valid for 1 month
                   </p>
                 </div>
               ) : (
@@ -908,7 +1034,7 @@ const SubscriptionPage = () => {
 
                     <div className="text-center p-4 bg-secondary/50 rounded-lg mb-4">
                       <p className="font-display text-3xl font-bold text-foreground">{eur(COST_PER_SLOT)}</p>
-                      <p className="text-xs text-muted-foreground font-body">/slot/year · One-time annual payment · No auto-renewal</p>
+                      <p className="text-xs text-muted-foreground font-body">/slot/month · Pay month by month · No auto-renewal</p>
                     </div>
 
                     <ul className="text-xs text-muted-foreground font-body space-y-1.5">
@@ -938,7 +1064,7 @@ const SubscriptionPage = () => {
                         <div className="flex items-center justify-between mb-4">
                           <h2 className="font-display text-base font-semibold text-foreground">
                             Slot {slotIndex + 1}
-                            <span className="text-sm font-normal text-muted-foreground ml-2">— {eur(COST_PER_SLOT)}/year</span>
+                            <span className="text-sm font-normal text-muted-foreground ml-2">— {eur(COST_PER_SLOT)}/month</span>
                           </h2>
                           {slots.length > 1 && (
                             <Button
@@ -996,7 +1122,7 @@ const SubscriptionPage = () => {
                       className="font-body text-sm"
                     >
                       <Plus className="h-3.5 w-3.5 mr-1.5" />
-                      Add Another Slot (+{eur(COST_PER_SLOT)}/year)
+                      Add Another Slot (+{eur(COST_PER_SLOT)}/month)
                     </Button>
                     <p className="text-[10px] text-muted-foreground font-body mt-2">
                       Each additional slot grants 2 more countries and 2 more classifications.
@@ -1014,7 +1140,7 @@ const SubscriptionPage = () => {
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-body font-medium text-foreground">Total</span>
                         <p className="font-display text-xl font-bold text-foreground">
-                          {eur(priorityCost)}<span className="text-sm font-normal text-muted-foreground">/year</span>
+                          {eur(priorityCost)}<span className="text-sm font-normal text-muted-foreground">/month</span>
                         </p>
                       </div>
                     </div>
@@ -1058,6 +1184,8 @@ const SubscriptionPage = () => {
             {/* ─── BOTH TAB ─── */}
             <TabsContent value="both">{renderPlanWithSlots(getPlan("creator"))}</TabsContent>
 
+            <TabsContent value="agent">{renderAgentPlan()}</TabsContent>
+
             <TabsContent value="business">{renderPlanWithSlots(getPlan("business"))}</TabsContent>
           </Tabs>
 
@@ -1072,21 +1200,25 @@ const SubscriptionPage = () => {
                 <h2 className="font-display text-lg font-semibold text-foreground">What does a plan unlock?</h2>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed font-body mb-4">
-                Every plan is a yearly membership that unlocks full access to TravelogueX's content and communication features. Plan 1: Traveler is the simplest; Plans 2 and 3 add priority listing slots and tools for creators, agents and tourism companies.
+                Every plan unlocks full access to TravelogueX's content and communication features. Plan 1: Traveler is paid once a year; Plans 2 to 4 (Creator, Business and Travel Agent) are paid month by month. Plan 1: Traveler is the simplest; Plans 2 and 3 add priority listing slots and tools for creators and tourism companies, and Plan 4 adds the travel agent tools.
               </p>
               <h3 className="font-body text-sm font-semibold text-foreground mb-2">What You Get</h3>
               <ul className="space-y-2 text-sm text-muted-foreground font-body mb-4">
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span><strong className="text-foreground">Full member profiles</strong> — Access complete profiles including contact details, travel history, and consultancy information.</span>
+                  <span><strong className="text-foreground">Full member profiles</strong> — See members' contact details, so you can reach trip authors and advisers outside TravelogueX too.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span><strong className="text-foreground">Detailed itineraries</strong> — View complete day-by-day breakdowns, accommodations, costs, and logistics for every documented trip.</span>
+                  <span><strong className="text-foreground">Detailed itineraries</strong> — Open the full day-by-day plan of every shared trip: where to stay, what to do and how to get around.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span><strong className="text-foreground">Travel maps</strong> — Explore interactive maps showing routes and destinations for each trip.</span>
+                  <span><strong className="text-foreground">Unlimited AI trip plans</strong> — Build as many full plans as you like with the AI Trip Builder. Without a plan you get 2.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-semibold text-foreground min-w-[6px]">•</span>
+                  <span><strong className="text-foreground">Travel groups</strong> — Create and post in community travel groups.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
@@ -1098,6 +1230,14 @@ const SubscriptionPage = () => {
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
                   <span>Plan 1 costs <strong className="text-foreground">{eur(SUBSCRIPTION_COST)}/year</strong> — a single annual payment with <strong className="text-foreground">no auto-renewal</strong>.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-semibold text-foreground min-w-[6px]">•</span>
+                  <span>Plan 2: Creator costs <strong className="text-foreground">{eur(bundleCost)}/month</strong> and Plan 3: Business <strong className="text-foreground">{eur(businessCost)}/month</strong>, paid one month at a time with <strong className="text-foreground">no auto-renewal</strong>.</span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-semibold text-foreground min-w-[6px]">•</span>
+                  <span>Plan 4: Travel Agent costs <strong className="text-foreground">{agentOnSale ? `${agentPrice(agentCost)}/month` : "…"}</strong>, paid one month at a time with <strong className="text-foreground">no auto-renewal</strong>. Travel Agents who don't pay keep the free Starter plan.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
@@ -1124,7 +1264,7 @@ const SubscriptionPage = () => {
               <ol className="space-y-2 text-sm text-muted-foreground font-body mb-4 list-none">
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[24px]">1.</span>
-                  <span>Purchase one or more <strong className="text-foreground">Priority Slots</strong> at <strong className="text-foreground">{eur(COST_PER_SLOT)}/year each</strong>.</span>
+                  <span>Purchase one or more <strong className="text-foreground">Priority Slots</strong> at <strong className="text-foreground">{eur(COST_PER_SLOT)}/month each</strong>.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[24px]">2.</span>
@@ -1167,7 +1307,7 @@ const SubscriptionPage = () => {
               <ul className="space-y-2 text-sm text-muted-foreground font-body">
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span><strong className="text-foreground">Flat-rate pricing</strong> — {eur(COST_PER_SLOT)}/year per slot. No auction, no pay-per-click, no variable pricing.</span>
+                  <span><strong className="text-foreground">Flat-rate pricing</strong> — {eur(COST_PER_SLOT)}/month per slot. No auction, no pay-per-click, no variable pricing.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
@@ -1179,11 +1319,11 @@ const SubscriptionPage = () => {
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span><strong className="text-foreground">No auto-renewal</strong> — slots expire after 12 months. You'll be notified before expiration.</span>
+                  <span><strong className="text-foreground">No auto-renewal</strong> — each slot runs for one month. Pay again to keep it.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
-                  <span>Completely <strong className="text-foreground">independent</strong> from subscription — you can boost your trips without being a subscriber.</span>
+                  <span><strong className="text-foreground">With or without a plan</strong>: anyone can buy slots. Plan 2: Creator includes 1 slot and Plan 3: Business includes 3.</span>
                 </li>
                 <li className="flex gap-2">
                   <span className="font-semibold text-foreground min-w-[6px]">•</span>
@@ -1303,6 +1443,8 @@ const SubscriptionPage = () => {
             if (!open) setPendingConfirm(null);
           }}
           planType={pendingConfirm.planType}
+          period={pendingConfirm.period ?? "year"}
+          amountCurrency={pendingConfirm.amountCurrency ?? planCurrency}
           planName={pendingConfirm.planName}
           lineItems={pendingConfirm.lineItems}
           total={pendingConfirm.total}

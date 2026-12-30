@@ -2,7 +2,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
-import { TRIP_COLUMNS, TRIP_WITH_AUTHOR } from "@/lib/dbColumns";
+import { withTripCostCurrency, isMissingCostCurrency, TRIP_COLUMNS, TRIP_COLUMNS_WITH_CURRENCY } from "@/lib/dbColumns";
+import { normaliseCostCurrency } from "@/lib/tripCost";
 
 export interface DbTrip {
   id: string;
@@ -17,6 +18,8 @@ export interface DbTrip {
   end_date: string | null;
   total_days: number;
   total_cost: number;
+  /** Currency total_cost was entered in (ISO 4217). Missing on older databases: treat as USD. */
+  cost_currency?: string | null;
   difficulty: number;
   transport: string[];
   /** Not readable directly: load it with useTripItinerary(). */
@@ -37,11 +40,13 @@ export function useMyTrips() {
     queryKey: ["my-trips", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("trips")
-        .select(TRIP_WITH_AUTHOR)
-        .eq("user_id", user!.id)
-        .order("created_at", { ascending: false });
+      const { data, error } = await withTripCostCurrency((c) =>
+        supabase
+          .from("trips")
+          .select(c.withAuthor)
+          .eq("user_id", user!.id)
+          .order("created_at", { ascending: false }),
+      );
       if (error) throw error;
       return data as unknown as DbTrip[];
     },
@@ -52,13 +57,15 @@ export function usePublicTrips() {
   return useQuery({
     queryKey: ["public-trips"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("trips")
-        .select(TRIP_WITH_AUTHOR)
-        .eq("is_public", true)
-        .eq("status", "published")
-        .order("created_at", { ascending: false })
-        .limit(50);
+      const { data, error } = await withTripCostCurrency((c) =>
+        supabase
+          .from("trips")
+          .select(c.withAuthor)
+          .eq("is_public", true)
+          .eq("status", "published")
+          .order("created_at", { ascending: false })
+          .limit(50),
+      );
       if (error) throw error;
       return data as unknown as DbTrip[];
     },
@@ -80,6 +87,7 @@ export function useCreateTrip() {
       end_date?: string;
       total_days: number;
       total_cost: number;
+      cost_currency?: string;
       difficulty: number;
       transport: string[];
       itinerary: any;
@@ -87,11 +95,21 @@ export function useCreateTrip() {
       is_organised?: boolean;
       organised_info?: string | null;
     }) => {
-      const { data, error } = await supabase
+      const row = { ...trip, cost_currency: normaliseCostCurrency(trip.cost_currency) };
+      let { data, error }: { data: any; error: any } = await supabase
         .from("trips")
-        .insert(trip)
-        .select(TRIP_COLUMNS)
+        .insert(row)
+        .select(TRIP_COLUMNS_WITH_CURRENCY)
         .single();
+      if (isMissingCostCurrency(error)) {
+        // Database without the cost_currency column yet: only USD costs can be
+        // saved without changing what the cost means.
+        if (row.cost_currency !== "USD") {
+          throw new Error("Trip costs in other currencies need the latest site update. Choose USD for now, or try again later.");
+        }
+        const { cost_currency: _omit, ...legacy } = row;
+        ({ data, error } = await supabase.from("trips").insert(legacy).select(TRIP_COLUMNS).single());
+      }
       if (error) throw error;
       return data as unknown as DbTrip;
     },
@@ -126,11 +144,13 @@ export function useTripById(id: string | undefined) {
     queryKey: ["trip", id],
     enabled: !!id,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("trips")
-        .select(TRIP_WITH_AUTHOR)
-        .eq("id", id!)
-        .single();
+      const { data, error } = await withTripCostCurrency((c) =>
+        supabase
+          .from("trips")
+          .select(c.withAuthor)
+          .eq("id", id!)
+          .single(),
+      );
       if (error) throw error;
       return data as unknown as DbTrip;
     },

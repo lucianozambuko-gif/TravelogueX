@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { useTrialStatus } from "@/hooks/usePlan";
 import { getPlan } from "@/lib/plans";
 
-const PLAN_TAB = { premium: "subscription", bundle: "both", business: "business" } as const;
-const PLAN_ID = { premium: "traveler", bundle: "creator", business: "business" } as const;
+const PLAN_TAB = { premium: "subscription", bundle: "both", agent: "agent", business: "business" } as const;
+const PLAN_ID = { premium: "traveler", bundle: "creator", agent: "agent", business: "business" } as const;
 
 /**
  * Shown on the dashboard during a member's free week, when they have every feature of their

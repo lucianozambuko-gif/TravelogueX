@@ -9,7 +9,7 @@ import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { getProfileCategoryLabel } from "@/lib/profileCategories";
 import { formatDay } from "@/lib/formatDay";
-import { categoryLabel, formatListingPrice, statusInfo } from "@/lib/companyListings";
+import { categoryLabel, dietaryLabel, formatListingPrice, statusInfo } from "@/lib/companyListings";
 import AdminCompanyPagesSection from "@/components/admin/AdminCompanyPagesSection";
 
 interface AdminListing {
@@ -46,6 +46,8 @@ interface AdminListing {
   photos: string[] | null;
   offer_text: string | null;
   offer_ends: string | null;
+  cuisine: string | null;
+  dietary: string[] | null;
 }
 
 type Filter = "pending" | "changes_requested" | "published" | "archived";
@@ -99,8 +101,8 @@ const AdminListingsSection = () => {
   return (
     <div className="space-y-4 font-body">
       <p className="text-sm text-muted-foreground">
-        Tourism companies add listings from their dashboard. Nothing shows in the community tourism directory until you
-        approve it here, and any edit comes back here too. Check that the project is real and the photo is theirs to use.
+        Members of every portal add listings from their dashboard. Nothing shows in the community tourism directory or on the
+        food tourism pages until you approve it here, and any edit comes back here too. Check that the project is real and the photo is theirs to use.
       </p>
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
@@ -150,6 +152,11 @@ const AdminListingsSection = () => {
                       .join(" · ")}
                   </p>
                 )}
+                {(r.cuisine || (r.dietary ?? []).length > 0) && (
+                  <p className="text-xs text-muted-foreground">
+                    Food: {[r.cuisine, ...(r.dietary ?? []).map(dietaryLabel)].filter(Boolean).join(", ")}
+                  </p>
+                )}
                 {(r.inclusions ?? []).length > 0 && (
                   <p className="text-xs text-muted-foreground">Included: {(r.inclusions ?? []).join(", ")}</p>
                 )}
@@ -191,7 +198,7 @@ const AdminListingsSection = () => {
                   >
                     <option value="free">Community (free)</option>
                     <option value="featured">Featured</option>
-                    <option value="premium">Premium</option>
+                    <option value="premium">Top pick</option>
                   </select>
                   <Button
                     size="sm"

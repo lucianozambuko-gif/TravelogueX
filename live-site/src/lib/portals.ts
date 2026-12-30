@@ -4,7 +4,7 @@ import type { ProfileCategory } from "@/lib/profileCategories";
 
 /**
  * The four TravelogueX portals. A member's portal is their profile category
- * (members.profile_category), chosen at sign-up and changeable in the dashboard.
+ * (members.profile_category), chosen at sign-up and fixed from then on.
  */
 export interface Portal {
   id: ProfileCategory;
@@ -29,11 +29,13 @@ export const PORTALS: Portal[] = [
     gets: [
       "Document every trip: route, costs, photos and places",
       "Plan new trips with the AI Trip Builder",
+      "Post Travel Stories, videos and live streams about places you know",
       "Ask questions and join community travel groups",
       "Find authentic, community-based experiences",
+      "List stays, tours and offers in the community tourism directory, free",
     ],
     earns: [
-      "Offer paid consultancy sessions to travellers heading where you've been (or where you live)",
+      "Offer advice to travellers heading where you've been (or where you live); they pay you directly",
       "Climb the leaderboard and build a trusted Shield Score",
     ],
     cta: "Join as a Traveler",
@@ -49,13 +51,15 @@ export const PORTALS: Portal[] = [
     gets: [
       "Creator Studio: profile photo, your social platforms and follower counts on your public profile",
       "Your own referral code and ready-made booking links (flights, transfers, tours, tickets, eSIMs)",
+      "Post Travel Stories, videos and live streams under your own name, linked to your profile",
       "Host community group chats for your followers",
       "Live stats: clicks, members you've brought in, earnings",
+      "List stays, tours and offers in the community tourism directory, free",
     ],
     earns: [
-      "30% to 60% of the commission TravelogueX earns from bookings through your links",
-      "The same share of Premium memberships and priority listings bought by members you bring in (first 12 months)",
-      "A bigger share as your verified following grows, as long as the income you bring in keeps pace",
+      "80% of the commission TravelogueX earns from bookings through your links; we keep 20%",
+      "30% to 60% of TravelogueX plans and priority listings bought by members you bring in (first 12 months)",
+      "A bigger share of plans and listings as your verified following grows, as long as the income you bring in keeps pace",
     ],
     cta: "Join as a Travel Blogger",
     icon: Megaphone,
@@ -71,12 +75,17 @@ export const PORTALS: Portal[] = [
       "Showcase organised trips to travellers searching your countries",
       "Priority listing to appear at the top of search results",
       "Direct enquiries and private messaging with travellers",
-      "Send quotes and take deposits on TravelogueX, so your deals stay in one place",
+      "Send written quotes; you and your client arrange booking and payment directly",
+      "Post Travel Stories, videos and live streams about the places you sell",
+      "Advertise your agency on the home page, trip pages and stories",
+      "Use your own affiliate booking links on your profile and quotes",
+      "List stays, tours and offers in the community tourism directory, free",
+      "Start free on Starter (3 quotes a month, 3 booking links), or go unlimited on the monthly Travel Agent plan",
     ],
     earns: [
-      "Paid consultancy sessions, paid out to your wallet",
-      "Trip deposits, paid by travellers through TravelogueX into your wallet",
-      "New clients from trip enquiries",
+      "New clients from trip enquiries, with no commission taken on your own deals",
+      "Commission from your own affiliate partners when travellers book through your links",
+      "Advice requests from travellers, who pay you directly",
     ],
     cta: "Join as a Travel Agent",
     icon: Briefcase,
@@ -92,6 +101,8 @@ export const PORTALS: Portal[] = [
       "A company page with your stays, tours and photos",
       "Priced stays, tours and offers, with the dates you're already full",
       "Enquiries with travellers' dates and group size, answered in Messages",
+      "Post Travel Stories, videos and live streams about your region",
+      "Advertise on the home page, Community-Based Tourism and stories",
       "Priority listing in your countries and specialisations",
     ],
     earns: [

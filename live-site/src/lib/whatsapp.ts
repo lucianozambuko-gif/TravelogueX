@@ -235,10 +235,16 @@ export function parseE164(stored?: string | null): { iso2: string; local: string
   return { iso2: detectIso2(), local: digits };
 }
 
+/** The wa.me address for a number, or "" when there's no number. */
+export function whatsAppUrl(e164: string, message?: string): string {
+  const num = digitsOnly(e164);
+  if (!num) return "";
+  return `https://wa.me/${num}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
+}
+
 /** Open a wa.me chat in a new tab. */
 export function openWhatsApp(e164: string, message?: string) {
-  const num = digitsOnly(e164);
-  if (!num) return;
-  const url = `https://wa.me/${num}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
+  const url = whatsAppUrl(e164, message);
+  if (!url) return;
   window.open(url, "_blank", "noopener,noreferrer");
 }

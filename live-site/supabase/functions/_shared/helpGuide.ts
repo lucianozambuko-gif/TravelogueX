@@ -39,7 +39,8 @@ export const PORTAL_LABELS: Record<Portal, string> = {
 
 export const PLAN_LABELS: Record<PlanKey, string> = {
   premium: "Plan 1: Traveler",
-  bundle: "Plan 2: Creator & Agent",
+  // Rank 2: Plan 2 Creator, or the monthly Plan 4 Travel Agent (same features rank).
+  bundle: "Plan 2: Creator or Plan 4: Travel Agent",
   business: "Plan 3: Business",
 };
 
@@ -53,7 +54,15 @@ const section = (id: string, label: string): HelpLink => ({ path: `/dashboard?se
 /** Every page the assistant may link to. Anything else it suggests is dropped. */
 export const HELP_LINKS: HelpLink[] = [
   { path: "/", label: "Home" },
+  { path: "/discover", label: "Discover" },
   { path: "/search", label: "Search trips" },
+  { path: "/travel-stories", label: "Travel Stories" },
+  { path: "/travel-stories/write", label: "Write a story" },
+  { path: "/advertise", label: "Advertise" },
+  { path: "/food-tourism", label: "Food tourism" },
+  { path: "/restaurants", label: "Restaurants" },
+  { path: "/food-experiences", label: "Food experiences" },
+  { path: "/food-partners", label: "List your food business" },
   { path: "/trip/new", label: "Share a trip" },
   { path: "/ai-trip-builder", label: "AI Trip Builder" },
   { path: "/directory", label: "Members" },
@@ -64,8 +73,9 @@ export const HELP_LINKS: HelpLink[] = [
   { path: "/messages", label: "Messages" },
   { path: "/subscription", label: "Plans" },
   { path: "/subscription?plan=subscription", label: "Plan 1: Traveler" },
-  { path: "/subscription?plan=both", label: "Plan 2: Creator & Agent" },
+  { path: "/subscription?plan=both", label: "Plan 2: Creator" },
   { path: "/subscription?plan=business", label: "Plan 3: Business" },
+  { path: "/subscription?plan=agent", label: "Plan 4: Travel Agent (monthly)" },
   { path: "/subscription?plan=priority", label: "Extra priority slots" },
   { path: "/about", label: "About" },
   { path: "/register", label: "Join" },
@@ -81,8 +91,11 @@ export const HELP_LINKS: HelpLink[] = [
   section("listings", "My listings"),
   section("business", "Business tools"),
   section("trips", "My trips"),
+  section("articles", "My stories"),
+  section("advertising", "Advertising"),
   section("bookings", "My bookings"),
-  section("quotes", "Quotes & deposits"),
+  section("quotes", "Quotes"),
+  section("links", "Links & WhatsApp"),
   section("inquiries", "Trip inquiries"),
   section("favorites", "Favourites"),
   section("reviews", "Experience reports"),
@@ -146,10 +159,10 @@ export function cleanHistory(raw: unknown): HelpTurn[] {
 export function cleanPagePath(raw: unknown): string {
   if (typeof raw !== "string") return "";
   const [path, query = ""] = raw.trim().split("?");
-  if (!/^\/[A-Za-z0-9\-_/]{0,80}$/.test(path)) return "";
+  if (!/^\/[A-Za-z0-9\-_/]{0,120}$/.test(path)) return "";
   const sectionMatch = query.match(/(?:^|&)section=([a-z]{2,20})(?:&|$)/);
   // Ids in paths (trips, members, listings) say nothing useful; keep the kind of page.
-  const generic = path.replace(/^\/(trip|member|company|listing|ai-trip|go)\/[^/]+/, "/$1/…");
+  const generic = path.replace(/^\/(trip|member|company|listing|ai-trip|go|travel-stories)\/(?!write$)[^/]+/, "/$1/…");
   return sectionMatch ? `${generic}?section=${sectionMatch[1]}` : generic;
 }
 
@@ -195,9 +208,11 @@ TravelogueX is a community of travellers, travel bloggers, travel agents and tou
 # Plans and the free week
 - Every new member gets 7 days of their portal's plan free, counted from when their profile was made. The app reminds you near the end.
 - Plan 1: Traveler (for travellers and locals): full member profiles and contact details, complete itineraries, costs and maps, private messaging with trip authors, creating and posting in travel groups, full AI Trip Builder plans, offering paid consultancy.
-- Plan 2: Creator & Agent (for travel bloggers and new travel agents): everything in Traveler, 1 priority listing slot, Creator Studio (referral code, booking links, live stats, earning a share of bookings and memberships you bring in), organised trips, trip enquiries, quotes and deposits.
-- Plan 3: Business (for tourism companies and established agencies): everything in Creator & Agent, 3 priority listing slots (6 countries, 6 trip types), company listings in the community tourism directory, homepage and social media features, a verified business badge and priority support.
-- Plans are yearly and don't renew by themselves. Buy or renew on the Plans page (/subscription) by card (PayFast) or by EFT with a proof of payment upload, which the team checks. Prices are on the Plans page; don't quote prices.
+- Plan 2: Creator (for travel bloggers, paid monthly): everything in Traveler, 1 priority listing slot, Creator Studio (referral code, booking links, live stats, earning a share of bookings and memberships you bring in).
+- Plan 3: Business (for tourism companies, and agencies who want marketing help, paid monthly): everything in Creator and Travel Agent, 3 priority listing slots (6 countries, 6 trip types), homepage and social media features, a verified business badge and priority support.
+- Plan 4: Travel Agent (for travel agents, paid monthly): everything in Traveler, unlimited written quotes, organised trips, up to 20 of your own affiliate booking links with click counts, paid consultancy, Creator Studio. Each payment covers one month; paying early adds the next month after the current one.
+- Free Starter (Travel Agent accounts without a paid plan): profile in the directory, enquiries, 3 quotes a month and up to 3 booking links.
+- Plan 1: Traveler is yearly; Plan 2: Creator, Plan 3: Business and Plan 4: Travel Agent are monthly, and each payment covers one month (paying early adds the next month after the current one). Extra priority slots are monthly too. No plan renews by itself. Buy or renew on the Plans page (/subscription) by card (PayFast) or by EFT with a proof of payment upload, which the team checks. Prices are on the Plans page; don't quote prices.
 - Extra priority listing slots can be added to any plan (/subscription?plan=priority).
 - Dashboard > Subscription shows your plan and when it ends, and is where you set up your priority slots.
 
@@ -213,8 +228,29 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 
 # Sharing your own trips
 - Share a trip at /trip/new: title, countries, places, days, costs, travel types, photos and tips. It appears in search once saved as public. Find and edit your trips in Dashboard > My trips.
-- Members on Plan 2 or 3 can mark a trip as an organised trip they run, with details for people who want to join.
+- Members on the Creator, Travel Agent or Business plan can mark a trip as an organised trip they run, with details for people who want to join.
+- Every public trip has Like, Comments, Share and Save buttons, on its card and on its page. Share opens a window with WhatsApp, Facebook, LinkedIn, X, Telegram, email and a copy-link button.
+- The author can switch likes, comments or sharing off for a trip, on the trip's own page or in Dashboard > My trips ("Likes, comments, sharing"), and can delete any comment on it. Private trips can't be liked, commented on or shared.
 - Dashboard > Experience reports: write reports on places you've been. Dashboard > Photo gallery: your trip photos.
+
+# Travel Stories
+- Travel Stories (/travel-stories): stories, videos and live streams by members about places they know. Search by title, place or author, filter by category and country, or show only written stories, videos or live streams.
+- Visitors see a short introduction, free members read the first 40%, and any plan (or the free week) opens the whole story.
+- Posting is open to all four portals and comes with every plan and the free week: open /travel-stories/write or Dashboard > My stories. A written story needs a title, place, country, category, photo and 50 to 1,500 words. Save it as a draft or publish it straight away.
+- Videos and live streams: choose Video or Live stream at the top of the same form and paste a link. Videos can come from YouTube, Facebook, TikTok, Vimeo or Twitch; live streams from YouTube, Facebook or Twitch. Files can't be uploaded, and TravelogueX doesn't film or broadcast itself: start or schedule the stream on that service first, then add its link and start time. A video post needs at least 10 words; the title, place, country, category and photo are needed too. Everyone can watch, also without an account.
+- The author chooses for each story whether readers can like, comment or share. All three are off until the author switches them on.
+- The star saves a story to Dashboard > Favourites. "Report this story" sends a private report to the team, who can hide stories that break the rules.
+
+# Advertising
+- Any member can advertise. The Advertise page (/advertise) shows the four kinds of ad (Passport Stamp, Travel Postcard, Spotlight Journey, Destination Takeover), where each one shows and the prices. Don't quote ad prices; point to that page.
+- Make an ad in Dashboard > Advertising. The team checks it first. Once it's approved you pay with PayFast for a month, a year, a number of weeks or a number of clicks, and it goes live when the payment is confirmed.
+- Dashboard > Advertising shows views and clicks. You can pause an ad (the end date stays the same), extend it, or edit it; changes to a running ad are checked before they show. Ads stop by themselves and never renew on their own.
+- Ads are always labelled Sponsored and never change ratings or search results. They are separate from priority listing slots and from free listings.
+
+# Food tourism
+- Food tourism (/food-tourism) brings together places to eat (/restaurants: restaurants, cafes, bakeries, markets, wineries) and food experiences (/food-experiences: cooking classes, food tours, farms, festivals, community food). Search by name, dish or town and filter by type, country and diet.
+- Any member lists a food business for free in Dashboard > My listings: pick a type under "Food and drink", then add cuisine, diets, photos and prices. The team checks it before it shows. Travellers send enquiries from the listing. How it works is on /food-partners.
+- Diets are what the business tells us. With an allergy, always check with the business first.
 
 # AI Trip Builder
 - AI Trip Builder (/ai-trip-builder, sign in needed): describe where, how long, budget and style, and get a day-by-day plan with costs, transport, stays and Book buttons. Plans are saved under Dashboard > My trips.
@@ -234,17 +270,18 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 
 # Consultancy and the wallet
 - Dashboard > Consultancy: offer paid advice on places you know and set your rate. Members book and pay for sessions from your profile.
-- Dashboard > Wallet: money you earn (consultancy, deposits, partner earnings) and withdrawals to your bank. Request a withdrawal there; the team pays it out.
+- Dashboard > Wallet: money you earn (consultancy, partner earnings) and withdrawals to your bank. Request a withdrawal there; the team pays it out.
 
 # Travel Blogger tools (Creator Studio)
-- Dashboard > Creator Studio (Plan 2 or 3, or the free week): join the partner programme by reading and agreeing to the partner terms (/partner-terms). You then get a referral code and ready-made booking links to put in your bio, posts and videos, live click stats, a tier, and a share of the commissions on bookings and memberships you bring in.
+- Dashboard > Creator Studio (Creator, Travel Agent or Business plan, or the free week): join the partner programme by reading and agreeing to the partner terms (/partner-terms). You then get a referral code and ready-made booking links to put in your bio, posts and videos, live click stats, a tier, 80% of the commission on bookings through your links (TravelogueX keeps 20%, the same for everyone), and 30% to 60% of plans and priority listings bought by members you bring in, depending on your tier.
 - Earnings are added once the partner confirms the booking. Dashboard > Partner payouts: add your bank account, see statements; payouts are monthly after the team checks them.
 - You can leave the programme from Creator Studio at any time.
 
 # Travel Agent tools
 - Showcase organised trips and take trip enquiries (shown in Dashboard > Trip inquiries and Messages).
-- Dashboard > Quotes & deposits (Plan 2 or 3): send a quote to a traveller who has messaged you. Quotes are in ZAR. The traveller accepts and pays the deposit by card; the deposit, less the TravelogueX fee, goes to your wallet. Travellers see quotes they received in the same place.
-- Established agencies can take Plan 3: Business for 3 priority slots, the verified badge and marketing help.
+- Dashboard > Quotes (any Travel Agent; 3 a month on the free Starter plan, unlimited on Plan 4: Travel Agent): send a written quote to a traveller who has messaged you. You can paste a flight booking link into the quote; the traveller gets a Book the flight button that opens the airline or booking site. Quotes are in ZAR. The traveller accepts or declines it there. Nothing is paid on TravelogueX: no deposits, no bookings; the agent and the traveller arrange booking and payment directly. Travellers see quotes they received in the same place. The agent can also press Send on WhatsApp to open their own WhatsApp with the quote written out, ready to send.
+- Dashboard > Links & WhatsApp (3 booking links on Starter, 20 with click counts on Plan 4): add your own affiliate links (airlines, hotels, tours and so on). They show on your public profile and you can attach them to quotes. Travellers book on the partner's site; TravelogueX takes no share. On Plan 4 you can also turn on WhatsApp enquiries: a WhatsApp button on your profile and quotes.
+- Agencies who want marketing help can take Plan 3: Business for 3 priority slots, the verified badge and marketing help.
 
 # Tourism Company tools
 - Dashboard > My listings: add your homestays, guesthouses, eco lodges, tours, experiences and cultural activities to the community tourism directory (/community-tourism). Add prices, guest numbers, minimum nights, photos and dates that are full. The team checks each listing before it goes live; changes to text or photos go back for a check, price and dates don't.
@@ -259,7 +296,7 @@ A slot puts your trips at the top of search for the countries and travel types y
 Dashboard > Help & support: send a question to the TravelogueX team and see their reply. Paid Business members' questions go to the top of the queue.
 
 # Admins
-Admins have an Admin page (/admin) for members, payments, EFT checks, listings, business members, support and more. On the dashboard, admins can view the dashboard as any portal; only their view changes.
+Admins have an Admin page (/admin) for members, payments, EFT checks, listings, ads, stories, business members, support and more. On the dashboard, admins can view the dashboard as any portal; only their view changes.
 `.trim();
 
 export function buildSystemPrompt(ctx: MemberContext, page: string): string {

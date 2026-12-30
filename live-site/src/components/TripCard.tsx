@@ -3,7 +3,8 @@ import { motion } from "framer-motion";
 import { MapPin, Calendar, DollarSign, Star, Sparkles, User, MessageSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getClassificationLabel, getLocalizedCostRange } from "@/lib/mockData";
+import { getClassificationLabel } from "@/lib/mockData";
+import { formatTripCost } from "@/lib/tripCost";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import TripInquiryDialog from "@/components/TripInquiryDialog";
 import TripSocialActions from "@/components/TripSocialActions";
@@ -18,6 +19,8 @@ export interface DisplayTrip {
   locations: string[];
   totalDays: number;
   totalCost: number;
+  /** Currency totalCost is in (ISO 4217). Defaults to USD. */
+  costCurrency?: string;
   classifications: string[];
   source?: "user" | "ai";
   /** Shared by a travel agent as an organised trip they sell. */
@@ -122,7 +125,7 @@ const TripCard = ({ trip, index = 0, isPriority = false }: TripCardProps) => {
           </span>
           <span className="flex items-center gap-1 shrink-0">
             <DollarSign className="h-3 w-3" />
-            {getLocalizedCostRange(trip.totalCost, convert, format)}
+            {formatTripCost(trip.totalCost, trip.costCurrency, convert, format) || "Cost not given"}
           </span>
         </div>
 

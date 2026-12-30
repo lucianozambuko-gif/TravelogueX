@@ -9,6 +9,9 @@ import { TripRouteMap } from "@/components/TravelMap";
 import MapErrorBoundary from "@/components/MapErrorBoundary";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import TripSocialActions from "@/components/TripSocialActions";
+import TripSwitchesCard from "@/components/share/TripSwitchesCard";
+import { SpotlightSlot } from "@/components/ads/AdSlots";
 import TripStarRating from "@/components/TripStarRating";
 import TripInquiryDialog from "@/components/TripInquiryDialog";
 import { useTripById } from "@/hooks/useTrips";
@@ -17,6 +20,7 @@ import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { getClassificationLabel } from "@/lib/mockData";
+import { formatTripCost } from "@/lib/tripCost";
 import { format } from "date-fns";
 import TripBookingsPanel from "@/components/trips/TripBookingsPanel";
 
@@ -38,7 +42,7 @@ const TripDetail = () => {
   const { data: authorOffers } = useMemberOffers(trip?.is_organised ? trip.member_id : null);
   const { convert, format: fmtCurrency } = useCurrency();
   const tripCostLabel = trip
-    ? fmtCurrency(Math.round(convert(Number(trip.total_cost) || 0, "USD")))
+    ? formatTripCost(trip.total_cost, trip.cost_currency, convert, fmtCurrency)
     : "";
 
   if (isLoading) {
@@ -148,11 +152,21 @@ const TripDetail = () => {
               ))}
             </div>
           )}
+
+          <div className="mt-5">
+            {trip.is_public ? (
+              <TripSocialActions tripId={trip.id} tripTitle={trip.title} size="page" />
+            ) : (
+              <p className="text-sm text-muted-foreground font-body">This trip is private, so only you can see it. Make it public to share it.</p>
+            )}
+          </div>
         </div>
+
+        <SpotlightSlot section="trip" country={trip.countries[0]} />
 
         {/* The owner's own bookings for this trip (private: only the owner sees them) */}
         {isOwnTrip && (
-          <div className="mt-6">
+          <div className="my-6">
             <TripBookingsPanel tripId={trip.id} />
           </div>
         )}
@@ -183,7 +197,10 @@ const TripDetail = () => {
             {/* Sign-in overlay for guests */}
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/60 backdrop-blur-[2px] rounded-md">
               <Lock className="h-5 w-5 text-accent mb-2" />
-              <p className="text-xs font-semibold text-foreground font-body mb-1">Sign in to view full details</p>
+              <p className="text-xs font-semibold text-foreground font-body mb-1">Sign in to see more of this trip</p>
+              <p className="text-[11px] text-muted-foreground font-body mb-2 max-w-xs text-center px-3">
+                Signing in is free. The full day-by-day plan comes with the Traveller plan, and you get 7 days free to try it.
+              </p>
               <Link to="/login" state={{ from: `/trip/${trip.id}` }}>
                 <Button size="sm" className="bg-accent text-accent-foreground hover:bg-gold-dark font-body text-xs gap-1.5">
                   <Crown className="h-3 w-3" /> Sign in — it's free
@@ -232,7 +249,7 @@ const TripDetail = () => {
                     <Lock className="h-5 w-5 text-accent mx-auto mb-2" />
                     <p className="text-sm font-semibold text-foreground font-body">The full day-by-day plan is for members on a plan</p>
                     <p className="text-xs text-muted-foreground font-body mt-1 mb-3">
-                      Every plan includes complete itineraries, costs and maps from experienced travellers.
+                      Every plan includes complete day-by-day itineraries from experienced travellers. New members get 7 days free.
                     </p>
                     <Link to="/subscription">
                       <Button size="sm" className="bg-accent text-accent-foreground hover:bg-gold-dark font-body text-xs gap-1.5">
@@ -367,14 +384,14 @@ const TripDetail = () => {
               {member && (
                 <div className="bg-card border border-border rounded-lg p-5">
                   <h3 className="font-display text-sm font-semibold text-foreground mb-3">
-                    {showOrganised ? "Book this organised trip" : "Interested?"}
+                    {showOrganised ? "Ask about this organised trip" : "Interested?"}
                   </h3>
                   {showOrganised && trip.organised_info && (
                     <p className="text-xs text-muted-foreground font-body whitespace-pre-line mb-3">{trip.organised_info}</p>
                   )}
                   {showOrganised && !isOwnTrip && (
                     <p className="text-[11px] text-muted-foreground font-body mb-3">
-                      Tell {member.full_name.split(" ")[0]} your dates and group size. They can send you a quote, and you pay the deposit securely here on TravelogueX.
+                      Tell {member.full_name.split(" ")[0]} your dates and group size. They can send you a quote to accept or decline here; you book and pay with them directly.
                     </p>
                   )}
                   <TripInquiryDialog
@@ -387,6 +404,14 @@ const TripDetail = () => {
                       {showOrganised ? "Enquire to book" : "Ask About This Trip"}
                     </button>
                   </TripInquiryDialog>
+                </div>
+              )}
+
+              {/* What visitors can do with this trip: the author decides */}
+              {isOwnTrip && trip.is_public && (
+                <div className="bg-card border border-border rounded-lg p-5">
+                  <h3 className="font-display text-sm font-semibold text-foreground mb-4">What visitors can do</h3>
+                  <TripSwitchesCard tripId={trip.id} />
                 </div>
               )}
 

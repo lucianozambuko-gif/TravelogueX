@@ -1,19 +1,15 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.2";
 import {
+  AGENT_PAYMENT_TYPE,
   MIN_ZAR_PER_EUR,
   countSlots,
-  expectedEurTotal,
+  expectedZarTotal,
   isMembershipPaymentType,
   isPaidInFull,
-  pricesFromRows,
-  toCents,
+  packageForPayment,
 } from "../_shared/membershipPricing.ts";
-import {
-  AGENT_DEPOSIT_PAYMENT_TYPE,
-  itnResponseFor,
-  parseAgentQuotePayload,
-} from "../_shared/agentDeposit.ts";
 import { legacySessionFloor } from "../_shared/consultancyPayment.ts";
+import { itnSignatureInput } from "../_shared/payfastSignature.ts";
 
 export function md5(input: string): string {
   const data = new TextEncoder().encode(input);
@@ -80,7 +76,8 @@ export async function handlePayfastItn(
     const pfData: Record<string, string> = {};
     params.forEach((value, key) => { pfData[key] = value; });
 
-    console.log("PayFast ITN received:", JSON.stringify(pfData));
+    // Only the reference and status: the rest is the buyer's personal data.
+    console.log(`PayFast ITN received: payment=${pfData.m_payment_id} status=${pfData.payment_status}`);
 
     const supabase = deps.supabaseClient ?? (() => {
       const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -98,20 +95,19 @@ export async function handlePayfastItn(
       dbSettings.forEach((row: any) => { settingsMap[row.setting_key] = row.setting_value; });
     }
 
+    // Same fallback as payfast-payment, so an empty setting doesn't hide the secret.
     const passphrase = deps.passphraseOverride
-      ?? settingsMap.passphrase
-      ?? Deno.env.get("PAYFAST_PASSPHRASE")
-      ?? "";
+      ?? (settingsMap.passphrase || Deno.env.get("PAYFAST_PASSPHRASE") || "");
+
+    // Without a passphrase the signature is only a hash of the message itself, so
+    // anyone could send a fake "paid" message and get a plan or an ad for free.
+    if (!passphrase) {
+      console.error("No PayFast passphrase is set; refusing the payment message.");
+      return new Response("Passphrase not configured", { status: 503 });
+    }
 
     // Verify signature
-    const sigString = Object.keys(pfData)
-      .filter(k => k !== "signature" && pfData[k] !== "")
-      .map(k => `${k}=${encodeURIComponent(pfData[k]).replace(/%20/g, "+")}`)
-      .join("&");
-    const sigInput = passphrase
-      ? `${sigString}&passphrase=${encodeURIComponent(passphrase).replace(/%20/g, "+")}`
-      : sigString;
-    const expectedSig = md5(sigInput);
+    const expectedSig = md5(itnSignatureInput(body, passphrase));
 
     if (expectedSig !== pfData.signature) {
       console.error("Invalid PayFast signature");
@@ -130,10 +126,41 @@ export async function handlePayfastItn(
     const paymentId = pfData.m_payment_id;
     const amountGross = parseFloat(pfData.amount_gross);
 
+    // Ads: the database checks the amount, switches the ad on and ignores repeats.
+    if (paymentType === "ad") {
+      const { data: outcome, error: adErr } = await supabase.rpc!("settle_ad_order", {
+        _payment: paymentId,
+        _amount: amountGross,
+        _reference: pfData.pf_payment_id ?? "",
+      });
+      if (adErr) {
+        console.error("Ad payment error:", adErr);
+        return new Response("Internal error", { status: 500 });
+      }
+      console.log(`Ad payment ${paymentId}: ${outcome}`);
+      if (outcome === "underpaid") return new Response("Amount mismatch", { status: 400 });
+      if (outcome === "unknown") return new Response("Unknown order", { status: 400 });
+      return new Response("OK", { status: 200 });
+    }
+
     // supabase client already created above
 
     const startsAt = new Date().toISOString();
-    const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+    // How long the purchase lasts comes from its package's duration_days
+    // (365 for Plan 1: Traveler, 30 for the monthly plans and extra slots).
+    // For plans, a database trigger also starts a new period after any period
+    // of the same plan already paid; slots bought with a plan end with it.
+    let durationDays = 365;
+    if (isMembershipPaymentType(paymentType)) {
+      const { data: durRow } = await supabase
+        .from("subscription_packages")
+        .select("duration_days")
+        .eq("package_type", packageForPayment(paymentType))
+        .maybeSingle();
+      const d = Number(durRow?.duration_days);
+      if (Number.isFinite(d) && d > 0) durationDays = d;
+    }
+    let expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
 
     if (isMembershipPaymentType(paymentType)) {
       // payfast-payment saves each membership payment in payment_intents with
@@ -157,18 +184,18 @@ export async function handlePayfastItn(
       if (!(Number.isFinite(expected) && expected > 0)) {
         const { data: pkgRows, error: pkgErr } = await supabase
           .from("subscription_packages")
-          .select("package_type, price")
+          .select("package_type, price, currency, is_active")
           .eq("is_active", true);
         if (pkgErr) {
           console.error("Package price lookup error:", pkgErr);
           return new Response("Internal error", { status: 500 });
         }
-        const eur = expectedEurTotal(paymentType, countSlots(slotsJson), pricesFromRows(pkgRows));
-        if (eur === null) {
+        const zar = expectedZarTotal(paymentType, countSlots(slotsJson), pkgRows, MIN_ZAR_PER_EUR);
+        if (zar === null) {
           console.error(`Cannot price ${paymentType} payment ${paymentId}; refusing to activate.`);
           return new Response("Unknown price", { status: 400 });
         }
-        expected = toCents(eur * MIN_ZAR_PER_EUR);
+        expected = zar;
       }
       if (!isPaidInFull(amountGross, expected)) {
         console.error(
@@ -179,9 +206,13 @@ export async function handlePayfastItn(
       }
     }
 
-    // Membership plans: subscription = Plan 1 Traveler, bundle = Plan 2
-    // Creator & Agent, business = Plan 3 Business. All unlock Premium.
-    if (paymentType === "subscription" || paymentType === "bundle" || paymentType === "business") {
+    // Membership plans: subscription = Plan 1 Traveler (yearly), bundle =
+    // Plan 2 Creator, business = Plan 3 Business and agent = Plan 4 Travel
+    // Agent (all monthly). All unlock Premium. A database trigger sets each
+    // period from the package's duration_days, after any period of the same
+    // plan already paid.
+    if (paymentType === "subscription" || paymentType === "bundle" || paymentType === "business" ||
+        paymentType === AGENT_PAYMENT_TYPE) {
       // ── Idempotency guard ──────────────────────────────────────────────
       // PayFast retries ITNs on any non-200 response and occasionally
       // delivers the same successful event twice. Before inserting we
@@ -205,7 +236,7 @@ export async function handlePayfastItn(
           `(member=${existingSub[0].member_id}); ignoring duplicate ITN`,
         );
       } else {
-        const { error } = await supabase.from("member_subscriptions").insert({
+        const { data: inserted, error } = await supabase.from("member_subscriptions").insert({
           user_id: userId,
           member_id: memberId,
           status: "active",
@@ -215,7 +246,9 @@ export async function handlePayfastItn(
           starts_at: startsAt,
           expires_at: expiresAt,
           payment_id: paymentId,
-        });
+        }).select("expires_at").maybeSingle();
+        // Slots bought with Plan 2 or 3 end when the plan's period ends.
+        if (!error && inserted?.expires_at) expiresAt = inserted.expires_at;
         if (error) {
           // If a concurrent ITN raced us and inserted first, a unique-ish
           // duplicate (same payment_id) may surface here — treat as success.
@@ -381,34 +414,6 @@ export async function handlePayfastItn(
       } else {
         console.log("Consultancy session marked paid:", sessionId);
       }
-    }
-
-    if (paymentType === AGENT_DEPOSIT_PAYMENT_TYPE) {
-      // custom_str4 is `{"kind":"agent_quote","id":"<quoteId>"}`. The database
-      // checks the amount against the quote's deposit, marks it paid once,
-      // credits the agent's wallet and notifies both sides.
-      const quoteId = parseAgentQuotePayload(slotsJson);
-      if (!quoteId) {
-        console.error("Agent deposit paid but no quote id in payload", paymentId);
-        return new Response("OK", { status: 200 });
-      }
-      if (!supabase.rpc) {
-        console.error("Agent deposit: database client cannot call functions");
-        return new Response("Internal error", { status: 500 });
-      }
-      const { data: result, error: rpcErr } = await supabase.rpc("mark_agent_quote_paid", {
-        _quote: quoteId,
-        _payment_id: paymentId,
-        _amount: amountGross,
-      });
-      if (rpcErr) {
-        console.error("Agent deposit update error:", rpcErr);
-        return new Response("Internal error", { status: 500 });
-      }
-      const reply = itnResponseFor(result);
-      if (result === "paid") console.log("Agent deposit paid:", quoteId, "payment_id=", paymentId);
-      else console.warn(`Agent deposit ${quoteId} payment_id=${paymentId}: ${result} (R${amountGross})`);
-      return new Response(reply.body, { status: reply.status });
     }
 
     return new Response("OK", { status: 200 });

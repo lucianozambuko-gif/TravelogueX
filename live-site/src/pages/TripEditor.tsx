@@ -22,6 +22,8 @@ import { useMyPlan } from "@/hooks/usePlan";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { useCurrency } from "@/contexts/CurrencyContext";
+import { TRIP_COST_CURRENCIES } from "@/lib/tripCost";
 
 interface DayLink {
   url: string;
@@ -95,6 +97,7 @@ interface TripDraft {
   startDate: string;
   endDate: string;
   totalCost: string;
+  costCurrency?: string;
   isPublic: boolean;
   selectedClassifications: string[];
   selectedCountries: string[];
@@ -127,8 +130,14 @@ const TripEditor = () => {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [totalCost, setTotalCost] = useState("");
+  // The cost is saved in the currency the author types it in, so every
+  // visitor sees it converted from that currency. Starts on the site currency.
+  const { currency: displayCurrency } = useCurrency();
+  const [costCurrency, setCostCurrency] = useState<string>(
+    (TRIP_COST_CURRENCIES as readonly string[]).includes(displayCurrency) ? displayCurrency : "USD",
+  );
   const [isPublic, setIsPublic] = useState(true);
-  // Organised trips (Plan 2 Creator & Agent and Plan 3 Business): travellers can book or enquire.
+  // Organised trips (Plan 2 Creator, Plan 3 Business, Plan 4 Travel Agent): travellers can enquire.
   const { rank: planRank } = useMyPlan();
   const canOrganise = planRank >= 2;
   const [isOrganised, setIsOrganised] = useState(false);
@@ -157,6 +166,7 @@ const TripEditor = () => {
     setStartDate(d.startDate ?? "");
     setEndDate(d.endDate ?? "");
     setTotalCost(d.totalCost ?? "");
+    if (d.costCurrency) setCostCurrency(d.costCurrency);
     setIsPublic(d.isPublic ?? true);
     setSelectedClassifications(d.selectedClassifications ?? []);
     setSelectedCountries(d.selectedCountries ?? []);
@@ -169,7 +179,7 @@ const TripEditor = () => {
 
   const saveDraft = () => {
     const draft: TripDraft = {
-      title, description, locations, startDate, endDate, totalCost, isPublic,
+      title, description, locations, startDate, endDate, totalCost, costCurrency, isPublic,
       selectedClassifications, selectedCountries, selectedTransport, transportOther,
       itineraryDays, difficulty,
     };
@@ -260,6 +270,7 @@ const TripEditor = () => {
         end_date: endDate || undefined,
         total_days: days,
         total_cost: parseFloat(totalCost) || 0,
+        cost_currency: costCurrency,
         difficulty,
         transport: allTransport,
         itinerary: itineraryDays,
@@ -363,8 +374,21 @@ const TripEditor = () => {
                 <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="mt-1 h-12 font-body text-base" />
               </div>
               <div className="col-span-2 sm:col-span-1">
-                <Label className="text-sm font-medium">Total Cost (USD)</Label>
-                <Input type="number" value={totalCost} onChange={(e) => setTotalCost(e.target.value)} placeholder="2800" inputMode="decimal" className="mt-1 h-12 font-body text-base" />
+                <Label htmlFor="trip-total-cost" className="text-sm font-medium">Total cost</Label>
+                <div className="mt-1 flex gap-2">
+                  <select
+                    aria-label="Currency of the total cost"
+                    value={costCurrency}
+                    onChange={(e) => setCostCurrency(e.target.value)}
+                    className="h-12 rounded-md border border-input bg-background px-2 font-body text-base"
+                  >
+                    {TRIP_COST_CURRENCIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                  <Input id="trip-total-cost" type="number" value={totalCost} onChange={(e) => setTotalCost(e.target.value)} placeholder="2800" inputMode="decimal" className="h-12 min-w-0 flex-1 font-body text-base" />
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">What the whole trip cost you. Visitors see it in their own currency.</p>
               </div>
             </div>
 
@@ -452,8 +476,8 @@ const TripEditor = () => {
               {canOrganise ? (
                 <Switch checked={isOrganised} onCheckedChange={setIsOrganised} />
               ) : (
-                <Link to="/subscription?plan=both" className="text-xs text-accent hover:underline whitespace-nowrap">
-                  Plan 2 or 3
+                <Link to="/subscription" className="text-xs text-accent hover:underline whitespace-nowrap">
+                  See plans
                 </Link>
               )}
             </div>

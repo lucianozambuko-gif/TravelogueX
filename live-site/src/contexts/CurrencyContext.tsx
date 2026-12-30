@@ -194,3 +194,9 @@ export const useFormatFromEur = () => {
   const { convert, format } = useCurrency();
   return (eurAmount: number) => format(convert(eurAmount, "EUR"));
 };
+
+/** Format an amount priced in `currency` (e.g. a plan's ZAR price) in the visitor's active currency. */
+export const useFormatFrom = (currency: string) => {
+  const { convert, format } = useCurrency();
+  return (amount: number) => format(convert(amount, currency));
+};

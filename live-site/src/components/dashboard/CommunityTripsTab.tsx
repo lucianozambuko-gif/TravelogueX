@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { formatTripCost } from "@/lib/tripCost";
 import { MapPin, Calendar, DollarSign, Lock, Crown, Eye, MessageSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,13 +8,6 @@ import { getClassificationLabel } from "@/lib/mockData";
 import TripInquiryDialog from "@/components/TripInquiryDialog";
 import { useCurrency } from "@/contexts/CurrencyContext";
 
-const getCostLabel = (cost: number) => {
-  if (cost <= 0) return "—";
-  if (cost < 500) return "$";
-  if (cost < 2000) return "$$";
-  if (cost < 5000) return "$$$";
-  return "$$$$";
-};
 
 const BlurredTripCard = ({ trip, isPaid, isOwn }: { trip: DbTrip; isPaid: boolean; isOwn: boolean }) => {
   const memberName = trip.member?.full_name || "Member";
@@ -67,7 +61,7 @@ const BlurredTripCard = ({ trip, isPaid, isOwn }: { trip: DbTrip; isPaid: boolea
               </p>
               <div className="flex gap-2">
                 <Badge variant="outline" className="text-[10px]">
-                  <DollarSign className="h-2.5 w-2.5" /> {getCostLabel(trip.total_cost)}
+                  <DollarSign className="h-2.5 w-2.5" /> {formatTripCost(trip.total_cost, trip.cost_currency, convert, format) || "—"}
                 </Badge>
                 <Badge variant="outline" className="text-[10px]">Difficulty: {trip.difficulty}/5</Badge>
               </div>
@@ -95,7 +89,7 @@ const BlurredTripCard = ({ trip, isPaid, isOwn }: { trip: DbTrip; isPaid: boolea
           )}
           <div className="flex gap-2">
             <Badge variant="outline" className="text-[10px]">
-              <DollarSign className="h-2.5 w-2.5 mr-0.5" /> {getCostLabel(trip.total_cost)}
+              <DollarSign className="h-2.5 w-2.5 mr-0.5" /> {formatTripCost(trip.total_cost, trip.cost_currency, convert, format) || "—"}
             </Badge>
             <Badge variant="outline" className="text-[10px]">Difficulty: {trip.difficulty}/5</Badge>
           </div>

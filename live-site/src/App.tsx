@@ -31,14 +31,25 @@ import PartnerTermsPage from "./pages/PartnerTermsPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import AccommodationPage from "./pages/AccommodationPage";
 import CommunityTourismPage from "./pages/CommunityTourismPage";
+import FoodTourismPage from "./pages/FoodTourismPage";
+import RestaurantsPage from "./pages/RestaurantsPage";
+import FoodExperiencesPage from "./pages/FoodExperiencesPage";
+import FoodPartnersPage from "./pages/FoodPartnersPage";
 import CompanyPage from "./pages/CompanyPage";
 import ListingPage from "./pages/ListingPage";
 import PortalsPage from "./pages/PortalsPage";
+import DiscoverPage from "./pages/DiscoverPage";
+import ArticlesPage from "./pages/ArticlesPage";
+import ArticlePage from "./pages/ArticlePage";
+import ArticleEditorPage from "./pages/ArticleEditorPage";
+import AdvertisePage from "./pages/AdvertisePage";
 import GoPage from "./pages/GoPage";
+import OutLinkPage from "./pages/OutLinkPage";
 import NotFound from "./pages/NotFound";
 import NotFoundRoute from "./components/NotFoundRoute";
 import TravelpayoutsLoader from "./components/TravelpayoutsLoader";
 import ProtectedRoute from "./components/ProtectedRoute";
+import OldArticleLink from "./components/OldArticleLink";
 import RecoveryRouteGuard from "./components/RecoveryRouteGuard";
 import ScrollToTop from "./components/ScrollToTop";
 import HelpAssistant from "./components/HelpAssistant";
@@ -79,12 +90,24 @@ const App = () => (
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/portals" element={<PortalsPage />} />
+              <Route path="/discover" element={<DiscoverPage />} />
+              <Route path="/travel-articles/*" element={<OldArticleLink />} />
+              <Route path="/travel-stories" element={<ArticlesPage />} />
+              <Route path="/travel-stories/write" element={<ProtectedRoute><ArticleEditorPage /></ProtectedRoute>} />
+              <Route path="/travel-stories/:slug" element={<ArticlePage />} />
+              <Route path="/advertise" element={<AdvertisePage />} />
               <Route path="/go/:partner" element={<GoPage />} />
+              <Route path="/out/:id" element={<OutLinkPage />} />
+              <Route path="/out/flight/:id" element={<OutLinkPage flight />} />
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/partner-terms" element={<PartnerTermsPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/accommodation" element={<AccommodationPage />} />
               <Route path="/community-tourism" element={<CommunityTourismPage />} />
+              <Route path="/food-tourism" element={<FoodTourismPage />} />
+              <Route path="/restaurants" element={<RestaurantsPage />} />
+              <Route path="/food-experiences" element={<FoodExperiencesPage />} />
+              <Route path="/food-partners" element={<FoodPartnersPage />} />
               <Route path="/company/:slug" element={<CompanyPage />} />
               <Route path="/listing/:id" element={<ListingPage />} />
               <Route path="/login" element={<LoginPage />} />
@@ -103,6 +126,11 @@ const App = () => (
               <Route path="/ai-trip/:id" element={<ProtectedRoute><AITripDetail /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
               <Route path="/complete-profile" element={<ProtectedRoute><CompleteProfile /></ProtectedRoute>} />
+              {/* Old addresses that now live elsewhere on the site. */}
+              <Route path="/partner-portal/*" element={<Navigate to="/dashboard?section=advertising" replace />} />
+              <Route path="/ads-admin" element={<Navigate to="/admin?section=advertising" replace />} />
+              <Route path="/visibility" element={<Navigate to="/food-partners" replace />} />
+              <Route path="/partnerships/*" element={<Navigate to="/portals" replace />} />
               <Route path="*" element={<NotFoundRoute />} />
             </Routes>
             <ReferralCapture />

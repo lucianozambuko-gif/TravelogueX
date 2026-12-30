@@ -284,7 +284,7 @@ const CompleteProfile = () => {
 
               {consultancyAvailable && (
                 <div className="space-y-3 pt-2 border-t border-border">
-                  <p className="text-[10px] text-muted-foreground">All consultancy sessions on TravelogueX are paid. Set your rate below.</p>
+                  <p className="text-[10px] text-muted-foreground">Members who ask you for advice pay you directly. Set your rate below.</p>
 
                   {true && (
                     <div className="grid grid-cols-2 gap-3">

@@ -1,8 +1,12 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
+  agentMonthlyPrice,
   countSlots,
   expectedEurTotal,
+  expectedZarTotal,
   isPaidInFull,
+  needsEurRate,
+  priceInZar,
   pricesFromRows,
 } from "./membershipPricing.ts";
 
@@ -41,4 +45,48 @@ Deno.test("slot counting accepts arrays and JSON strings", () => {
   assertEquals(countSlots('[{"countries":[]}]'), 1);
   assertEquals(countSlots('{"kind":"consultancy"}'), 0);
   assertEquals(countSlots(null), 0);
+});
+
+Deno.test("the monthly Travel Agent plan is priced from its own row", () => {
+  assertEquals(expectedEurTotal("agent", 0, prices), null);
+  assertEquals(agentMonthlyPrice([{ package_type: "agent", price: 0, currency: "ZAR", is_active: false }]), null);
+  assertEquals(agentMonthlyPrice([{ package_type: "agent", price: 199, currency: "ZAR", is_active: false }]), null);
+  assertEquals(agentMonthlyPrice([{ package_type: "agent", price: 0, currency: "ZAR", is_active: true }]), null);
+  assertEquals(agentMonthlyPrice([{ package_type: "agent", price: 10, currency: "USD", is_active: true }]), null);
+  const zar = agentMonthlyPrice([{ package_type: "agent", price: "199.00", currency: "zar", is_active: true }]);
+  assertEquals(zar, { amount: 199, currency: "ZAR" });
+  assertEquals(priceInZar(zar!, 20), 199);
+  const eur = agentMonthlyPrice([{ package_type: "agent", price: 10, currency: "EUR", is_active: true }]);
+  assertEquals(priceInZar(eur!, 19.456), 194.56);
+});
+
+// Rand prices chosen by the owner on 22 Dec 2026.
+const randRows = [
+  { package_type: "premium", price: "99", currency: "ZAR", is_active: true },
+  { package_type: "bundle", price: "79", currency: "ZAR", is_active: true },
+  { package_type: "business", price: "299", currency: "ZAR", is_active: true },
+  { package_type: "priority", price: "49", currency: "ZAR", is_active: true },
+  { package_type: "agent", price: "199", currency: "ZAR", is_active: true },
+];
+
+Deno.test("rand plans are charged as priced, with no exchange rate", () => {
+  assertEquals(needsEurRate(randRows), false);
+  assertEquals(expectedZarTotal("subscription", 0, randRows, 20), 99);
+  assertEquals(expectedZarTotal("bundle", 1, randRows, 20), 79);
+  assertEquals(expectedZarTotal("bundle", 2, randRows, 20), 79 + 49);
+  assertEquals(expectedZarTotal("business", 3, randRows, 20), 299);
+  assertEquals(expectedZarTotal("business", 5, randRows, 20), 299 + 2 * 49);
+  assertEquals(expectedZarTotal("priority", 3, randRows, 20), 3 * 49);
+  assertEquals(expectedZarTotal("agent", 0, randRows, 20), 199);
+});
+
+Deno.test("expectedZarTotal converts only the parts priced in EUR", () => {
+  const mixed = [
+    { package_type: "bundle", price: "10", currency: "EUR", is_active: true },
+    { package_type: "priority", price: "49", currency: "ZAR", is_active: true },
+  ];
+  assertEquals(needsEurRate(mixed), true);
+  assertEquals(expectedZarTotal("bundle", 2, mixed, 20), 200 + 49);
+  assertEquals(expectedZarTotal("priority", 0, randRows, 20), null);
+  assertEquals(expectedZarTotal("business", 3, [], 20), null);
 });

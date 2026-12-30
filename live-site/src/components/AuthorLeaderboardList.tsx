@@ -1,18 +1,19 @@
 import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, MapPin, FileText } from "lucide-react";
+import { Trophy, MapPin, FileText, Shield } from "lucide-react";
+import type { RatingSummary } from "@/lib/leaderboard";
 import type { DisplayMember } from "@/components/MemberCard";
 
 interface AuthorLeaderboardListProps {
-  members: DisplayMember[];
+  members: (DisplayMember & { publicTrips?: number; rating?: RatingSummary })[];
 }
 
 const AuthorLeaderboardList = ({ members }: AuthorLeaderboardListProps) => {
   if (members.length === 0) {
     return (
       <div className="text-center py-16">
-        <p className="text-muted-foreground font-body">No authors match the selected filters.</p>
+        <p className="text-muted-foreground font-body">No authors with public trips here yet.</p>
       </div>
     );
   }
@@ -21,7 +22,8 @@ const AuthorLeaderboardList = ({ members }: AuthorLeaderboardListProps) => {
     <div className="space-y-2">
       {members.map((member, index) => {
         const rank = index + 1;
-        const isTop3 = rank <= 3;
+        // Only authors with public trips are listed, so the top three earn a trophy.
+        const isTop3 = rank <= 3 && (member.publicTrips ?? member.tripCount) > 0;
         const medalColors = [
           "text-accent bg-accent/10 border-accent/30",
           "text-muted-foreground bg-secondary border-border",
@@ -62,8 +64,14 @@ const AuthorLeaderboardList = ({ members }: AuthorLeaderboardListProps) => {
                 <div className="flex flex-col items-end gap-1 shrink-0 text-muted-foreground">
                   <div className="flex items-center gap-1.5">
                     <FileText className="h-3.5 w-3.5" />
-                    <span className="font-display font-semibold text-sm">{member.tripCount}</span>
+                    <span className="font-display font-semibold text-sm">{member.publicTrips ?? member.tripCount}</span>
                   </div>
+                  {member.rating && (
+                    <div className="flex items-center gap-1.5" aria-label={`Shield rating ${member.rating.avg.toFixed(1)} from ${member.rating.count} members`}>
+                      <Shield className="h-3.5 w-3.5 text-accent" />
+                      <span className="font-body text-xs">{member.rating.avg.toFixed(1)}</span>
+                    </div>
+                  )}
                   <div className="flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5" />
                     <span className="font-body text-xs">{member.countriesVisited.length}</span>

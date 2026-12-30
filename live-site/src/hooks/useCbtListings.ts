@@ -1,6 +1,8 @@
-// Live (realtime) community-based tourism listings from Supabase.
+// Published listings (community tourism, stays and food) from Supabase.
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { listingColumns } from "@/lib/dbColumns";
 
 export type Tier = "free" | "featured" | "premium";
 
@@ -34,6 +36,9 @@ export type CBTListing = {
   offerText: string;
   offerEnds: string | null;
   acceptsEnquiries: boolean;
+  /** Food listings: what they cook, and the diets they cater for. */
+  cuisine: string;
+  dietary: string[];
 };
 
 const FALLBACK_IMAGE =
@@ -67,6 +72,8 @@ export type ListingRow = {
   offer_text?: string | null;
   offer_ends?: string | null;
   accepts_enquiries?: boolean | null;
+  cuisine?: string | null;
+  dietary?: string[] | null;
 };
 
 export function toListing(r: ListingRow): CBTListing {
@@ -98,6 +105,8 @@ export function toListing(r: ListingRow): CBTListing {
     offerText: r.offer_text ?? "",
     offerEnds: r.offer_ends ?? null,
     acceptsEnquiries: r.accepts_enquiries !== false,
+    cuisine: r.cuisine ?? "",
+    dietary: Array.isArray(r.dietary) ? r.dietary : [],
   };
 }
 
@@ -106,6 +115,8 @@ export function tierRank(t: Tier): number {
 }
 
 export function useCbtListings() {
+  const { user } = useAuth();
+  const signedIn = !!user;
   const [listings, setListings] = useState<CBTListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -116,7 +127,7 @@ export function useCbtListings() {
     const load = async () => {
       const { data, error } = await supabase
         .from("cbt_listings")
-        .select("*")
+        .select(listingColumns(signedIn))
         .eq("status", "published")
         .order("created_at", { ascending: false });
       if (!alive) return;
@@ -130,22 +141,11 @@ export function useCbtListings() {
 
     load();
 
-    const channel = supabase
-      .channel("cbt-listings-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "cbt_listings" },
-        () => {
-          load();
-        }
-      )
-      .subscribe();
-
+    // No live updates: they would send contact details to visitors who aren't signed in.
     return () => {
       alive = false;
-      supabase.removeChannel(channel);
     };
-  }, []);
+  }, [signedIn]);
 
   return { listings, loading, error };
 }

@@ -51,12 +51,15 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Paper colour of the partner ads (stamps and postcards), the same in light and dark mode.
+        cream: { DEFAULT: "hsl(43 45% 95%)", foreground: "hsl(215 30% 16%)" },
         gold: {
           DEFAULT: "hsl(var(--gold))",
           light: "hsl(var(--gold-light))",
           dark: "hsl(var(--gold-dark))",
         },
         slate_deep: "hsl(var(--slate-deep))",
+        overlay: "hsl(var(--overlay))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",

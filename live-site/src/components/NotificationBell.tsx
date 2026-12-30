@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, MessageSquare, UserPlus, UserCheck, Users, CheckCheck, Wallet, BadgeCheck, Clock, FileText } from "lucide-react";
+import { Bell, MessageSquare, UserPlus, UserCheck, Users, CheckCheck, Wallet, BadgeCheck, Clock, FileText, Heart, MessageCircle, PenLine, BadgePercent } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useMyMember } from "@/hooks/useConnections";
@@ -23,8 +23,12 @@ const ICONS: Record<NotificationKind, typeof Bell> = {
   creator_verified: BadgeCheck,
   trial_ending: Clock,
   plan_ended: Clock,
+  plan_ending: Clock,
   agent_quote: FileText,
-  quote_deposit: Wallet,
+  reaction: Heart,
+  comment: MessageCircle,
+  article_update: PenLine,
+  ad_update: BadgePercent,
 };
 
 function timeAgo(iso: string) {

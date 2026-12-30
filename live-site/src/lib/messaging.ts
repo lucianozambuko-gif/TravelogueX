@@ -80,7 +80,7 @@ export const PORTAL_MESSAGING: Record<string, { title: string; points: string[] 
     points: [
       "Trip enquiries from travellers land here, even from people you haven't connected with.",
       "You can always answer someone who wrote to you, on any plan.",
-      "Send a quote from Quotes & deposits once you've agreed the details.",
+      "Send a written quote from Quotes once you know what they want.",
     ],
   },
   tourism_company: {

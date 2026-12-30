@@ -1,24 +1,33 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { FileText, Loader2, Send } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
-import { useDepositFeePct, useSendQuote } from "@/hooks/useAgentQuotes";
+import QuoteSentPanel from "@/components/quotes/QuoteSentPanel";
+import { quotesLeft, useAgentTier, useEmailQuote, useSendQuote, useUpdateQuote } from "@/hooks/useAgentQuotes";
+import { useMyAgentLinks } from "@/hooks/useAgentLinks";
+import { linkHost } from "@/lib/agentLinks";
 import {
   DEFAULT_VALID_DAYS,
+  MAX_FLIGHT_URL,
+  MAX_QUOTE_LINKS,
   MAX_VALID_DAYS,
   addDays,
+  draftFromQuote,
   draftToRow,
-  feeFor,
-  formatRand,
   isoDay,
   quoteErrorMessage,
   validateQuote,
+  type AgentQuote,
   type QuoteDraft,
 } from "@/lib/agentQuotes";
+import { QUOTE_EMAILS_ON } from "@/lib/quoteEmailSwitch";
+import type { QuoteEmailResult } from "@/lib/quoteShare";
 
 interface Props {
   agentMemberId: string;
@@ -26,6 +35,10 @@ interface Props {
   travellerName: string;
   trip?: { id: string; title: string } | null;
   children?: React.ReactNode;
+  /** new (default), edit an open quote, or copy a quote into a new one for the same traveller. */
+  mode?: "new" | "edit" | "copy";
+  /** The quote to edit or copy. */
+  quote?: AgentQuote;
 }
 
 const blank = (title = ""): QuoteDraft => ({
@@ -35,26 +48,46 @@ const blank = (title = ""): QuoteDraft => ({
   travelEnd: "",
   travellers: "",
   totalPrice: "",
-  deposit: "",
   validUntil: addDays(isoDay(new Date()), DEFAULT_VALID_DAYS),
+  linkIds: [],
+  flightUrl: "",
 });
 
-const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip, children }: Props) => {
+const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip, children, mode = "new", quote }: Props) => {
+  const editing = mode === "edit" && !!quote;
+  const startDraft = () =>
+    quote && mode !== "new" ? draftFromQuote(quote, mode === "edit" ? "edit" : "copy") : blank(trip?.title ?? "");
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<QuoteDraft>(() => blank(trip?.title ?? ""));
+  const [draft, setDraft] = useState<QuoteDraft>(startDraft);
   const send = useSendQuote();
-  const { data: feePct = 0 } = useDepositFeePct(open);
+  const update = useUpdateQuote();
+  const emailQuote = useEmailQuote();
+  /** The quote just saved, and how its email went. */
+  const [saved, setSaved] = useState<{ quote: AgentQuote; email?: QuoteEmailResult } | null>(null);
+  const busy = send.isPending || update.isPending;
+  const { data: myLinks = [] } = useMyAgentLinks(open ? agentMemberId : null);
+  const { data: tier } = useAgentTier(open && !editing);
+  const left = editing ? null : quotesLeft(tier);
+  const outOfQuotes = left !== null && left <= 0;
 
   useEffect(() => {
-    if (open) setDraft(blank(trip?.title ?? ""));
-  }, [open, trip?.title]);
+    if (open) {
+      setDraft(startDraft());
+      setSaved(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const set = (key: keyof QuoteDraft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));
 
   const today = isoDay(new Date());
-  const deposit = Number(draft.deposit) || 0;
-  const { fee, payout } = feeFor(deposit, feePct);
+
+  const toggleLink = (id: string, on: boolean) =>
+    setDraft((d) => ({
+      ...d,
+      linkIds: on ? [...d.linkIds.filter((x) => x !== id), id].slice(0, MAX_QUOTE_LINKS) : d.linkIds.filter((x) => x !== id),
+    }));
 
   const submit = async () => {
     const problem = validateQuote(draft, today);
@@ -63,16 +96,21 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
       return;
     }
     try {
-      await send.mutateAsync({
-        ...draftToRow(draft),
-        agent_member_id: agentMemberId,
-        traveler_member_id: travellerMemberId,
-        trip_id: trip?.id ?? null,
-      });
-      toast({ title: "Quote sent", description: `${travellerName} can now pay the deposit on TravelogueX.` });
-      setOpen(false);
+      const row = editing
+        ? await update.mutateAsync({ id: quote.id, patch: draftToRow(draft) })
+        : await send.mutateAsync({
+            ...draftToRow(draft),
+            agent_member_id: agentMemberId,
+            traveler_member_id: travellerMemberId,
+            trip_id: trip?.id ?? quote?.trip_id ?? null,
+          });
+      setSaved({ quote: row });
+      if (!QUOTE_EMAILS_ON) return;
+      const email = await emailQuote.mutateAsync(row.id);
+      // The dialog may have been closed, or opened again, in the meantime.
+      setSaved((s) => (s?.quote === row ? { quote: row, email } : s));
     } catch (err) {
-      toast({ title: "Quote not sent", description: quoteErrorMessage(err), variant: "destructive" });
+      toast({ title: editing ? "Quote not changed" : "Quote not sent", description: quoteErrorMessage(err), variant: "destructive" });
     }
   };
 
@@ -87,13 +125,38 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
       </DialogTrigger>
       <DialogContent className="bg-card border-border max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display text-base text-foreground">Quote for {travellerName}</DialogTitle>
+          <DialogTitle className="font-display text-base text-foreground">
+            {saved
+              ? editing ? "Quote updated" : "Quote sent"
+              : editing ? `Edit quote for ${travellerName}` : mode === "copy" ? `New quote for ${travellerName}` : `Quote for ${travellerName}`}
+          </DialogTitle>
           <DialogDescription className="text-xs font-body">
-            {travellerName} pays the deposit here on TravelogueX. You arrange the balance with them as your quote says.
+            {saved
+              ? `"${saved.quote.title}" for ${travellerName}.`
+              : `A written offer for ${travellerName}. They can accept or decline it from their dashboard. TravelogueX doesn't take bookings or payments: you arrange those with ${travellerName} directly.`}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3 font-body">
+        {saved && (
+          <QuoteSentPanel
+            quote={saved.quote}
+            travellerName={travellerName}
+            email={saved.email}
+            onClose={() => setOpen(false)}
+          />
+        )}
+
+        <div className={saved ? "hidden" : "space-y-3 font-body"}>
+          {tier?.tier === "starter" && left !== null && (
+            <div className={`rounded-md border p-2.5 text-xs ${outOfQuotes ? "border-orange-500/40 bg-orange-500/10" : "border-border bg-muted/40"}`}>
+              {outOfQuotes
+                ? "You've used this month's 3 free Starter quotes. "
+                : `Free Starter plan: ${left} of 3 quotes left this month. `}
+              <Link to="/subscription?plan=agent" className="text-accent hover:underline" onClick={() => setOpen(false)}>
+                The Travel Agent plan has no limit.
+              </Link>
+            </div>
+          )}
           <div>
             <Label htmlFor="q-title" className="text-xs">Title</Label>
             <Input id="q-title" value={draft.title} onChange={set("title")} maxLength={140} placeholder="7 nights in Cape Town" />
@@ -106,7 +169,7 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
               onChange={set("details")}
               maxLength={4000}
               className="min-h-[110px] text-sm"
-              placeholder="Stays, transfers, tours, what's not included, and how and when the balance is paid."
+              placeholder="Stays, transfers, tours, what's not included, and how and when you'd like to be paid."
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -137,37 +200,61 @@ const SendQuoteDialog = ({ agentMemberId, travellerMemberId, travellerName, trip
               <Label htmlFor="q-total" className="text-xs">Total price (ZAR)</Label>
               <Input id="q-total" type="number" min={1} step="0.01" inputMode="decimal" value={draft.totalPrice} onChange={set("totalPrice")} />
             </div>
-            <div>
-              <Label htmlFor="q-deposit" className="text-xs">Deposit due now (ZAR)</Label>
-              <Input id="q-deposit" type="number" min={10} step="0.01" inputMode="decimal" value={draft.deposit} onChange={set("deposit")} />
-            </div>
           </div>
 
-          {deposit > 0 && (
-            <div className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground space-y-0.5">
-              <p>
-                {travellerName} pays <span className="text-foreground font-medium">{formatRand(deposit)}</span> through PayFast.
+          <div>
+            <Label htmlFor="q-flight" className="text-xs">Flight booking link (optional)</Label>
+            <Input
+              id="q-flight"
+              type="url"
+              inputMode="url"
+              value={draft.flightUrl}
+              onChange={set("flightUrl")}
+              maxLength={MAX_FLIGHT_URL}
+              placeholder="https://"
+              aria-describedby="q-flight-help"
+            />
+            <p id="q-flight-help" className="text-[11px] text-muted-foreground mt-1">
+              Paste the airline or booking site's page for this flight. {travellerName} gets a Book the flight button on the quote.
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs">Your booking links (optional)</Label>
+            {myLinks.length === 0 ? (
+              <p className="text-[11px] text-muted-foreground">
+                Add your own affiliate links in{" "}
+                <Link to="/dashboard?section=links" className="text-accent hover:underline" onClick={() => setOpen(false)}>
+                  Links &amp; WhatsApp
+                </Link>{" "}
+                to attach them to quotes.
               </p>
-              {feePct > 0 ? (
-                <p>
-                  TravelogueX keeps {feePct}% ({formatRand(fee)}), and {formatRand(payout)} goes to your wallet.
-                </p>
-              ) : (
-                <p>The full deposit goes to your wallet once it's paid.</p>
-              )}
-            </div>
-          )}
+            ) : (
+              <div className="space-y-1.5 rounded-md border border-border p-2.5">
+                {myLinks.map((l) => (
+                  <label key={l.id} className="flex items-center gap-2 text-xs cursor-pointer">
+                    <Checkbox
+                      checked={draft.linkIds.includes(l.id)}
+                      onCheckedChange={(v) => toggleLink(l.id, v === true)}
+                    />
+                    <span className="text-foreground">{l.label}</span>
+                    <span className="text-muted-foreground">{linkHost(l.url)}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="outline" size="sm" onClick={() => setOpen(false)} className="text-xs">Cancel</Button>
             <Button
               size="sm"
               onClick={submit}
-              disabled={send.isPending}
+              disabled={busy || outOfQuotes}
               className="bg-accent text-accent-foreground hover:bg-gold-dark text-xs gap-1.5"
             >
-              {send.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-              Send quote
+              {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+              {editing ? "Save changes" : "Send quote"}
             </Button>
           </div>
         </div>

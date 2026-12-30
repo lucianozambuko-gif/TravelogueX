@@ -20,6 +20,7 @@ import {
   assertNotEquals,
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { handlePayfastItn, md5 } from "./index.ts";
+import { itnSignatureInput } from "../_shared/payfastSignature.ts";
 
 const PASSPHRASE = "test-passphrase";
 
@@ -90,7 +91,11 @@ function makeStubSupabase(state: StubState) {
           state.inserts.push({ table, row });
           state.rows[table] = state.rows[table] ?? [];
           state.rows[table].push(row);
-          return Promise.resolve({ data: null, error: null });
+          const result: any = Promise.resolve({ data: null, error: null });
+          // insert(...).select(...).maybeSingle(), as the plan insert uses.
+          const saved = Promise.resolve({ data: { id: `row-${state.inserts.length}`, ...row }, error: null });
+          result.select = () => ({ single: () => saved, maybeSingle: () => saved });
+          return result;
         },
         update(_patch: any) {
           // Not exercised by subscription/bundle paths in this test.
@@ -107,7 +112,7 @@ function makeStubSupabase(state: StubState) {
 
 // ── ITN payload builder ───────────────────────────────────────────────
 function buildItnPayload(opts: {
-  paymentType: "subscription" | "priority" | "bundle" | "business";
+  paymentType: "subscription" | "priority" | "bundle" | "business" | "ad";
   paymentId: string;
   userId: string;
   memberId: string;
@@ -127,14 +132,7 @@ function buildItnPayload(opts: {
     custom_str3: opts.memberId,
     custom_str4: opts.slots ? JSON.stringify(opts.slots) : "",
   };
-  // Compute signature using the same canonicalisation the handler uses.
-  const sigString = Object.keys(data)
-    .filter((k) => data[k] !== "")
-    .map((k) => `${k}=${encodeURIComponent(data[k]).replace(/%20/g, "+")}`)
-    .join("&");
-  const sigInput =
-    `${sigString}&passphrase=${encodeURIComponent(PASSPHRASE).replace(/%20/g, "+")}`;
-  data.signature = md5(sigInput);
+  data.signature = md5(itnSignatureInput(new URLSearchParams(data).toString(), PASSPHRASE));
   return new URLSearchParams(data).toString();
 }
 
@@ -362,4 +360,35 @@ Deno.test("ITN: payment matching the saved expected amount activates the plan an
   await res.text();
   assertEquals(state.inserts.filter((i) => i.table === "member_subscriptions").length, 1);
   assertEquals(state.inserts.filter((i) => i.table === "priority_subscriptions").length, 3);
+});
+
+// ── Ads ───────────────────────────────────────────────────────────────
+
+Deno.test("ITN: an ad payment is settled by the database and never touches plans", async () => {
+  for (const [outcome, status] of [["paid", 200], ["already", 200], ["held", 200], ["underpaid", 400], ["unknown", 400]] as const) {
+    const state = newState();
+    const calls: { fn: string; args: Record<string, unknown> }[] = [];
+    const supabaseClient = {
+      ...makeStubSupabase(state),
+      rpc: (fn: string, args: Record<string, unknown>) => {
+        calls.push({ fn, args });
+        return Promise.resolve({ data: outcome, error: null });
+      },
+    };
+    const body = buildItnPayload({ paymentType: "ad", paymentId: "PAY-AD-1", userId: "u", memberId: "m", amount: 299 });
+    const res = await handlePayfastItn(buildRequest(body), { supabaseClient, passphraseOverride: PASSPHRASE });
+    await res.text();
+    assertEquals(res.status, status);
+    assertEquals(calls, [{ fn: "settle_ad_order", args: { _payment: "PAY-AD-1", _amount: 299, _reference: "pf-PAY-AD-1" } }]);
+    assertEquals(state.inserts.length, 0);
+  }
+});
+
+Deno.test("ITN: without a passphrase every payment message is refused", async () => {
+  const state = newState();
+  const body = buildItnPayload({ paymentType: "business", paymentId: "PAY-FAKE", userId: "u", memberId: "m", amount: 299 });
+  const res = await handlePayfastItn(buildRequest(body), { supabaseClient: makeStubSupabase(state), passphraseOverride: "" });
+  await res.text();
+  assertEquals(res.status, 503);
+  assertEquals(state.inserts.length, 0);
 });

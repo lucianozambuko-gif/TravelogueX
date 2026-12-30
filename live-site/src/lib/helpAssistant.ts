@@ -37,7 +37,7 @@ const BY_PORTAL: Record<string, string[]> = {
     "How do priority listing slots work?",
   ],
   travel_agent: [
-    "How do I send a quote and take a deposit?",
+    "How do I send a quote?",
     "Where do trip enquiries show up?",
     "How do I list an organised trip?",
     "How do I withdraw from my wallet?",
@@ -46,7 +46,7 @@ const BY_PORTAL: Record<string, string[]> = {
     "How do I add a stay or tour listing?",
     "How do I turn on my company page?",
     "Where do stay enquiries arrive?",
-    "How do I choose my priority slots?",
+    "How do I list a restaurant or food tour?",
   ],
 };
 

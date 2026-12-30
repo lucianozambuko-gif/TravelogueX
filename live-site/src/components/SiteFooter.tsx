@@ -43,6 +43,11 @@ const SiteFooter = () => {
             </h4>
             <ul className="space-y-2">
               <li>
+                <Link to="/discover" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Discover TravelogueX
+                </Link>
+              </li>
+              <li>
                 <Link to="/search" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
                   Search Trips
                 </Link>
@@ -53,6 +58,16 @@ const SiteFooter = () => {
                   className="text-sm text-card-foreground/70 hover:text-accent transition-colors"
                 >
                   Member Directory
+                </Link>
+              </li>
+              <li>
+                <Link to="/community-tourism" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Community Tourism
+                </Link>
+              </li>
+              <li>
+                <Link to="/travel-stories" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Travel Stories
                 </Link>
               </li>
               <li>
@@ -92,13 +107,23 @@ const SiteFooter = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/subscription" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                <Link to="/subscription?plan=priority" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
                   Priority Listing
                 </Link>
               </li>
               <li>
                 <Link to="/subscription" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
                   Subscription Packages
+                </Link>
+              </li>
+              <li>
+                <Link to="/food-tourism" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Food Tourism
+                </Link>
+              </li>
+              <li>
+                <Link to="/advertise" className="text-sm text-card-foreground/70 hover:text-accent transition-colors">
+                  Advertise with us
                 </Link>
               </li>
             </ul>
@@ -136,12 +161,13 @@ const SiteFooter = () => {
             </ul>
           </div>
         </div>
-        <div className="mt-10 pt-6 border-t border-card-foreground/10 space-y-4">
+        <div className="mt-10 pt-6 pb-16 sm:pb-12 border-t border-card-foreground/10 space-y-4">
           <p className="text-[10px] text-card-foreground/40 leading-relaxed max-w-3xl">
             <strong className="text-card-foreground/50">Disclaimer:</strong> All arrangements are exclusively between
             the trip author and the client. TravelogueX bears no responsibility for any outcomes, disputes, or issues
             arising from such consultancy or assistance. Our sole role is to display trips, present trip authors, and
-            facilitate contact between them and other registered members.
+            facilitate contact between them and other registered members. Members pay each other directly: TravelogueX
+            takes no payments, deposits or fees between members.
           </p>
           <p className="text-xs text-card-foreground/40">© 2026 TravelogueX. All rights reserved.</p>
         </div>

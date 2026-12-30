@@ -40,9 +40,9 @@ const plans: Record<
   sub: {
     icon: Users,
     name: "Premium Membership",
-    price: "SEK 111.81",
+    price: "R99",
     unit: "/year · One-time annual payment · No auto-renewal",
-    cta: "Pay with PayFast — SEK 111.81/year",
+    cta: "Pay with PayFast — R99/year",
     items: [
       <>
         Full access to <B>member profiles</B> and <B>contact details</B>
@@ -59,9 +59,9 @@ const plans: Record<
   prio: {
     icon: Star,
     name: "Priority Listing",
-    price: "SEK 167.71",
-    unit: "/slot/year · No auto-renewal",
-    cta: "Pay with PayFast — SEK 167.71/slot",
+    price: "R49",
+    unit: "/slot/month · No auto-renewal",
+    cta: "Pay with PayFast — R49/slot",
     items: [
       <>
         Your matching trips appear <B>at the top of search results</B>
@@ -75,16 +75,16 @@ const plans: Record<
   },
   both: {
     icon: Box,
-    name: "Subscribe + Boost",
-    price: "SEK 279.52",
-    unit: "+/year · SEK 111.81 subscription + SEK 167.71/slot",
-    cta: "Pay with PayFast — SEK 279.52/year",
+    name: "Creator (travel bloggers)",
+    price: "R79",
+    unit: "/month · includes 1 priority slot · No auto-renewal",
+    cta: "Pay with PayFast — R79/month",
     items: [
       <>
         Everything in <B>Premium Membership</B>
       </>,
       <>
-        Plus one or more <B>Priority Listing</B> slots
+        <B>1 Priority Listing</B> slot included; extra slots R49 a month each
       </>,
       <>One single checkout</>,
     ],
@@ -207,7 +207,7 @@ function SubscriptionPage() {
           <h3 className={h3}>Key Details</h3>
           <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
             <li>
-              Costs <B>SEK 111.81/year</B> — a single annual payment with <B>no auto-renewal</B>.
+              Costs <B>R99/year</B> — a single annual payment with <B>no auto-renewal</B>.
             </li>
             <li>
               Completely <B>independent</B> from Priority Listing — you can subscribe without
@@ -233,7 +233,7 @@ function SubscriptionPage() {
           <h3 className={h3}>How It Works</h3>
           <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
             <li>
-              Purchase one or more <B>Priority Slots</B> at <B>SEK 167.71/year each</B>.
+              Purchase one or more <B>Priority Slots</B> at <B>R49/month each</B>.
             </li>
             <li>
               Each slot lets you select up to <B>2 countries</B> and <B>2 trip classifications</B>.
@@ -268,7 +268,7 @@ function SubscriptionPage() {
           <h3 className={h3}>Key Details</h3>
           <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
             <li>
-              <B>Flat-rate pricing</B> — SEK 167.71/year per slot. No auction, no pay-per-click, no
+              <B>Flat-rate pricing</B> — R49/month per slot. No auction, no pay-per-click, no
               variable pricing.
             </li>
             <li>
@@ -280,7 +280,7 @@ function SubscriptionPage() {
               criteria.
             </li>
             <li>
-              <B>No auto-renewal</B> — slots expire after 12 months. You'll be notified before
+              <B>No auto-renewal</B> — slots expire after one month. You'll be notified before
               expiration.
             </li>
             <li>

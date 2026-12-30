@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { listingColumns } from "@/lib/dbColumns";
 import { toListing, type CBTListing, type ListingRow } from "@/hooks/useCbtListings";
 import type { CompanyPageRow } from "@/lib/companyPages";
 
@@ -34,12 +35,14 @@ export function useCompanyPage(slug?: string) {
 
 /** A company's approved listings, newest first. */
 export function useCompanyListings(ownerId?: string | null) {
+  const { user } = useAuth();
+  const signedIn = !!user;
   return useQuery({
-    queryKey: ["company-page-listings", ownerId ?? null],
+    queryKey: ["company-page-listings", ownerId ?? null, signedIn],
     enabled: !!ownerId,
     queryFn: async (): Promise<CBTListing[]> => {
       const { data, error } = await (supabase.from("cbt_listings") as any)
-        .select("*")
+        .select(listingColumns(signedIn))
         .eq("owner_id", ownerId)
         .eq("status", "published")
         .order("created_at", { ascending: false });

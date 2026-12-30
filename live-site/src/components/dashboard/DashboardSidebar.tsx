@@ -2,17 +2,17 @@ import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, FileText, MessageSquare, Heart, ClipboardList, Image, MapPin, Star, Search,
-  Users, User, DollarSign, Wallet, Crown, Lock, Menu, Moon, Sun, DoorOpen, Megaphone, Building2, LifeBuoy, Ticket, Banknote, Store, Receipt,
+  Users, User, DollarSign, Wallet, Crown, Lock, Menu, Moon, Sun, DoorOpen, Megaphone, Building2, LifeBuoy, Ticket, Banknote, Store, Receipt, Link2, PenLine, BadgePercent,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 
 export type DashboardSection =
-  | "overview" | "trips" | "bookings" | "quotes" | "inquiries" | "favorites" | "reviews" | "gallery"
+  | "overview" | "trips" | "bookings" | "quotes" | "links" | "inquiries" | "favorites" | "reviews" | "gallery"
   | "browse" | "community" | "history" | "groups"
   | "profile" | "consultancy" | "wallet" | "subscription" | "security"
-  | "portal" | "creator" | "payouts" | "business" | "listings" | "support";
+  | "portal" | "creator" | "payouts" | "business" | "listings" | "support" | "articles" | "advertising";
 
 type Item = { id: DashboardSection; label: string; icon: LucideIcon; hint: string; to?: string };
 
@@ -24,18 +24,21 @@ export const DASHBOARD_MENU: { title: string; items: Item[] }[] = [
       { id: "portal", label: "My portal", icon: DoorOpen, hint: "What your portal gives you and how you earn" },
       { id: "creator", label: "Creator Studio", icon: Megaphone, hint: "Your links, followers, tier and earnings" },
       { id: "payouts", label: "Partner payouts", icon: Banknote, hint: "What you've earned, your bank account and monthly statements" },
-      { id: "listings", label: "My listings", icon: Store, hint: "Your projects in the community tourism directory" },
+      { id: "listings", label: "My listings", icon: Store, hint: "Your stays, tours, restaurants and food experiences" },
       { id: "business", label: "Business tools", icon: Building2, hint: "Verified badge, marketing and your listings" },
+      { id: "advertising", label: "Advertising", icon: BadgePercent, hint: "Make an ad, pay for it and see how it does" },
     ],
   },
   {
     title: "My travels",
     items: [
       { id: "trips", label: "My trips", icon: FileText, hint: "Trips you've shared or planned with AI" },
+      { id: "articles", label: "My stories", icon: PenLine, hint: "Your stories, videos and live streams, your drafts and how they do" },
       { id: "bookings", label: "My bookings", icon: Ticket, hint: "Your tickets, stays and tours, kept private" },
-      { id: "quotes", label: "Quotes & deposits", icon: Receipt, hint: "Quotes you get or send, and the deposits paid on them" },
+      { id: "quotes", label: "Quotes", icon: Receipt, hint: "Quotes you send or receive. Bookings and payments are arranged directly with the agent." },
+      { id: "links", label: "Links & WhatsApp", icon: Link2, hint: "Your own affiliate links, and WhatsApp enquiries on the Travel Agent plan" },
       { id: "inquiries", label: "Trip inquiries", icon: MessageSquare, hint: "Questions about your trips" },
-      { id: "favorites", label: "Favourites", icon: Heart, hint: "Trips you've saved" },
+      { id: "favorites", label: "Favourites", icon: Heart, hint: "Trips and stories you've saved" },
       { id: "reviews", label: "Experience reports", icon: ClipboardList, hint: "Report on places you've been" },
       { id: "gallery", label: "Photo gallery", icon: Image, hint: "Your trip photos" },
     ],
@@ -58,7 +61,7 @@ export const DASHBOARD_MENU: { title: string; items: Item[] }[] = [
     title: "My account",
     items: [
       { id: "profile", label: "Profile", icon: User, hint: "Edit how others see you" },
-      { id: "consultancy", label: "Consultancy", icon: DollarSign, hint: "Offer paid travel advice" },
+      { id: "consultancy", label: "Consultancy", icon: DollarSign, hint: "Offer travel advice. Members pay you directly." },
       { id: "wallet", label: "Wallet", icon: Wallet, hint: "Earnings and payouts" },
       { id: "subscription", label: "Subscription", icon: Crown, hint: "Your plan and listings" },
       { id: "security", label: "Password & security", icon: Lock, hint: "Change your password" },
@@ -99,13 +102,17 @@ type Props = {
 
 const MenuList = ({ active, onSelect, badges, darkMode, onToggleDark, hidden, portalTitle, featured, onPicked }: Props & { onPicked?: () => void }) => (
   <nav aria-label="Dashboard menu" className="flex flex-col gap-4">
-    {buildMenu(portalTitle, featured).map((group) => (
+    {buildMenu(portalTitle, featured)
+      .map((group) => ({ ...group, items: group.items.filter((it) => !hidden?.includes(it.id)) }))
+      // A heading with nothing under it (Start here, once its items moved to the portal group) is left out.
+      .filter((group) => group.items.length > 0)
+      .map((group) => (
       <div key={group.title}>
         <p className="px-3 pb-1 text-[10px] font-body font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           {group.title}
         </p>
         <ul className="flex flex-col gap-0.5">
-          {group.items.filter((it) => !hidden?.includes(it.id)).map(({ id, label, icon: Icon }) => {
+          {group.items.map(({ id, label, icon: Icon }) => {
             const isActive = active === id;
             const count = badges?.[id] ?? 0;
             return (
@@ -176,7 +183,7 @@ const DashboardSidebar = (props: Props) => {
         </Sheet>
       </div>
       {/* Desktop: a sticky side menu */}
-      <aside className="hidden lg:block lg:sticky lg:top-32 self-start rounded-xl border border-border bg-card p-3 max-h-[calc(100vh-9rem)] overflow-y-auto">
+      <aside className="hidden lg:block lg:sticky lg:top-32 self-start rounded-xl border border-border bg-card p-3 max-h-[calc(100vh-13rem)] overflow-y-auto">
         <MenuList {...props} />
       </aside>
     </>

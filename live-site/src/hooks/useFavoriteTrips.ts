@@ -1,4 +1,4 @@
-import { TRIP_WITH_AUTHOR } from "@/lib/dbColumns";
+import { withTripCostCurrency } from "@/lib/dbColumns";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,15 +23,14 @@ export function useMyFavoriteTrips() {
       const ids = (bookmarks ?? []).map((b) => b.trip_id).filter(Boolean);
       if (ids.length === 0) return [] as DbTrip[];
 
-      const { data: trips, error: tErr } = await supabase
-        .from("trips")
-        .select(TRIP_WITH_AUTHOR)
-        .in("id", ids);
+      const { data: trips, error: tErr } = await withTripCostCurrency((c) =>
+        supabase.from("trips").select(c.withAuthor).in("id", ids),
+      );
       if (tErr) throw tErr;
 
       // Preserve favorited-on order
       const order = new Map(ids.map((id, i) => [id, i]));
-      return [...(trips as DbTrip[])].sort(
+      return [...((trips ?? []) as unknown as DbTrip[])].sort(
         (a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)
       );
     },

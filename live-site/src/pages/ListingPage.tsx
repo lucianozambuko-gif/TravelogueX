@@ -14,6 +14,7 @@ import {
   Phone,
   Tag,
   Users,
+  UtensilsCrossed,
 } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -22,9 +23,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { useCompanyPageLinks } from "@/hooks/useCompanyPages";
 import { useListing, useListingBusyDates } from "@/hooks/useListing";
-import { categoryLabel, formatListingPrice, isStayCategory, offerIsLive } from "@/lib/companyListings";
+import { categoryLabel, dietaryLabel, directoryFor, formatListingPriceForVisitor, isFoodCategory, isStayCategory, offerIsLive } from "@/lib/companyListings";
 import { companyPagePath } from "@/lib/companyPages";
 import { formatBusyRange, formatIsoDay } from "@/lib/listingEnquiries";
 import { countryName } from "@/lib/listingCountry";
@@ -33,6 +35,7 @@ import { countryName } from "@/lib/listingCountry";
 const ListingPage = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const { currency: visitorCurrency, convert, format: formatMoneyInVisitorCcy } = useCurrency();
   const { data: listing, isLoading } = useListing(id);
   const { data: busy = [] } = useListingBusyDates(listing ? listing.id : null);
   const { data: companies = {} } = useCompanyPageLinks();
@@ -81,13 +84,15 @@ const ListingPage = () => {
   }
 
   const stay = isStayCategory(listing.category);
+  const food = isFoodCategory(listing.category);
+  const directory = directoryFor(listing.category);
   const isLive = listing.status === "published";
   const isOwner = !!user && listing.ownerId === user.id;
   const country = countryName(listing.country);
   const place = listing.city ? `${listing.city}, ${country}` : country;
   const gallery = [listing.image, ...listing.photos].filter(Boolean) as string[];
   const main = gallery[Math.min(shown, gallery.length - 1)] ?? null;
-  const price = formatListingPrice(listing.priceFrom, listing.priceCurrency, listing.priceUnit);
+  const price = formatListingPriceForVisitor(listing.priceFrom, listing.priceCurrency, listing.priceUnit, visitorCurrency, convert, formatMoneyInVisitorCcy);
   const offer = offerIsLive(listing.offerText, listing.offerEnds);
   const company = listing.ownerId ? companies[listing.ownerId] : null;
   const canEnquire = isLive && listing.acceptsEnquiries && !!listing.ownerId && !isOwner;
@@ -97,10 +102,10 @@ const ListingPage = () => {
       <SiteHeader />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 font-body sm:px-6">
         <Link
-          to={stay ? "/accommodation" : "/community-tourism"}
+          to={directory.path}
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" /> {stay ? "All stays" : "Community tourism"}
+          <ArrowLeft className="h-4 w-4" /> {directory.label}
         </Link>
 
         {!isLive && isOwner && (
@@ -164,9 +169,19 @@ const ListingPage = () => {
               {listing.durationLabel && (
                 <Badge variant="outline" className="gap-1"><Clock className="h-3 w-3" /> {listing.durationLabel}</Badge>
               )}
+              {food && listing.cuisine && (
+                <Badge variant="outline" className="gap-1"><UtensilsCrossed className="h-3 w-3" /> {listing.cuisine}</Badge>
+              )}
+              {food && listing.dietary.map((d) => <Badge key={d} variant="secondary">{dietaryLabel(d)}</Badge>)}
             </div>
 
             <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-foreground/90">{listing.description}</p>
+
+            {food && listing.dietary.length > 0 && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                The host told us which diets they cater for. If you have an allergy, check with them before you eat.
+              </p>
+            )}
 
             {listing.inclusions.length > 0 && (
               <section className="mt-6">
@@ -240,8 +255,14 @@ const ListingPage = () => {
               <p className="text-xs text-muted-foreground">The host isn't taking enquiries through TravelogueX right now.</p>
             ) : null}
             <p className="text-xs text-muted-foreground">
-              Enquiries are free. You agree dates and payment with the host.
+              Enquiries are free. You agree dates and payment with the host directly; nothing is paid on TravelogueX.
             </p>
+            {!user && (
+              <p className="text-xs text-muted-foreground">
+                <Link to="/login" className="font-semibold text-accent hover:underline">Sign in</Link> to see the host's
+                email and phone.
+              </p>
+            )}
             {(listing.email || listing.phone || listing.website) && (
               <div className="space-y-2 border-t border-border pt-4 text-sm">
                 {listing.email && (

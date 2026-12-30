@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SpotlightSlot, StampSlot } from "@/components/ads/AdSlots";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import QuickTripModal from "@/components/QuickTripModal";
@@ -20,7 +21,7 @@ import { dbTripToDisplay, dbMemberToDisplay } from "@/lib/dataConverters";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscriptionStatus } from "@/hooks/useSubscriptionStatus";
-import { useFormatFromEur } from "@/contexts/CurrencyContext";
+import { useFormatFrom } from "@/contexts/CurrencyContext";
 import { useFreeTrips } from "@/hooks/useFreeTrips";
 import { useSubscriptionPackages } from "@/hooks/useSubscriptionPackages";
 import { MEMBERSHIP_PLANS } from "@/lib/plans";
@@ -31,7 +32,7 @@ const MOBILE_FEATURES = [
   { img: "/images/hd/airport-tile.webp", icon: Sparkles, title: "AI trip plans", line: "Day by day, in minutes", to: "/ai-trip-builder" },
   { img: "/images/hd/burj-tile.webp", icon: BedDouble, title: "Stays & flights", line: "Book in one place", to: "/accommodation" },
   { img: "/images/hd/halong-tile.webp", icon: Search, title: "Real trips", line: "By real travellers", to: "/search" },
-  { img: "/images/hd/streetfood-tile.webp", icon: HandHeart, title: "Local tourism", line: "Money stays local", to: "/community-tourism" },
+  { img: "/images/hd/streetfood-tile.webp", icon: HandHeart, title: "Community-based tourism", line: "Stays & tours by locals", to: "/community-tourism" },
   { img: "/images/hd/durban-tile.webp", icon: MessageCircle, title: "Ask experts", line: "Chat & groups", to: "/directory" },
   { img: "/images/hd/castle-tile.webp", icon: TrendingUp, title: "Earn from trips", line: "Share & get paid", to: "/trip/new" },
 ];
@@ -63,7 +64,6 @@ const sortTeasers = (list: RecentTeaser[]) =>
 const Index = () => {
   const { user } = useAuth();
   const { isPaid } = useSubscriptionStatus();
-  const fmtEur = useFormatFromEur();
   const freeTrips = useFreeTrips();
   const freeCtaHref = user ? (isPaid || freeTrips.remaining > 0 ? "/ai-trip-builder" : "/subscription?plan=subscription") : "/register";
   const freeCtaLabel = user
@@ -83,8 +83,10 @@ const Index = () => {
     priority: costPerSlot,
     bundle: bundleCost,
     business: businessCost,
+    planCurrency,
     ready: pricesReady,
   } = useSubscriptionPackages();
+  const fmtEur = useFormatFrom(planCurrency);
   const [recentTeasers, setRecentTeasers] = useState<RecentTeaser[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -384,16 +386,16 @@ const Index = () => {
                           <div>
                             <h3 className="font-semibold text-foreground mb-1">Travel Consultancy</h3>
                             <p className="text-xs leading-relaxed">
-                              Offer paid consultancy services directly through your member profile. Set your hourly or
-                              per-trip rate, describe your areas of expertise, and let subscribers contact you for
-                              personalised travel advice. You control the pricing and scope of your services.
+                              Offer travel advice from your member profile. Set your rate per session and describe what
+                              you know. Members send you a request, and you agree the session and payment with them
+                              directly. TravelogueX takes no payment or fee.
                             </p>
                           </div>
 
                           <div>
                             <h3 className="font-semibold text-foreground mb-1">Priority Listing</h3>
                             <p className="text-xs leading-relaxed">
-                              Invest in priority listing slots ({pricesReady ? fmtEur(costPerSlot) : "…"}/slot/year) to ensure your documented trips appear
+                              Invest in priority listing slots ({pricesReady ? fmtEur(costPerSlot) : "…"}/slot/month) to ensure your documented trips appear
                               prominently when users search for your specialised countries and classifications. Each
                               slot covers up to 2 countries and 2 trip classifications. Ideal for professionals and
                               travel consultants who want maximum visibility.
@@ -441,15 +443,15 @@ const Index = () => {
             </div>
           </div>
 
-          {/* Quick access to the two live booking surfaces */}
-          <div className="hidden md:flex flex-col items-start gap-2.5 mb-6">
-            <Button asChild className="h-12 px-6 rounded-md font-body font-bold uppercase tracking-wide bg-accent text-accent-foreground hover:bg-gold-dark">
+          {/* Quick access to the two live booking surfaces (full width on phones) */}
+          <div className="flex flex-col items-stretch md:items-start gap-2 md:gap-2.5 mb-5 md:mb-6 max-w-md md:max-w-none">
+            <Button asChild className="h-11 md:h-12 px-4 md:px-6 rounded-md font-body font-bold uppercase tracking-wide text-xs md:text-sm bg-accent text-accent-foreground hover:bg-gold-dark">
               <Link to="/accommodation">
                 <BedDouble className="h-4 w-4 mr-2" />
                 Accommodation & More
               </Link>
             </Button>
-            <Button asChild className="h-12 px-6 rounded-md font-body font-bold uppercase tracking-wide bg-[#178A45] text-white hover:bg-[#13733A]">
+            <Button asChild className="h-11 md:h-12 px-4 md:px-6 rounded-md font-body font-bold uppercase tracking-wide text-xs md:text-sm bg-[#178A45] text-white hover:bg-[#13733A]">
               <Link to="/community-tourism">
                 <HandHeart className="h-4 w-4 mr-2" />
                 Find a community-based tourism
@@ -680,6 +682,8 @@ const Index = () => {
         </div>
       </section>
 
+      <StampSlot section="home" />
+
       {/* Featured trips */}
       <section className="py-14">
         <div className="container">
@@ -762,93 +766,21 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Membership plans: one per portal */}
-      <section className="py-14 border-b border-border">
-        <div className="container">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-            className="text-center mb-8"
-          >
-            <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent mb-1">
-              Membership Plans
-            </p>
-            <h2 className="font-display text-2xl font-bold text-foreground mb-2">A plan for every portal</h2>
-            <p className="hidden md:block text-sm text-muted-foreground font-body max-w-lg mx-auto">
-              Every new member gets 7 days free of the plan that matches their account type. After that, one
-              yearly payment, no auto-renewal.
-            </p>
-          </motion.div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {MEMBERSHIP_PLANS.map((plan, i) => {
-              const Icon = plan.icon;
-              const price = plan.id === "traveler" ? subscriptionCost : plan.id === "creator" ? bundleCost : businessCost;
-              const highlighted = plan.id === "creator";
-              return (
-                <motion.div
-                  key={plan.id}
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-60px" }}
-                  transition={{ duration: 0.5, delay: i * 0.12, ease: "easeOut" }}
-                  className={`bg-card border-2 rounded-lg p-6 md:p-8 flex flex-col relative ${
-                    highlighted ? "border-accent/60" : "border-border"
-                  }`}
-                >
-                  {plan.badge && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                      <Badge className="bg-accent text-accent-foreground font-body text-[10px] px-2">{plan.badge}</Badge>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2 mb-3">
-                    <Icon className="h-5 w-5 text-accent" />
-                    <p className="text-xs font-body font-semibold uppercase tracking-[0.2em] text-accent">
-                      Plan {plan.number}
-                    </p>
-                  </div>
-                  <h2 className="font-display text-xl font-bold text-foreground mb-1">{plan.name}</h2>
-                  <p className="text-sm font-body font-medium text-foreground/80 mb-3">{plan.forWho}</p>
-                  <ul className="space-y-1.5 mb-5 flex-1">
-                    {plan.features.map((f) => (
-                      <li key={f} className="flex items-start gap-2 text-xs md:text-sm text-muted-foreground font-body">
-                        <Check className="h-3.5 w-3.5 text-accent mt-0.5 shrink-0" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mb-4">
-                    <p className="font-display text-2xl font-bold text-foreground">
-                      {pricesReady ? fmtEur(price) : "…"}
-                      <span className="text-sm font-normal text-muted-foreground">/year</span>
-                    </p>
-                    <p className="text-[10px] text-muted-foreground font-body">One-time annual payment · No auto-renewal</p>
-                  </div>
-                  <Link to={`/subscription?plan=${plan.tab}`}>
-                    <Button
-                      variant={highlighted ? "default" : "outline"}
-                      className={`w-full font-body text-sm ${
-                        highlighted
-                          ? "bg-accent text-accent-foreground hover:bg-gold-dark"
-                          : "border-accent/40 text-accent hover:bg-accent hover:text-accent-foreground"
-                      }`}
-                    >
-                      {plan.cta}
-                    </Button>
-                  </Link>
-                </motion.div>
-              );
-            })}
-          </div>
-          <p className="text-center text-xs text-muted-foreground font-body mt-6">
-            Need more reach? Add extra priority listing slots to any plan for {pricesReady ? fmtEur(costPerSlot) : "…"}/slot/year.{" "}
-            <Link to="/subscription?plan=priority" className="text-accent hover:underline">
-              Add slots
-            </Link>
+      {/* Membership plans: the full cards live on the plans page, so the home page keeps room for what the app offers */}
+      <section className="py-6 border-b border-border">
+        <div className="container flex flex-col items-center justify-center gap-2 text-center md:flex-row md:gap-4">
+          <p className="text-sm text-muted-foreground font-body">
+            <span className="font-semibold text-foreground">A plan for every portal.</span> New members get 7 days free
+            of the plan that matches their account type.
           </p>
+          <Link to="/subscription" className="inline-flex items-center gap-1 text-sm font-semibold text-accent font-body hover:underline">
+            See plans and prices
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
       </section>
+
+      <div className="container"><SpotlightSlot section="home" /></div>
 
       {/* AI Trip Builder CTA */}
       <section className="hidden md:block py-14 bg-secondary text-secondary-foreground border-y border-border">
@@ -903,7 +835,7 @@ const Index = () => {
               {
                 img: "/images/castle.jpg",
                 title: "Discover authentic places",
-                desc: "Find community-based tourism projects and local experiences that put money straight into the hands of local people.",
+                desc: "Find community-based tourism projects, homestays and local experiences, and agree your stay with the host directly.",
                 quote: "Travel far enough, you meet yourself.",
                 cta: "Explore community tourism",
                 to: "/community-tourism",
@@ -1018,7 +950,7 @@ const Index = () => {
               },
               {
                 title: "Monetise Your Travel Expertise",
-                desc: "Experienced travelers can offer paid consultancy services through their profile, set hourly or per-trip rates, and use priority listing to boost visibility. Combined with a strong shield rating and documented trip history, the platform helps turn travel knowledge into a credible, data-driven portfolio that attracts clients and subscribers.",
+                desc: "Experienced travelers can offer advice through their profile, set a rate per session that members pay them directly, and use priority listing to boost visibility. Combined with a strong shield rating and documented trip history, the platform helps turn travel knowledge into a credible, data-driven portfolio that attracts clients and subscribers.",
               },
               {
                 title: "AI-Powered Trip Builder",

@@ -1,19 +1,20 @@
 import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Trophy } from "lucide-react";
+import { Star, Trophy } from "lucide-react";
+import { earnsTrophy, type RatingSummary } from "@/lib/leaderboard";
 import { getClassificationLabel } from "@/lib/mockData";
 import type { DisplayTrip } from "@/components/TripCard";
 
 interface LeaderboardListProps {
-  trips: DisplayTrip[];
+  trips: (DisplayTrip & { rating?: RatingSummary })[];
 }
 
 const LeaderboardList = ({ trips }: LeaderboardListProps) => {
   if (trips.length === 0) {
     return (
       <div className="text-center py-16">
-        <p className="text-muted-foreground font-body">No trips match the selected filters.</p>
+        <p className="text-muted-foreground font-body">No public trips here yet. Share one and it will show up for members to rate.</p>
       </div>
     );
   }
@@ -22,7 +23,7 @@ const LeaderboardList = ({ trips }: LeaderboardListProps) => {
     <div className="space-y-2">
       {trips.map((trip, index) => {
         const rank = index + 1;
-        const isTop3 = rank <= 3;
+        const isTop3 = earnsTrophy(rank, trip.rating);
         const medalColors = [
           "text-accent bg-accent/10 border-accent/30",
           "text-muted-foreground bg-secondary border-border",
@@ -58,8 +59,17 @@ const LeaderboardList = ({ trips }: LeaderboardListProps) => {
                     ))}
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 text-muted-foreground shrink-0">
-                  <span className="font-display font-semibold text-sm">{trip.totalDays}d</span>
+                <div className="flex flex-col items-end gap-1 text-muted-foreground shrink-0">
+                  {trip.rating ? (
+                    <span className="flex items-center gap-1 text-foreground" aria-label={`Rated ${trip.rating.avg.toFixed(1)} out of 5 by ${trip.rating.count} members`}>
+                      <Star className="h-3.5 w-3.5 fill-accent text-accent" />
+                      <span className="font-display font-semibold text-sm">{trip.rating.avg.toFixed(1)}</span>
+                      <span className="text-[10px] text-muted-foreground">({trip.rating.count})</span>
+                    </span>
+                  ) : (
+                    <span className="text-[10px]">Not rated yet</span>
+                  )}
+                  <span className="font-display font-semibold text-xs">{trip.totalDays}d</span>
                 </div>
               </CardContent>
             </Card>
