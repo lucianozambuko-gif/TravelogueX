@@ -68,7 +68,10 @@ Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and 
 
 This repo now includes `public/.htaccess` so the built Vite SPA can run correctly on Apache-based cPanel hosting with client-side routing.
 
-For a full cPanel + MySQL migration handoff, see:
+**To host the site on cPanel, follow `docs/cpanel.md`** (`npm run build:cpanel`). The database and
+server functions stay in Supabase, so no MySQL is needed.
+
+The files below are an older plan for replacing Supabase with PHP and MySQL. It was never built:
 
 - `docs/cpanel-mysql-migration.md`
 - `/mnt/documents/cpanel-migration-pack/mysql_schema.sql`

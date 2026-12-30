@@ -20,6 +20,7 @@ import {
   assertNotEquals,
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { handlePayfastItn, md5 } from "./index.ts";
+import { itnSignatureInput } from "../_shared/payfastSignature.ts";
 
 const PASSPHRASE = "test-passphrase";
 
@@ -131,14 +132,7 @@ function buildItnPayload(opts: {
     custom_str3: opts.memberId,
     custom_str4: opts.slots ? JSON.stringify(opts.slots) : "",
   };
-  // Compute signature using the same canonicalisation the handler uses.
-  const sigString = Object.keys(data)
-    .filter((k) => data[k] !== "")
-    .map((k) => `${k}=${encodeURIComponent(data[k]).replace(/%20/g, "+")}`)
-    .join("&");
-  const sigInput =
-    `${sigString}&passphrase=${encodeURIComponent(PASSPHRASE).replace(/%20/g, "+")}`;
-  data.signature = md5(sigInput);
+  data.signature = md5(itnSignatureInput(new URLSearchParams(data).toString(), PASSPHRASE));
   return new URLSearchParams(data).toString();
 }
 

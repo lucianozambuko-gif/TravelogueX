@@ -51,8 +51,8 @@ const AdminArticlesSection = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display text-2xl font-bold">Travel Articles</h2>
-        <p className="text-sm text-muted-foreground">Members publish straight away. Here you handle reports, pick favourites for the top of the page, and hide articles that break the rules.</p>
+        <h2 className="font-display text-2xl font-bold">Travel Stories</h2>
+        <p className="text-sm text-muted-foreground">Members publish straight away. Here you handle reports, pick favourites for the top of the page, and hide stories that break the rules.</p>
       </div>
 
       <section className="space-y-3">
@@ -61,7 +61,7 @@ const AdminArticlesSection = () => {
         {open.map((r) => (
           <Card key={r.id}>
             <CardContent className="space-y-2 p-4 text-sm">
-              <p><a href={`/travel-articles/${r.slug}`} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-accent">{r.title}</a></p>
+              <p><a href={`/travel-stories/${r.slug}`} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-accent">{r.title}</a></p>
               <p className="text-muted-foreground">{REPORT_REASONS.find((x) => x.value === r.reason)?.label} · from {r.reporter_name} · {formatDay(r.created_at)}</p>
               {r.details && <p className="whitespace-pre-line">{r.details}</p>}
               <div className="flex flex-wrap gap-2">
@@ -75,15 +75,15 @@ const AdminArticlesSection = () => {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-semibold">All articles ({articles.data?.length ?? 0})</h3>
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title, author or country" aria-label="Search articles" className="w-full sm:w-72" />
+          <h3 className="font-semibold">All stories ({articles.data?.length ?? 0})</h3>
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title, author or country" aria-label="Search stories" className="w-full sm:w-72" />
         </div>
         {list.length === 0 && <p className="text-sm text-muted-foreground">Nothing here.</p>}
         {list.map((a) => (
           <Card key={a.id}>
             <CardContent className="space-y-3 p-4 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <a href={`/travel-articles/${a.slug}`} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-accent">{a.title || "Untitled draft"}</a>
+                <a href={`/travel-stories/${a.slug}`} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-accent">{a.title || "Untitled draft"}</a>
                 <Badge variant="secondary">{a.hidden ? "Hidden" : a.status === "published" ? "Live" : "Draft"}</Badge>
                 {a.featured && <Badge className="bg-accent text-accent-foreground">Picked</Badge>}
               </div>
@@ -92,14 +92,14 @@ const AdminArticlesSection = () => {
               </p>
               <Input
                 value={notes[a.id] ?? a.admin_note} onChange={(e) => setNotes((n) => ({ ...n, [a.id]: e.target.value }))}
-                maxLength={500} placeholder="Note to the author, shown when you hide the article" aria-label="Note to the author"
+                maxLength={500} placeholder="Note to the author, shown when you hide the story" aria-label="Note to the author"
               />
               <div className="flex flex-wrap gap-2">
                 {a.status === "published" && !a.hidden && (
                   <Button size="sm" variant="outline" onClick={() => moderate(a, { featured: !a.featured })}>{a.featured ? "Remove from picks" : "Pick for the top"}</Button>
                 )}
                 <Button size="sm" variant="outline" onClick={() => moderate(a, { hidden: !a.hidden })}>{a.hidden ? "Show again" : "Hide"}</Button>
-                <ConfirmDelete title="Delete this article?" text="It is removed for good, with its likes and comments. Hiding it can be undone." onConfirm={() => run("delete_article", { _id: a.id })}>
+                <ConfirmDelete title="Delete this story?" text="It is removed for good, with its likes and comments. Hiding it can be undone." onConfirm={() => run("delete_article", { _id: a.id })}>
                   <Button size="sm" variant="ghost" className="text-red-400 hover:text-red-300">Delete</Button>
                 </ConfirmDelete>
               </div>

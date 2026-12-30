@@ -15,13 +15,13 @@ interface Props {
 const ACTIONS: Record<string, { label: string; section?: DashboardSection; to?: string }[]> = {
   traveler: [
     { label: "Document a trip", to: "/trip/new" },
-    { label: "Write an article", section: "articles" },
+    { label: "Write a story", section: "articles" },
     { label: "Offer paid advice", section: "consultancy" },
     { label: "Join a travel group", section: "groups" },
   ],
   travel_blogger: [
     { label: "Open Creator Studio", section: "creator" },
-    { label: "Write an article", section: "articles" },
+    { label: "Write a story", section: "articles" },
     { label: "Host a group chat", section: "groups" },
     { label: "Document a trip", to: "/trip/new" },
   ],

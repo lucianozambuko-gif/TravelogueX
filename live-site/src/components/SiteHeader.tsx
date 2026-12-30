@@ -76,7 +76,7 @@ const SiteHeader = () => {
     { label: "Search trips", href: "/search", icon: Search, desc: "Real trips shared by members" },
     { label: "Community-based tourism", href: "/community-tourism", icon: HandHeart, desc: "Stays and tours run by local communities" },
     { label: "Food tourism", href: "/food-tourism", icon: UtensilsCrossed, desc: "Restaurants, markets, wineries and cooking classes" },
-    { label: "Articles", href: "/travel-articles", icon: Newspaper, desc: "Travel guides written by members" },
+    { label: "Travel Stories", href: "/travel-stories", icon: Newspaper, desc: "Stories, videos and live streams by members" },
   ];
   const communityItems: NavItem[] = [
     { label: "Members", href: "/directory", icon: Users, desc: "Find travellers, guides and agents" },
@@ -92,7 +92,7 @@ const SiteHeader = () => {
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { label: "Profile", href: "/dashboard?section=profile", icon: User },
     { label: "My trips", href: "/dashboard?section=trips", icon: MapPin },
-    { label: "My articles", href: "/dashboard?section=articles", icon: PenLine },
+    { label: "My stories", href: "/dashboard?section=articles", icon: PenLine },
     { label: "Advertising", href: "/dashboard?section=advertising", icon: BadgePercent },
     { label: "Plan & billing", href: "/dashboard?section=subscription", icon: Crown },
     ...(isAdmin ? [{ label: "Admin", href: "/admin", icon: Shield }] : []),

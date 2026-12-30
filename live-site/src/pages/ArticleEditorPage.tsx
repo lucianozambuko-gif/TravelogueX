@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { TouchSelect } from "@/components/TouchPicker";
 import PictureField from "@/components/ads/PictureField";
 import ArticleBody from "@/components/articles/ArticleBody";
+import VideoPlayer from "@/components/articles/VideoPlayer";
 import SwitchRow from "@/components/share/SwitchRow";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
@@ -19,12 +20,21 @@ import { useArticle, useArticleCategories, useArticleText } from "@/hooks/useArt
 import { useMyMember } from "@/hooks/useConnections";
 import { useIsViewerPaid } from "@/hooks/useSubscriptionStatus";
 import { supabase } from "@/integrations/supabase/client";
-import { articlePhotoUrl, countWords, MAX_WORDS, MIN_WORDS } from "@/lib/articles";
+import { articlePhotoUrl, countWords, MAX_WORDS, MIN_VIDEO_WORDS, MIN_WORDS } from "@/lib/articles";
 import { COUNTRIES_LIST } from "@/lib/countries";
+import { cn } from "@/lib/utils";
 import { resizePhoto } from "@/lib/resizePhoto";
 import { errorText, rpc } from "@/lib/rpc";
+import { parseVideoLink, toLocalInput, VIDEO_PLATFORMS, videoLinkProblem } from "@/lib/videoLinks";
+
+type Kind = "text" | "video" | "live";
 
 export interface ArticleDraft {
+  kind: Kind;
+  /** The link as the author pasted it. */
+  video: string;
+  /** Start of a live stream, in the author's own time zone, as the date field gives it. */
+  liveAt: string;
   title: string;
   body: string;
   destination: string;
@@ -38,22 +48,32 @@ export interface ArticleDraft {
 }
 
 const EMPTY: ArticleDraft = {
+  kind: "text", video: "", liveAt: "",
   title: "", body: "", destination: "", country: "", category: "", tags: "", cover: null, likes: false, comments: false, sharing: false,
 };
 
 /** What still has to be added before an article can be published. */
 export function missingToPublish(d: ArticleDraft): string[] {
   const words = countWords(d.body);
+  const min = d.kind === "text" ? MIN_WORDS : MIN_VIDEO_WORDS;
   const missing: string[] = [];
+  if (d.kind !== "text" && !parseVideoLink(d.video)) missing.push(d.kind === "live" ? "the link to your live stream" : "the link to your video");
+  if (d.kind === "live" && !d.liveAt) missing.push("when the live stream starts");
   if (d.title.trim().length < 5) missing.push("a title");
   if (!d.destination.trim()) missing.push("the place");
   if (!d.country) missing.push("the country");
   if (!d.category) missing.push("a category");
   if (!d.cover) missing.push("a photo");
-  if (words < MIN_WORDS) missing.push(`at least ${MIN_WORDS} words`);
+  if (words < min) missing.push(`at least ${min} words`);
   if (words > MAX_WORDS) missing.push(`fewer words (at most ${MAX_WORDS.toLocaleString("en-ZA")})`);
   return missing;
 }
+
+const KINDS: { value: Kind; label: string; hint: string }[] = [
+  { value: "text", label: "Written story", hint: "Words and a photo" },
+  { value: "video", label: "Video", hint: "A video you have online" },
+  { value: "live", label: "Live stream", hint: "Now or at a set time" },
+];
 
 const TOOLS = [
   { icon: Bold, label: "Bold", before: "**", after: "**", sample: "bold text" },
@@ -63,7 +83,7 @@ const TOOLS = [
   { icon: Link2, label: "Link", before: "[", after: "](https://)", sample: "link text" },
 ];
 
-/** /travel-articles/write and /travel-articles/write?id=… */
+/** /travel-stories/write and /travel-stories/write?id=… */
 const ArticleEditorPage = () => {
   const [params, setParams] = useSearchParams();
   const id = params.get("id");
@@ -75,7 +95,10 @@ const ArticleEditorPage = () => {
   const { data: categories = [] } = useArticleCategories();
   const { data: article, isLoading: articleLoading } = useArticle("id", id);
   const text = useArticleText(article?.id, isPaid);
-  const [draft, setDraft] = useState<ArticleDraft>(EMPTY);
+  const [draft, setDraft] = useState<ArticleDraft>(() => {
+    const type = params.get("type");
+    return { ...EMPTY, kind: type === "video" || type === "live" ? type : "text" };
+  });
   const [loadedId, setLoadedId] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [preview, setPreview] = useState(false);
@@ -88,6 +111,7 @@ const ArticleEditorPage = () => {
   useEffect(() => {
     if (!article || !text.data || loadedId === article.id) return;
     setDraft({
+      kind: !article.video_url ? "text" : article.live_at ? "live" : "video", video: article.video_url ?? "", liveAt: toLocalInput(article.live_at),
       title: article.title, body: text.data.content, destination: article.destination, country: article.country,
       category: article.category_id ?? "", tags: article.tags.join(", "), cover: article.cover_path,
       likes: article.allow_likes, comments: article.allow_comments, sharing: article.allow_sharing,
@@ -122,6 +146,9 @@ const ArticleEditorPage = () => {
     set({ cover: path });
   };
 
+  const video = draft.kind === "text" ? null : parseVideoLink(draft.video);
+  const videoProblem = draft.kind === "text" ? null : videoLinkProblem(draft.video);
+
   const save = async (publish: boolean) => {
     setSaving(publish ? "publish" : "draft");
     try {
@@ -129,20 +156,21 @@ const ArticleEditorPage = () => {
         _id: id, _title: draft.title, _body: draft.body, _destination: draft.destination, _country: draft.country,
         _category: draft.category || null, _tags: draft.tags.split(",").map((t) => t.trim()).filter(Boolean), _cover: draft.cover,
         _likes: draft.likes, _comments: draft.comments, _sharing: draft.sharing, _publish: publish,
+        _video: video?.url ?? null, _live_at: video && draft.kind === "live" && draft.liveAt ? new Date(draft.liveAt).toISOString() : null,
       });
       setDirty(false);
       const saved = rows[0];
       setLoadedId(saved.id);
       await qc.invalidateQueries({ queryKey: ["articles"] });
       if (saved.status === "published") {
-        toast({ title: article?.status === "published" ? "Changes published" : "Your article is live" });
-        navigate(`/travel-articles/${saved.slug}`);
+        toast({ title: article?.status === "published" ? "Changes published" : "Your story is live" });
+        navigate(`/travel-stories/${saved.slug}`);
       } else {
-        toast({ title: "Draft saved", description: "Only you can see it. Find it under My articles in your dashboard." });
+        toast({ title: "Draft saved", description: "Only you can see it. Find it under My stories in your dashboard." });
         if (!id) setParams({ id: saved.id }, { replace: true });
       }
     } catch (e) {
-      toast({ title: "The article wasn't saved", description: errorText(e), variant: "destructive" });
+      toast({ title: "The story wasn't saved", description: errorText(e), variant: "destructive" });
     } finally {
       setSaving(null);
     }
@@ -153,7 +181,7 @@ const ArticleEditorPage = () => {
       <SiteHeader />
       <main className="container max-w-3xl flex-1 py-8">
         <Link to="/dashboard?section=articles" className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-accent">
-          <ArrowLeft className="h-3.5 w-3.5" /> My articles
+          <ArrowLeft className="h-3.5 w-3.5" /> My stories
         </Link>
         {content}
       </main>
@@ -175,9 +203,9 @@ const ArticleEditorPage = () => {
     return page(<div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>);
   }
   if (!me) return notice("Finish your profile first", "Your name and photo show next to everything you write.", "/complete-profile", "Complete my profile");
-  if (!isPaid) return notice("Writing comes with every plan", "Choose a plan to write articles and read every article in full. New members can write during their free week.", "/subscription", "See the plans");
+  if (!isPaid) return notice("Posting comes with every plan", "Choose a plan to post stories, videos and live streams, and to read every story in full. New members can post during their free week.", "/subscription", "See the plans");
   if (id && !filled && (!article || article.author_id !== me.id || !text.data)) {
-    return notice("This article can't be opened", "It may have been deleted, or it belongs to another member.", "/dashboard?section=articles", "Go to my articles");
+    return notice("This story can't be opened", "It may have been deleted, or it belongs to another member.", "/dashboard?section=articles", "Go to my stories");
   }
 
   const words = countWords(draft.body);
@@ -186,7 +214,48 @@ const ArticleEditorPage = () => {
 
   return page(
     <div className="space-y-6">
-      <h1 className="font-display text-3xl font-bold">{id ? "Edit your article" : "Write an article"}</h1>
+      <h1 className="font-display text-3xl font-bold">{id ? "Edit your story" : draft.kind === "text" ? "Write a story" : "Share a video or live stream"}</h1>
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium">What are you posting?</legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {KINDS.map((k) => (
+            <label key={k.value} className={cn("cursor-pointer rounded-md border p-3 focus-within:ring-2 focus-within:ring-ring", draft.kind === k.value ? "border-accent bg-accent/10" : "border-border hover:border-accent/50")}>
+              <input type="radio" name="article-kind" value={k.value} checked={draft.kind === k.value} onChange={() => set({ kind: k.value })} className="sr-only" />
+              <span className="block text-sm font-semibold">{k.label}</span>
+              <span className="block text-xs text-muted-foreground">{k.hint}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {draft.kind !== "text" && (
+        <div className="space-y-4 rounded-lg border border-border bg-card p-5">
+          <div>
+            <Label htmlFor="article-video">{draft.kind === "live" ? "Link to your live stream" : "Link to your video"}</Label>
+            <Input
+              id="article-video" type="url" inputMode="url" maxLength={500} placeholder="https://www.youtube.com/watch?v=…" value={draft.video}
+              onChange={(e) => set({ video: e.target.value })} aria-describedby="article-video-hint" aria-invalid={!!videoProblem}
+            />
+            <p id="article-video-hint" className={cn("mt-1 text-xs", videoProblem ? "text-red-400" : "text-muted-foreground")}>
+              {videoProblem ?? (draft.kind === "live"
+                ? "Start or schedule the stream on YouTube, Facebook or Twitch, then paste its link here. It plays on your page."
+                : `Put the video on ${VIDEO_PLATFORMS}, then paste its link here. Use your own video, and make sure it is public.`)}
+            </p>
+          </div>
+          {draft.kind === "live" && (
+            <div>
+              <Label htmlFor="article-live">When does it start?</Label>
+              <Input id="article-live" type="datetime-local" value={draft.liveAt} onChange={(e) => set({ liveAt: e.target.value })} className="sm:w-64" />
+              <p className="mt-1 text-xs text-muted-foreground">Your own time. Readers see it in theirs.</p>
+            </div>
+          )}
+          {video && (
+            <VideoPlayer
+              key={video.url} url={video.url} poster={articlePhotoUrl(draft.cover)} title={draft.title || "Your video"}
+              liveAt={draft.kind === "live" && draft.liveAt ? new Date(draft.liveAt).toISOString() : null}
+            />
+          )}
+        </div>
+      )}
       <div>
         <Label htmlFor="article-title">Title</Label>
         <Input id="article-title" maxLength={140} value={draft.title} onChange={(e) => set({ title: e.target.value })} />
@@ -217,7 +286,7 @@ const ArticleEditorPage = () => {
           <Input id="article-tags" placeholder="hiking, seafood, family" value={draft.tags} onChange={(e) => set({ tags: e.target.value })} />
         </div>
       </div>
-      <PictureField label="Photo" hint="Shown at the top and wherever the article is shared. Use your own photo." url={articlePhotoUrl(draft.cover)} onPick={upload} />
+      <PictureField label="Photo" hint="Shown at the top and wherever the story is shared. Use your own photo." url={articlePhotoUrl(draft.cover)} onPick={upload} />
       <div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <Label htmlFor="article-body">Text</Label>
@@ -238,12 +307,13 @@ const ArticleEditorPage = () => {
           <Textarea id="article-body" ref={area} rows={18} maxLength={40000} value={draft.body} onChange={(e) => set({ body: e.target.value })} className="text-base leading-7" />
         )}
         <p className={`mt-1 text-xs ${words > MAX_WORDS ? "text-red-400" : "text-muted-foreground"}`}>
+          {draft.kind !== "text" && `Tell people what they will see, in at least ${MIN_VIDEO_WORDS} words. `}
           {words.toLocaleString("en-ZA")} of at most {MAX_WORDS.toLocaleString("en-ZA")} words. Leave an empty line between paragraphs.
         </p>
       </div>
       <fieldset className="space-y-4 rounded-lg border border-border bg-card p-5">
         <legend className="px-1 text-sm font-semibold">What readers can do</legend>
-        <SwitchRow label="Likes" hint="Members can like this article." checked={draft.likes} onChange={(likes) => set({ likes })} />
+        <SwitchRow label="Likes" hint="Members can like this story." checked={draft.likes} onChange={(likes) => set({ likes })} />
         <SwitchRow label="Comments" hint="Members can comment. You can delete any comment." checked={draft.comments} onChange={(comments) => set({ comments })} />
         <SwitchRow label="Sharing" hint="Shows a Share button for WhatsApp, Facebook and more." checked={draft.sharing} onChange={(sharing) => set({ sharing })} />
       </fieldset>

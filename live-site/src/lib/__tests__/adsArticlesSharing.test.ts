@@ -5,7 +5,7 @@ import { countWords, readingMinutes } from "@/lib/articles";
 import { SHARE_CHANNELS, shareHref } from "@/lib/sharing";
 import { shouldLoadTravelpayouts } from "@/lib/travelpayouts";
 import { missingForReview } from "@/components/ads/AdEditor";
-import { missingToPublish } from "@/pages/ArticleEditorPage";
+import { missingToPublish, type ArticleDraft } from "@/pages/ArticleEditorPage";
 import { ALL_SECTIONS } from "@/components/dashboard/DashboardSidebar";
 import { hiddenSectionsFor, PORTAL_IDS } from "@/lib/portalView";
 import { cleanLinks, cleanPagePath } from "../../../supabase/functions/_shared/helpGuide";
@@ -43,7 +43,7 @@ describe("advertising", () => {
   });
 });
 
-describe("travel articles", () => {
+describe("Travel Stories", () => {
   it("counts words the way the database does", () => {
     expect(countWords("## Hello **big** world")).toBe(3);
     expect(countWords("[the site](https://example.com/a) - ok")).toBe(3);
@@ -51,7 +51,7 @@ describe("travel articles", () => {
     expect(readingMinutes(50)).toBe(1);
   });
   it("lists what is missing before publishing", () => {
-    const draft = { title: "A week in Durban", body: "word ".repeat(60), destination: "Durban", country: "South Africa", category: "x", tags: "", cover: "c.jpg", likes: false, comments: false, sharing: false };
+    const draft: ArticleDraft = { kind: "text", video: "", liveAt: "", title: "A week in Durban", body: "word ".repeat(60), destination: "Durban", country: "South Africa", category: "x", tags: "", cover: "c.jpg", likes: false, comments: false, sharing: false };
     expect(missingToPublish(draft)).toEqual([]);
     expect(missingToPublish({ ...draft, body: "too short", cover: null })).toHaveLength(2);
     expect(missingToPublish({ ...draft, body: "word ".repeat(1501) })).toHaveLength(1);
@@ -69,7 +69,7 @@ describe("sharing", () => {
 });
 
 describe("everything is linked", () => {
-  it("gives all four portals articles and advertising", () => {
+  it("gives all four portals stories and advertising", () => {
     const ids = ALL_SECTIONS.map((s) => s.id);
     expect(ids).toEqual(expect.arrayContaining(["articles", "advertising"]));
     for (const p of PORTAL_IDS) {
@@ -79,20 +79,20 @@ describe("everything is linked", () => {
   it("has a route and a menu or footer link for each new page", () => {
     const app = read("src/App.tsx");
     const menus = read("src/components/SiteHeader.tsx") + read("src/components/SiteFooter.tsx");
-    for (const p of ["/discover", "/travel-articles", "/advertise"]) {
+    for (const p of ["/discover", "/travel-stories", "/advertise"]) {
       expect(app).toContain(`path="${p}"`);
       expect(menus).toContain(p);
     }
   });
-  it("keeps the partner script off the article editor, in both places that load it", () => {
-    expect(shouldLoadTravelpayouts("/travel-articles/write")).toBe(false);
-    expect(shouldLoadTravelpayouts("/travel-articles/durban")).toBe(true);
-    expect(read("index.html")).toContain('"/travel-articles/write"');
+  it("keeps the partner script off the story editor, in both places that load it", () => {
+    expect(shouldLoadTravelpayouts("/travel-stories/write")).toBe(false);
+    expect(shouldLoadTravelpayouts("/travel-stories/durban")).toBe(true);
+    expect(read("index.html")).toContain('"/travel-stories/write"');
   });
   it("lets the help assistant link to the new pages", () => {
-    expect(cleanLinks(["/advertise", "/dashboard?section=articles", "/travel-articles"])).toHaveLength(3);
-    expect(cleanPagePath("/travel-articles/a-week-in-durban-1a2b3c")).toBe("/travel-articles/…");
-    expect(cleanPagePath("/travel-articles/write")).toBe("/travel-articles/write");
+    expect(cleanLinks(["/advertise", "/dashboard?section=articles", "/travel-stories"])).toHaveLength(3);
+    expect(cleanPagePath("/travel-stories/a-week-in-durban-1a2b3c")).toBe("/travel-stories/…");
+    expect(cleanPagePath("/travel-stories/write")).toBe("/travel-stories/write");
   });
 });
 
@@ -109,7 +109,7 @@ describe("link previews", () => {
     return fetchMock;
   };
 
-  it("shows an article's own title and photo, with its text escaped", async () => {
+  it("shows a story's own title and photo, with its text escaped", async () => {
     stub([{ title: 'Durban "by" <b>bike</b>', excerpt: "Along the beachfront", cover_path: "u/p.jpg" }]);
     const html = await ask("kind=article&id=durban-by-bike-1a2b3c");
     expect(html).toContain('og:title" content="Durban &quot;by&quot; &lt;b&gt;bike&lt;/b&gt;"');

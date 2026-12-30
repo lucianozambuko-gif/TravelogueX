@@ -56,8 +56,8 @@ export const HELP_LINKS: HelpLink[] = [
   { path: "/", label: "Home" },
   { path: "/discover", label: "Discover" },
   { path: "/search", label: "Search trips" },
-  { path: "/travel-articles", label: "Travel articles" },
-  { path: "/travel-articles/write", label: "Write an article" },
+  { path: "/travel-stories", label: "Travel Stories" },
+  { path: "/travel-stories/write", label: "Write a story" },
   { path: "/advertise", label: "Advertise" },
   { path: "/food-tourism", label: "Food tourism" },
   { path: "/restaurants", label: "Restaurants" },
@@ -91,7 +91,7 @@ export const HELP_LINKS: HelpLink[] = [
   section("listings", "My listings"),
   section("business", "Business tools"),
   section("trips", "My trips"),
-  section("articles", "My articles"),
+  section("articles", "My stories"),
   section("advertising", "Advertising"),
   section("bookings", "My bookings"),
   section("quotes", "Quotes"),
@@ -162,7 +162,7 @@ export function cleanPagePath(raw: unknown): string {
   if (!/^\/[A-Za-z0-9\-_/]{0,120}$/.test(path)) return "";
   const sectionMatch = query.match(/(?:^|&)section=([a-z]{2,20})(?:&|$)/);
   // Ids in paths (trips, members, listings) say nothing useful; keep the kind of page.
-  const generic = path.replace(/^\/(trip|member|company|listing|ai-trip|go|travel-articles)\/(?!write$)[^/]+/, "/$1/…");
+  const generic = path.replace(/^\/(trip|member|company|listing|ai-trip|go|travel-stories)\/(?!write$)[^/]+/, "/$1/…");
   return sectionMatch ? `${generic}?section=${sectionMatch[1]}` : generic;
 }
 
@@ -234,12 +234,13 @@ Browse and search trips, see member profiles (contact details need a plan), buil
 - The author can switch likes, comments or sharing off for a trip, on the trip's own page or in Dashboard > My trips ("Likes, comments, sharing"), and can delete any comment on it. Private trips can't be liked, commented on or shared.
 - Dashboard > Experience reports: write reports on places you've been. Dashboard > Photo gallery: your trip photos.
 
-# Travel articles
-- Travel articles (/travel-articles): writing by members about places they know. Search by title, place or author and filter by category and country.
-- Visitors see a short introduction, free members read the first 40%, and any plan (or the free week) opens the whole article.
-- Writing comes with every plan and the free week: open /travel-articles/write or Dashboard > My articles. An article needs a title, place, country, category, photo and 50 to 1,500 words. Save it as a draft or publish it straight away.
-- The author chooses for each article whether readers can like, comment or share. All three are off until the author switches them on.
-- The star saves an article to Dashboard > Favourites. "Report this article" sends a private report to the team, who can hide articles that break the rules.
+# Travel Stories
+- Travel Stories (/travel-stories): stories, videos and live streams by members about places they know. Search by title, place or author, filter by category and country, or show only written stories, videos or live streams.
+- Visitors see a short introduction, free members read the first 40%, and any plan (or the free week) opens the whole story.
+- Posting is open to all four portals and comes with every plan and the free week: open /travel-stories/write or Dashboard > My stories. A written story needs a title, place, country, category, photo and 50 to 1,500 words. Save it as a draft or publish it straight away.
+- Videos and live streams: choose Video or Live stream at the top of the same form and paste a link. Videos can come from YouTube, Facebook, TikTok, Vimeo or Twitch; live streams from YouTube, Facebook or Twitch. Files can't be uploaded, and TravelogueX doesn't film or broadcast itself: start or schedule the stream on that service first, then add its link and start time. A video post needs at least 10 words; the title, place, country, category and photo are needed too. Everyone can watch, also without an account.
+- The author chooses for each story whether readers can like, comment or share. All three are off until the author switches them on.
+- The star saves a story to Dashboard > Favourites. "Report this story" sends a private report to the team, who can hide stories that break the rules.
 
 # Advertising
 - Any member can advertise. The Advertise page (/advertise) shows the four kinds of ad (Passport Stamp, Travel Postcard, Spotlight Journey, Destination Takeover), where each one shows and the prices. Don't quote ad prices; point to that page.
@@ -296,7 +297,7 @@ A slot puts your trips at the top of search for the countries and travel types y
 Dashboard > Help & support: send a question to the TravelogueX team and see their reply. Paid Business members' questions go to the top of the queue.
 
 # Admins
-Admins have an Admin page (/admin) for members, payments, EFT checks, listings, ads, articles, business members, support and more. On the dashboard, admins can view the dashboard as any portal; only their view changes.
+Admins have an Admin page (/admin) for members, payments, EFT checks, listings, ads, stories, business members, support and more. On the dashboard, admins can view the dashboard as any portal; only their view changes.
 `.trim();
 
 export function buildSystemPrompt(ctx: MemberContext, page: string): string {
